@@ -1,0 +1,19 @@
+@page "/hata"
+@model HataModel
+@{
+    ViewData["Baslik"] = Model.Kod == 404 ? "Sayfa bulunamadı · QR Menü" : "Bir sorun oluştu · QR Menü";
+    ViewData["Gizli"] = true;
+    ViewData["GovdeSinifi"] = "bilgi-sayfasi";
+}
+<main class="bilgi">
+    @if (Model.Kod == 404)
+    {
+        <h1>Menü bulunamadı</h1>
+        <p>Adres hatalı olabilir ya da işletme QR kodunu yenilemiş olabilir. Masadaki güncel QR kodu tekrar okutun.</p>
+    }
+    else
+    {
+        <h1>Bir sorun oluştu</h1>
+        <p>Lütfen birkaç saniye sonra sayfayı yenileyin.</p>
+    }
+</main>

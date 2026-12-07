@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="@(ViewData["TemaRengi"] ?? "#1c1917")">
+    <title>@ViewData["Baslik"]</title>
+    @if (ViewData["Aciklama"] is string aciklama)
+    {
+        <meta name="description" content="@aciklama">
+    }
+    @if (ViewData["Gizli"] is true)
+    {
+        <meta name="robots" content="noindex, nofollow">
+    }
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body class="@ViewData["GovdeSinifi"]">
+    @RenderBody()
+    @await RenderSectionAsync("Betik", required: false)
+</body>
+</html>

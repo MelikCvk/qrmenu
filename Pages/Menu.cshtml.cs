@@ -1,0 +1,45 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using QrMenu.Services;
+
+namespace QrMenu.Pages;
+
+/// <summary>
+/// Misafir menüsü. İki adresi var:
+///   /{isletme}             genel menü (çağrı düğmesi yok)
+///   /{isletme}/m/{anahtar} masaya özel QR: garson / hesap çağrısı açık
+/// </summary>
+public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
+{
+    public Isletme Isletme { get; private set; } = null!;
+    public Masa? Masa { get; private set; }
+    public IReadOnlyList<MenuKategori> Kategoriler { get; private set; } = [];
+    public bool Acik { get; private set; }
+
+    public IActionResult OnGet(string isletme, string? anahtar)
+    {
+        if (anahtar is not null)
+        {
+            if (anahtar.Length > 64 || menu.MasaBul(isletme, anahtar) is not ({ } i, { } m)) return NotFound();
+            (Isletme, Masa) = (i, m);
+        }
+        else
+        {
+            if (menu.IsletmeBul(isletme) is not { } i) return NotFound();
+            Isletme = i;
+        }
+
+        Kategoriler = menu.Menu(Isletme.Id);
+        Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Saat.YerelSaat(zaman));
+        return Page();
+    }
+
+    public string CalismaSaati =>
+        string.IsNullOrEmpty(Isletme.Acilis) || string.IsNullOrEmpty(Isletme.Kapanis)
+            ? (Acik ? "Açık" : "Kapalı")
+            : $"{(Acik ? "Açık" : "Kapalı")} · {Isletme.Acilis} – {Isletme.Kapanis}";
+
+    /// <summary>Logo yoksa adın baş harfleri: "Örnek Kafe" → "ÖK".</summary>
+    public string BasHarfler =>
+        string.Concat(Isletme.Ad.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpper(s[0], new System.Globalization.CultureInfo("tr-TR"))));
+}

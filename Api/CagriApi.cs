@@ -1,0 +1,84 @@
+using QrMenu.Services;
+
+namespace QrMenu.Api;
+
+/// <summary>
+/// Misafir:  POST /api/cagri                  { isletme, masa, tur }  → çağrı aç
+///           GET  /api/cagri/{id}?isletme=&amp;masa=                     → durumunu sor
+/// Garson:   GET  /api/garson/{isletme}/cagrilar                       → açık + son kapanan çağrılar
+///           POST /api/garson/{isletme}/cagrilar/{id}/ilerle           → bekliyor → yolda → tamam
+/// Garson uçları "X-Garson-Anahtari" başlığını ister.
+/// </summary>
+public static class CagriApi
+{
+    public const string MisafirSiniri = "misafir-cagri";
+    public const string GarsonSiniri = "garson";
+    private const string GarsonBasligi = "X-Garson-Anahtari";
+
+    public sealed record CagriIstegi(string? Isletme, string? Masa, string? Tur);
+
+    public static void Esle(WebApplication app)
+    {
+        var api = app.MapGroup("/api");
+
+        api.MapPost("/cagri", (CagriIstegi istek, MenuDeposu menu, CagriServisi cagrilar) =>
+        {
+            if (!CagriTuru.GecerliMi(istek.Tur)) return Hata(400, "Geçersiz çağrı türü.");
+            if (MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
+                return Hata(404, "Bu QR kod geçersiz ya da yenilenmiş. Lütfen masadaki güncel kodu okutun.");
+
+            return cagrilar.Olustur(isletme, masa, istek.Tur!) switch
+            {
+                CagriSonucu.Olusturuldu o => Results.Json(Disari(o.Cagri), statusCode: 201),
+                CagriSonucu.ZatenVar z => Results.Json(Disari(z.Cagri)),
+                CagriSonucu.Bekle b => Results.Json(new { hata = $"Az önce çağrı yapıldı. {b.Saniye} sn sonra tekrar deneyebilirsiniz.", bekle = b.Saniye }, statusCode: 429),
+                CagriSonucu.IsletmeKapali => Hata(409, "İşletme şu an kapalı; çağrı iletilemedi."),
+                _ => Results.StatusCode(500)
+            };
+        }).RequireRateLimiting(MisafirSiniri);
+
+        api.MapGet("/cagri/{id:long}", (long id, string? isletme, string? masa, MenuDeposu menu, CagriServisi cagrilar) =>
+        {
+            if (MasaBul(menu, isletme, masa) is not (_, { } m)) return Hata(404, "Masa bulunamadı.");
+            var c = cagrilar.Durum(id, m.Id);
+            return c is null ? Hata(404, "Çağrı bulunamadı.") : Results.Json(Disari(c));
+        });
+
+        var garson = api.MapGroup("/garson/{isletme}").RequireRateLimiting(GarsonSiniri);
+
+        garson.MapGet("/cagrilar", (string isletme, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar, TimeProvider zaman) =>
+        {
+            if (GarsonDogrula(menu, isletme, r) is not { } i) return Hata(401, "Garson anahtarı geçersiz.");
+            var (acik, biten) = cagrilar.Liste(i.Id);
+            return Results.Json(new
+            {
+                isletme = i.Ad,
+                simdi = Saat.SimdiMs(zaman),
+                acik = acik.Select(Disari),
+                biten = biten.Select(Disari)
+            });
+        });
+
+        garson.MapPost("/cagrilar/{id:long}/ilerle", (string isletme, long id, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar) =>
+        {
+            if (GarsonDogrula(menu, isletme, r) is not { } i) return Hata(401, "Garson anahtarı geçersiz.");
+            var c = cagrilar.Ilerle(i.Id, id);
+            return c is null ? Hata(409, "Bu çağrı zaten kapanmış.") : Results.Json(Disari(c));
+        });
+    }
+
+    private static (Isletme, Masa)? MasaBul(MenuDeposu menu, string? isletme, string? anahtar) =>
+        string.IsNullOrEmpty(isletme) || string.IsNullOrEmpty(anahtar) || anahtar.Length > 64
+            ? null
+            : menu.MasaBul(isletme, anahtar);
+
+    private static Isletme? GarsonDogrula(MenuDeposu menu, string slug, HttpRequest r)
+    {
+        var i = menu.IsletmeBul(slug);
+        return i is not null && Anahtar.EsitMi(i.GarsonAnahtari, r.Headers[GarsonBasligi].ToString()) ? i : null;
+    }
+
+    private static object Disari(Cagri c) => new { id = c.Id, masa = c.Masa, tur = c.Tur, durum = c.Durum, olusturma = c.Olusturma };
+
+    private static IResult Hata(int kod, string mesaj) => Results.Json(new { hata = mesaj }, statusCode: kod);
+}

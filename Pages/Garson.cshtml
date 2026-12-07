@@ -1,0 +1,45 @@
+@page "/garson/{isletme}"
+@model GarsonModel
+@{
+    var isletme = Model.Isletme;
+    ViewData["Baslik"] = $"Garson ekranı · {isletme.Ad}";
+    ViewData["Gizli"] = true;
+    ViewData["GovdeSinifi"] = "garson-sayfasi";
+}
+<div class="garson-ekran" id="garson" data-isletme="@isletme.Slug">
+    <header class="garson-ust">
+        <div class="garson-ust-satir">
+            <div>
+                <h1>Garson ekranı</h1>
+                <p>@isletme.Ad</p>
+            </div>
+            <button type="button" class="ses-dugmesi" id="ses" aria-pressed="false">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" /><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /></svg>
+                <span>Ses kapalı</span>
+            </button>
+        </div>
+        <p class="garson-durum" id="durum" role="status"><span class="nokta"></span><span id="durum-metin">Bağlanıyor…</span></p>
+    </header>
+
+    <main class="garson-icerik">
+        <h2 class="garson-baslik">Bekleyen · <span id="bekleyen-sayi">0</span></h2>
+        <div id="acik" class="garson-liste" aria-live="polite"></div>
+        <p class="garson-bos" id="acik-bos">Bekleyen çağrı yok</p>
+
+        <h2 class="garson-baslik">Son 30 dakika</h2>
+        <div id="biten" class="garson-liste"></div>
+    </main>
+
+    <div class="garson-perde" id="perde">
+        <div class="garson-perde-kutu">
+            <h2>Vardiyaya başla</h2>
+            <p>Yeni çağrıda ses çalması ve ekranın kararmaması için bir kez dokunun.</p>
+            <button type="button" class="dugme dugme-ana" id="basla">Bildirimleri başlat</button>
+            <p class="garson-hata" id="anahtar-hata" hidden>Bu bağlantıda garson anahtarı yok ya da geçersiz. İşletme panelindeki garson bağlantısını açın.</p>
+        </div>
+    </div>
+</div>
+
+@section Betik {
+    <script src="~/js/garson.js" asp-append-version="true" defer></script>
+}

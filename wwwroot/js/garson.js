@@ -1,0 +1,175 @@
+// QR Menü — garson ekranı. 5 sn'de bir çağrıları sorar; yeni çağrıda ses + titreşim.
+(() => {
+    "use strict";
+
+    const kok = document.getElementById("garson");
+    const isletme = kok.dataset.isletme;
+    const SORMA_ARALIGI = 5000;
+    const DEPO = `garson:${isletme}`;
+
+    // Anahtar adresin # kısmında gelir; ekranda görünmesin diye adresten silinir, bu cihazda saklanır
+    let anahtar = decodeURIComponent(location.hash.slice(1));
+    if (anahtar) {
+        localStorage.setItem(DEPO, anahtar);
+        history.replaceState(null, "", location.pathname);
+    } else {
+        anahtar = localStorage.getItem(DEPO) || "";
+    }
+
+    const el = (id) => document.getElementById(id);
+    const perde = el("perde"), basla = el("basla"), sesDugmesi = el("ses");
+    const durum = el("durum"), durumMetin = el("durum-metin");
+    const acikListe = el("acik"), bitenListe = el("biten"), acikBos = el("acik-bos"), bekleyenSayi = el("bekleyen-sayi");
+
+    let sesAcik = false, ses = null, ekranKilidi = null, sonVeri = null, saatFarki = 0, zamanlayici = null;
+    const gorulen = new Set();
+    let ilkYukleme = true;
+
+    // ---------- Ses ve ekran ----------
+    function bipCal() {
+        if (!sesAcik || !ses) return;
+        const t = ses.currentTime;
+        [0, 0.22].forEach((g) => {
+            const o = ses.createOscillator(), k = ses.createGain();
+            o.type = "sine"; o.frequency.value = 880;
+            k.gain.setValueAtTime(0.0001, t + g);
+            k.gain.exponentialRampToValueAtTime(0.4, t + g + 0.02);
+            k.gain.exponentialRampToValueAtTime(0.0001, t + g + 0.18);
+            o.connect(k).connect(ses.destination);
+            o.start(t + g); o.stop(t + g + 0.2);
+        });
+        navigator.vibrate?.([200, 100, 200]);
+    }
+
+    async function ekraniAcikTut() {
+        try { if ("wakeLock" in navigator && !document.hidden) ekranKilidi = await navigator.wakeLock.request("screen"); }
+        catch { /* desteklenmiyor ya da pil tasarrufu: sorun değil */ }
+    }
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) { ekraniAcikTut(); sor(); }
+    });
+
+    function sesGoster() {
+        sesDugmesi.setAttribute("aria-pressed", sesAcik ? "true" : "false");
+        sesDugmesi.querySelector("span").textContent = sesAcik ? "Ses açık" : "Ses kapalı";
+    }
+    sesDugmesi.addEventListener("click", () => {
+        sesAcik = !sesAcik;
+        if (sesAcik && !ses) ses = new AudioContext();
+        ses?.resume();
+        sesGoster();
+    });
+
+    basla.addEventListener("click", () => {
+        ses = new AudioContext();
+        sesAcik = true;
+        sesGoster();
+        ekraniAcikTut();
+        perde.hidden = true;
+        bipCal();
+    });
+
+    // ---------- Çizim ----------
+    const turAdi = { garson: "Garson", hesap: "Hesap" };
+    const simdi = () => Date.now() + saatFarki;
+    const dakika = (ms) => {
+        const d = Math.floor((simdi() - ms) / 60000);
+        return d < 1 ? "az önce" : `${d} dk`;
+    };
+    function yap(etiket, sinif, metin) {
+        const e = document.createElement(etiket);
+        if (sinif) e.className = sinif;
+        if (metin !== undefined) e.textContent = metin;
+        return e;
+    }
+
+    function kart(c) {
+        const bekliyor = c.durum === "bekliyor";
+        const k = yap("article", `kart ${c.durum} ${c.tur}`);
+        if (!ilkYukleme && !gorulen.has(c.id)) k.classList.add("yeni");
+
+        const ust = yap("div", "kart-ust");
+        ust.append(yap("div", "kart-masa", c.masa));
+        const tur = yap("div", "kart-tur");
+        tur.append(yap("small", "", "MASA"), yap("strong", "", turAdi[c.tur] || c.tur));
+        const sure = yap("div", "kart-sure");
+        sure.append(yap("strong", "", dakika(c.olusturma)), yap("small", "", bekliyor ? "bekliyor" : "yolda"));
+        ust.append(tur, sure);
+
+        const d = yap("button", "", bekliyor ? "Gidiyorum" : "Tamamlandı");
+        d.type = "button";
+        d.addEventListener("click", () => ilerle(c.id, d));
+        k.append(ust, d);
+        return k;
+    }
+
+    function ciz(veri) {
+        sonVeri = veri;
+        acikListe.replaceChildren(...veri.acik.map(kart));
+        acikBos.hidden = veri.acik.length > 0;
+        bekleyenSayi.textContent = veri.acik.filter((c) => c.durum === "bekliyor").length;
+        bitenListe.replaceChildren(...veri.biten.slice(0, 8).map((c) => {
+            const s = yap("div", "gecmis");
+            s.append(yap("strong", "", `Masa ${c.masa} · ${turAdi[c.tur] || c.tur}`),
+                yap("span", "", c.durum === "zamanasimi" ? "yanıtsız kaldı" : "tamamlandı"));
+            return s;
+        }));
+        document.title = (veri.acik.some((c) => c.durum === "bekliyor") ? "● " : "") + `Garson ekranı · ${veri.isletme}`;
+    }
+
+    function baglanti(iyi, metin) {
+        durum.className = "garson-durum " + (iyi ? "bagli" : "kopuk");
+        durumMetin.textContent = metin;
+    }
+
+    // ---------- Sunucu ----------
+    async function istek(yol, secenek = {}) {
+        return fetch(`/api/garson/${encodeURIComponent(isletme)}${yol}`, {
+            cache: "no-store",
+            ...secenek,
+            headers: { "X-Garson-Anahtari": anahtar }
+        });
+    }
+
+    async function sor() {
+        clearTimeout(zamanlayici);
+        if (!anahtar) { anahtarYok(); return; }
+        try {
+            const y = await istek("/cagrilar");
+            if (y.status === 401) { anahtarYok(); return; }
+            if (!y.ok) throw new Error(String(y.status));
+            const veri = await y.json();
+            saatFarki = veri.simdi - Date.now();
+            const yeniVar = veri.acik.some((c) => c.durum === "bekliyor" && !gorulen.has(c.id));
+            ciz(veri);
+            if (yeniVar && !ilkYukleme) bipCal();
+            veri.acik.forEach((c) => gorulen.add(c.id));
+            ilkYukleme = false;
+            baglanti(true, "Bağlı · 5 sn'de bir yenileniyor");
+        } catch {
+            baglanti(false, "Bağlantı yok · yeniden deneniyor");
+        }
+        zamanlayici = setTimeout(sor, SORMA_ARALIGI);
+    }
+
+    async function ilerle(id, dugme) {
+        dugme.disabled = true;
+        try {
+            await istek(`/cagrilar/${id}/ilerle`, { method: "POST" });
+        } finally {
+            sor();
+        }
+    }
+
+    function anahtarYok() {
+        localStorage.removeItem(DEPO);
+        perde.hidden = false;
+        basla.hidden = true;
+        el("anahtar-hata").hidden = false;
+        baglanti(false, "Anahtar geçersiz");
+    }
+
+    // Süreler ("3 dk") sorma aralığı dışında da güncel kalsın
+    setInterval(() => { if (sonVeri) ciz(sonVeri); }, 30000);
+    sor();
+})();
