@@ -279,6 +279,26 @@ public sealed partial class HesapDeposu
         return d is not null && Anahtar.EsitMi(d, damga);
     }
 
+    /// <summary>Şifre değişince damga yenilenir: diğer cihazlardaki oturumlar kapanır.</summary>
+    public string? KullaniciSifreDegistir(long kullaniciId, string? mevcut, string? yeni, out Kullanici? guncel)
+    {
+        guncel = null;
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT IsletmeId, AdSoyad, Eposta, SifreOzet FROM Kullanici WHERE Id = $i";
+        k.Parameters.AddWithValue("$i", kullaniciId);
+        using var r = k.ExecuteReader();
+        if (!r.Read() || !Sifre.DogruMu(r.GetString(3), mevcut ?? "")) return "Mevcut şifre hatalı.";
+        if (Sifre.Kontrol(yeni) is { } hata) return hata;
+        var (isletmeId, ad, eposta) = (r.GetInt64(0), r.GetString(1), r.GetString(2));
+        r.Close();
+        var damga = YeniDamga();
+        Veritabani.Calistir(b, "UPDATE Kullanici SET SifreOzet = $s, Damga = $d WHERE Id = $i",
+            ("$s", Sifre.Ozetle(yeni!)), ("$d", damga), ("$i", kullaniciId));
+        guncel = new Kullanici(kullaniciId, isletmeId, ad, eposta, damga);
+        return null;
+    }
+
     private static readonly string SahteOzet = Sifre.Ozetle(Guid.NewGuid().ToString());
     private static string YeniDamga() => Guid.NewGuid().ToString("N");
 

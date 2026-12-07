@@ -5,7 +5,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Panel;
 
 /// <summary>İşletme panelinin giriş sayfası. Menü düzenleme, masalar ve QR bir sonraki adımda buraya eklenecek.</summary>
-public class IndexModel(MenuDeposu menu) : PageModel
+public class IndexModel(MenuDeposu menu) : PanelSayfasi
 {
     public Isletme Isletme { get; private set; } = null!;
     public IReadOnlyList<Masa> Masalar { get; private set; } = [];

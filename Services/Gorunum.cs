@@ -19,6 +19,9 @@ public static class Gorunum
         _ => durum
     };
 
+    /// <summary>"7" → "Masa 7"; "Bahçe 3" olduğu gibi kalır.</summary>
+    public static string MasaEtiketi(string ad) => ad.Length > 0 && ad.All(char.IsDigit) ? $"Masa {ad}" : ad;
+
     /// <summary>İsteğin geldiği adresle tam bağlantı: https://qrmenu.cevikpos.com/kayit?...</summary>
     public static string TamAdres(HttpRequest r, string yol) => $"{r.Scheme}://{r.Host.ToUriComponent()}{yol}";
 }

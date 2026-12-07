@@ -8,7 +8,11 @@
 }
 @if (Model.Hosgeldin)
 {
-    <p class="uyari-kutu iyi" role="status">Hesabınız açıldı. QR Menü'ye hoş geldiniz!</p>
+    <p class="uyari-kutu iyi" role="status">Hesabınız açıldı. QR Menü'ye hoş geldiniz! Önce “Menü ve fiyatlar”dan kategorilerinizi ve ürünlerinizi ekleyin, sonra “Masalar ve QR”dan masa QR'larınızı yazdırın.</p>
+}
+else
+{
+    <partial name="_PanelMesaj" model="Model" />
 }
 <div>
     <h1>@i.Ad</h1>
@@ -37,29 +41,15 @@
     </section>
 </div>
 
-<section class="kutu" aria-labelledby="masa-baslik">
-    <h2 id="masa-baslik">Masalar</h2>
-    @if (Model.Masalar.Count == 0)
-    {
-        <p class="panel-aciklama">Henüz masa yok. Masa ekleme ve QR çıktısı alma bir sonraki güncellemede bu panele geliyor.</p>
-    }
-    else
-    {
-        <p class="panel-aciklama">Her masanın kendi QR adresi var. Okutulan menüde garson ve hesap çağrısı açık olur.</p>
-        <div class="tablo-kap">
-            <table class="tablo">
-                <thead><tr><th>Masa</th><th>QR adresi</th></tr></thead>
-                <tbody>
-                @foreach (var m in Model.Masalar)
-                {
-                    <tr><td><strong>@m.Ad</strong></td><td><a href="/@i.Slug/m/@m.Anahtar" target="_blank" rel="noopener">@Gorunum.TamAdres(Request, $"/{i.Slug}/m/{m.Anahtar}")</a></td></tr>
-                }
-                </tbody>
-            </table>
-        </div>
-    }
+<section class="kutu" aria-labelledby="hizli-baslik">
+    <h2 id="hizli-baslik">Hızlı işlemler</h2>
+    <div class="satir-dugmeler">
+        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/menu">Fiyatları güncelle</a>
+        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/urun">Ürün ekle</a>
+        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/masalar">@(Model.Masalar.Count == 0 ? "Masa ekle" : "Masa QR'larını yazdır")</a>
+    </div>
 </section>
 
 @section Betik {
-    <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
 }

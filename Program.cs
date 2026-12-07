@@ -33,6 +33,7 @@ builder.Services.AddSingleton<Veritabani>();
 builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
+builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
 

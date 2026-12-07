@@ -1,0 +1,146 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using QrMenu.Services;
+using Xunit;
+
+namespace QrMenu.Testler;
+
+public sealed class PanelTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), "qrmenu-test-" + Guid.NewGuid().ToString("N"));
+    private readonly PanelDeposu _panel;
+    private readonly MenuDeposu _menu;
+    private readonly long _a, _b; // iki ayrı işletme
+
+    public PanelTestleri()
+    {
+        var zaman = new FakeTimeProvider(new DateTimeOffset(2026, 12, 7, 9, 0, 0, TimeSpan.Zero));
+        var yollar = new VeriYollari(_klasor);
+        var db = new Veritabani(yollar);
+        db.Hazirla();
+        var hesap = new HesapDeposu(db, yollar, zaman, NullLogger<HesapDeposu>.Instance);
+        _panel = new PanelDeposu(db);
+        _menu = new MenuDeposu(db);
+        long Kur(string slug, string eposta)
+        {
+            var (id, anahtar) = hesap.IsletmeEkle(slug, slug, out _)!.Value;
+            hesap.KayitOl(anahtar, "Ad Soyad", eposta, "guclu-sifre-123");
+            return id;
+        }
+        _a = Kur("a-kafe", "a@example.com");
+        _b = Kur("b-kafe", "b@example.com");
+    }
+
+    private long KategoriVeUrun(long isletme, string kategori, params (string Ad, long Kurus)[] urunler)
+    {
+        Assert.Null(_panel.KategoriEkle(isletme, kategori));
+        var k = _panel.Menu(isletme).Last().Id;
+        foreach (var (ad, kurus) in urunler)
+            Assert.Null(_panel.UrunKaydet(isletme, null, new UrunBilgisi(ad, "", kurus, "", "", true, k)));
+        return k;
+    }
+
+    [Theory]
+    [InlineData("125", 12500)]
+    [InlineData("125,50", 12550)]
+    [InlineData("125.5", 12550)]
+    [InlineData("99.90", 9990)]
+    [InlineData("1.250", 125000)]
+    [InlineData("1.250,75", 125075)]
+    [InlineData("₺ 2.500", 250000)]
+    [InlineData("0", 0)]
+    public void Fiyat_okuma(string metin, long kurus) => Assert.Equal(kurus, PanelDeposu.FiyatOku(metin));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("abc")]
+    [InlineData("1,2,3")]
+    [InlineData("99999999")]
+    public void Gecersiz_fiyat(string metin) => Assert.Null(PanelDeposu.FiyatOku(metin));
+
+    [Fact]
+    public void Isletme_baska_isletmenin_verisine_dokunamaz()
+    {
+        var kA = KategoriVeUrun(_a, "Tatlılar", ("Künefe", 20000));
+        var urunA = _panel.Menu(_a)[0].Urunler[0].Id;
+
+        // B, A'nın kimlikleriyle her işlemi dener
+        Assert.Null(_panel.Urun(_b, urunA));
+        Assert.Contains("bulunamadı", _panel.UrunKaydet(_b, urunA, new UrunBilgisi("Ele geçirildi", "", 1, "", "", true, kA)));
+        Assert.False(_panel.UrunSil(_b, urunA));
+        Assert.False(_panel.UrunGorunurluk(_b, urunA));
+        Assert.Null(_panel.FiyatlariKaydet(_b, new Dictionary<long, string> { [urunA] = "1" })); // sessizce yok sayılır
+        Assert.NotNull(_panel.KategoriAdDegistir(_b, kA, "Ele geçirildi"));
+        Assert.False(_panel.KategoriSil(_b, kA));
+        _panel.UrunTasi(_b, urunA, 1);
+
+        // B kendi ürününü A'nın kategorisine taşıyamaz
+        var kB = KategoriVeUrun(_b, "İçecekler", ("Çay", 3000));
+        var urunB = _panel.Menu(_b)[0].Urunler[0].Id;
+        Assert.Equal("Kategori bulunamadı.", _panel.UrunKaydet(_b, urunB, new UrunBilgisi("Çay", "", 3000, "", "", true, kA)));
+
+        var a = _panel.Menu(_a).Single();
+        Assert.Equal("Tatlılar", a.Ad);
+        Assert.Equal(("Künefe", 20000L, true), (a.Urunler.Single().Ad, a.Urunler.Single().Fiyat, a.Urunler.Single().Gorunur));
+        Assert.Equal(kB, _panel.Menu(_b).Single().Id);
+    }
+
+    [Fact]
+    public void Masalar_baska_isletmeden_degistirilemez()
+    {
+        Assert.Null(_panel.MasaEkle(_a, 2));
+        var masa = _panel.Masalar(_a)[0];
+        Assert.NotNull(_panel.MasaAdDegistir(_b, masa.Id, "X"));
+        Assert.False(_panel.MasaQrYenile(_b, masa.Id));
+        Assert.False(_panel.MasaSil(_b, masa.Id));
+        Assert.Equal(masa, _panel.Masalar(_a)[0]);
+    }
+
+    [Fact]
+    public void Masalar_numarayla_devam_eder_ve_QR_yenilenince_eskisi_calismaz()
+    {
+        Assert.Null(_panel.MasaEkle(_a, 3));
+        Assert.Null(_panel.MasaAdDegistir(_a, _panel.Masalar(_a)[2].Id, "Bahçe 1"));
+        Assert.Null(_panel.MasaEkle(_a, 2));
+        Assert.Equal(["1", "2", "Bahçe 1", "3", "4"], _panel.Masalar(_a).Select(m => m.Ad));
+
+        var eski = _panel.Masalar(_a)[0];
+        Assert.True(_panel.MasaQrYenile(_a, eski.Id));
+        Assert.Null(_menu.AktifMasa("a-kafe", eski.Anahtar));
+        Assert.NotNull(_menu.AktifMasa("a-kafe", _panel.Masalar(_a)[0].Anahtar));
+        Assert.NotNull(_panel.MasaEkle(_a, 51));
+    }
+
+    [Fact]
+    public void Gizli_urun_misafir_menusunde_gorunmez_ve_siralama_calisir()
+    {
+        KategoriVeUrun(_a, "Kahvaltı", ("Menemen", 18000), ("Tost", 14000), ("Omlet", 16000));
+        var u = _panel.Menu(_a)[0].Urunler;
+        _panel.UrunTasi(_a, u[2].Id, -1);          // Omlet yukarı
+        _panel.UrunTasi(_a, u[0].Id, -1);          // ilk satır daha yukarı çıkamaz
+        Assert.Equal(["Menemen", "Omlet", "Tost"], _panel.Menu(_a)[0].Urunler.Select(x => x.Ad));
+
+        Assert.True(_panel.UrunGorunurluk(_a, u[1].Id)); // Tost gizli
+        Assert.Equal(["Menemen", "Omlet"], _menu.Menu(_a)[0].Urunler.Select(x => x.Ad));
+    }
+
+    [Fact]
+    public void Calisma_saati_dogrulanir()
+    {
+        Assert.Null(_panel.BilgileriKaydet(_a, "A Kafe", "18:00", "02:00"));
+        Assert.Null(_panel.BilgileriKaydet(_a, "A Kafe", "", ""));
+        Assert.NotNull(_panel.BilgileriKaydet(_a, "A Kafe", "18:00", ""));
+        Assert.NotNull(_panel.BilgileriKaydet(_a, "A Kafe", "25:00", "02:00"));
+        Assert.NotNull(_panel.BilgileriKaydet(_a, "A", "", ""));
+    }
+
+    [Fact]
+    public void Masa_etiketi() =>
+        Assert.Equal(["Masa 7", "Bahçe 3", "Teras"], new[] { "7", "Bahçe 3", "Teras" }.Select(Gorunum.MasaEtiketi));
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_klasor, true); } catch (IOException) { }
+    }
+}

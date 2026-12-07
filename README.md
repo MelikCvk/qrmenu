@@ -15,7 +15,12 @@ Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
 |---|---|
 | `/yonetim` | Senin panelin: işletme ekle, anahtar üret/yenile, askıya al. İlk açılışta kurulum |
 | `/kayit?anahtar=...` | Müşterinin hesap açması |
-| `/giris`, `/panel` | Müşterinin girişi ve paneli |
+| `/giris`, `/panel` | Müşterinin girişi ve paneli (özet: menü adresi, garson bağlantısı) |
+| `/panel/menu` | Kategori ve ürün ekleme, toplu fiyat güncelleme, gizle/göster, sıralama |
+| `/panel/urun/{id?}`, `/panel/kategori/{id}` | Ürün ve kategori düzenleme |
+| `/panel/masalar` | Masa ekleme, ad değiştirme, QR indirme / yenileme, silme |
+| `/panel/masalar/yazdir` | A4'e 6 masa kartı; tarayıcıdan PDF olarak kaydedilir |
+| `/panel/ayarlar` | İşletme adı, çalışma saatleri, garson bağlantısını yenileme, şifre |
 | `/{isletme}` | Genel menü (çağrı düğmesi yok) |
 | `/{isletme}/m/{masa-anahtari}` | Masaya özel QR adresi: garson / hesap çağrısı açık |
 | `/garson/{isletme}#{garson-anahtari}` | Garson ekranı. `#` sonrası sunucuya gitmez; cihazda saklanır |
@@ -29,6 +34,8 @@ Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
 - Giriş, kurulum ve kayıt sayfalarında aynı IP'den 5 hatalı denemede 15 dk kilit.
 - Yönetim ve işletme oturumları ayrı çerezlerdedir (`/yonetim`, `/panel`); biri diğerinin sayfasını açamaz.
 - Şifre değişince ya da işletme askıya alınınca açık oturumlar kapanır.
+- Panelin her sorgusu oturumdaki işletmeyle sınırlıdır; başka işletmenin kategori, ürün ya da masa kimliği tahmin edilse bile değiştirilemez (testlerle doğrulanır).
+- Sınırlar: işletme başına 50 kategori, 500 ürün, 200 masa; fiyat en fazla 1.000.000 TL.
 
 ## Çağrı kuralları
 - Bir masada aynı türde aynı anda tek açık çağrı olur; tekrar basmak aynı çağrıyı döndürür.
@@ -44,7 +51,7 @@ Services/               veritabanı + şema, menü okuma, çağrı kuralları, d
 Api/CagriApi.cs         çağrı uç noktaları
 Pages/                  misafir menüsü, garson ekranı, ana sayfa, hata
 wwwroot/                CSS, JS, favicon
-tests/                  çağrı kuralları ve saat testleri (xUnit)
+tests/                  çağrı, hesap ve panel testleri (xUnit)
 App_Data/               ÇALIŞMA VERİSİ (yayın paketine girmez, git'e girmez)
   qrmenu.db             veritabanı
   demo-baglantilar.txt  Örnek Kafe'nin masa ve garson bağlantıları

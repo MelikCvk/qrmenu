@@ -1,0 +1,30 @@
+@page "/panel/kategori/{id:long}"
+@model QrMenu.Pages.Panel.KategoriModel
+@{
+    ViewData["Baslik"] = Model.Kategori.Ad;
+    var adet = Model.Kategori.Urunler.Count;
+}
+<p><a href="/panel/menu">← Menü ve fiyatlar</a></p>
+<div class="kutu orta-kutu">
+    <h1>Kategoriyi düzenle</h1>
+    <partial name="_PanelMesaj" model="Model" />
+    <form method="post" class="form">
+        <div class="alan">
+            <label for="ad">Kategori adı</label>
+            <input id="ad" type="text" asp-for="Ad" maxlength="40" required>
+        </div>
+        <div class="satir-dugmeler">
+            <button type="submit" class="dugme dugme-ana">Kaydet</button>
+            <button type="submit" asp-page-handler="Sil" class="dugme dugme-cizgi" formnovalidate
+                    data-onay="@(adet > 0 ? $"“{Model.Kategori.Ad}” ve içindeki {adet} ürün silinsin mi? Bu işlem geri alınamaz." : $"“{Model.Kategori.Ad}” silinsin mi?")">Kategoriyi sil</button>
+        </div>
+    </form>
+    @if (adet > 0)
+    {
+        <p class="panel-aciklama">Bu kategoride @adet ürün var. Silerseniz ürünler de silinir; saklamak istediklerinizi önce başka kategoriye taşıyın (ürünü açıp kategorisini değiştirin).</p>
+    }
+</div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

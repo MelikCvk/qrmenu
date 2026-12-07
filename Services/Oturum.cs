@@ -85,6 +85,7 @@ public static class Oturum
             new AuthenticationProperties { IsPersistent = hatirla });
 
     public static long IsletmeId(ClaimsPrincipal u) => long.Parse(u.FindFirstValue("isletme")!);
+    public static long KullaniciId(ClaimsPrincipal u) => long.Parse(u.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     public static string Ip(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor";
 

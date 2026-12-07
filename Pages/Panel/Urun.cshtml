@@ -1,0 +1,60 @@
+@page "/panel/urun/{id:long?}"
+@model QrMenu.Pages.Panel.UrunModel
+@{
+    ViewData["Baslik"] = Model.Yeni ? "Yeni ürün" : Model.Ad;
+}
+<p><a href="/panel/menu">← Menü ve fiyatlar</a></p>
+<div class="kutu orta-kutu">
+    <h1>@(Model.Yeni ? "Yeni ürün" : "Ürünü düzenle")</h1>
+    <partial name="_PanelMesaj" model="Model" />
+    <form method="post" class="form">
+        <div class="alan">
+            <label for="kategori">Kategori</label>
+            <select id="kategori" asp-for="KategoriId">
+                @foreach (var k in Model.Kategoriler)
+                {
+                    <option value="@k.Id" selected="@(k.Id == Model.KategoriId)">@k.Ad</option>
+                }
+            </select>
+        </div>
+        <div class="alan">
+            <label for="ad">Ürün adı</label>
+            <input id="ad" type="text" asp-for="Ad" maxlength="60" required placeholder="Ör. Serpme Kahvaltı">
+        </div>
+        <div class="alan">
+            <label for="fiyat">Fiyat (₺)</label>
+            <input id="fiyat" type="text" inputmode="decimal" asp-for="Fiyat" maxlength="15" required placeholder="Ör. 180 ya da 125,50">
+        </div>
+        <div class="alan">
+            <label for="aciklama">Açıklama <span class="panel-aciklama">(isteğe bağlı)</span></label>
+            <textarea id="aciklama" asp-for="Aciklama" maxlength="300" placeholder="İçindekiler, porsiyon, servis şekli"></textarea>
+        </div>
+        <div class="izgara-2">
+            <div class="alan">
+                <label for="rozet">Rozet <span class="panel-aciklama">(isteğe bağlı)</span></label>
+                <input id="rozet" type="text" asp-for="Rozet" maxlength="20" list="rozetler" placeholder="Yeni, Popüler, Şefin önerisi">
+                <datalist id="rozetler"><option value="Yeni"></option><option value="Popüler"></option><option value="Şefin önerisi"></option><option value="Acılı"></option><option value="Vegan"></option></datalist>
+            </div>
+            <div class="alan">
+                <label for="not">Kısa not <span class="panel-aciklama">(isteğe bağlı)</span></label>
+                <input id="not" type="text" asp-for="Not" maxlength="30" placeholder="2 kişilik, 15 dk, 330 ml">
+            </div>
+        </div>
+        <label class="onay"><input type="checkbox" asp-for="Gorunur"> Menüde göster</label>
+        <div class="satir-dugmeler">
+            <button type="submit" class="dugme dugme-ana">Kaydet</button>
+            @if (Model.Yeni)
+            {
+                <button type="submit" name="sonra" value="yeni" class="dugme dugme-cizgi">Kaydet ve yeni ekle</button>
+            }
+            else
+            {
+                <button type="submit" asp-page-handler="Sil" class="dugme dugme-cizgi" data-onay="“@Model.Ad” silinsin mi? Bu işlem geri alınamaz." formnovalidate>Ürünü sil</button>
+            }
+        </div>
+    </form>
+</div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

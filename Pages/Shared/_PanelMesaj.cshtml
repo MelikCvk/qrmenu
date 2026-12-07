@@ -1,0 +1,12 @@
+@model QrMenu.Pages.Panel.PanelSayfasi
+@{
+    var hata = Model.Hata ?? Model.TasinanHata;
+}
+@if (hata is not null)
+{
+    <p class="uyari-kutu hata" role="alert">@hata</p>
+}
+else if (Model.Mesaj is not null)
+{
+    <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p>
+}
