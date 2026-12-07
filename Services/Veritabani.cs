@@ -72,6 +72,7 @@ public sealed class Veritabani
         if (surum < 3) Adim(b, 3, V3);
         if (surum < 4) Adim(b, 4, V4);
         if (surum < 5) Adim(b, 5, V5);
+        if (surum < 6) Adim(b, 6, V6);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -175,6 +176,12 @@ public sealed class Veritabani
     private const string V5 = """
         ALTER TABLE Isletme ADD COLUMN Logo TEXT NULL;
         ALTER TABLE Urun ADD COLUMN Gorsel TEXT NULL;
+        """;
+
+    /// <summary>Misafir menüsü görünümü: şablon ve vurgu rengi (bkz. Tema).</summary>
+    private const string V6 = """
+        ALTER TABLE Isletme ADD COLUMN Sablon TEXT NOT NULL DEFAULT 'sade';
+        ALTER TABLE Isletme ADD COLUMN Renk TEXT NOT NULL DEFAULT 'turuncu';
         """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)

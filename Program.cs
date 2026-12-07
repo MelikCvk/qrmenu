@@ -101,14 +101,17 @@ app.UseStatusCodePagesWithReExecute("/hata", "?kod={0}");
 app.Use(async (ctx, next) =>
 {
     var b = ctx.Response.Headers;
+    var yol = ctx.Request.Path;
+    var ozel = yol.StartsWithSegments("/garson") || yol.StartsWithSegments("/api") || yol.StartsWithSegments("/yonetim")
+        || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/demo");
     b.XContentTypeOptions = "nosniff";
-    b.XFrameOptions = "DENY";
+    // Menü sayfaları yalnızca kendi sitemizde çerçevelenebilir (paneldeki görünüm önizlemesi); gerisi hiç
+    b.XFrameOptions = ozel ? "DENY" : "SAMEORIGIN";
     b["Referrer-Policy"] = "no-referrer";
     // Yalnızca kendi dosyalarımız; satır içi betik/stil yok
-    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
-    var yol = ctx.Request.Path;
-    if (yol.StartsWithSegments("/garson") || yol.StartsWithSegments("/api") || yol.StartsWithSegments("/yonetim")
-        || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/demo"))
+    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
+        + (ozel ? "frame-ancestors 'none'" : "frame-ancestors 'self'") + "; form-action 'self'";
+    if (ozel)
     {
         b.CacheControl = "no-store";
         b["X-Robots-Tag"] = "noindex, nofollow";

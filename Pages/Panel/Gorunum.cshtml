@@ -1,0 +1,54 @@
+@page "/panel/gorunum"
+@model QrMenu.Pages.Panel.GorunumModel
+@{ ViewData["Baslik"] = "Görünüm"; }
+<h1>Menü görünümü</h1>
+<partial name="_PanelMesaj" model="Model" />
+
+<form method="post" class="gorunum" id="gorunum-formu" data-slug="@Model.Isletme.Slug">
+    <div class="gorunum-secim">
+        <fieldset class="kutu">
+            <legend>Şablon</legend>
+            <div class="sablon-izgara">
+                @foreach (var s in Tema.Sablonlar)
+                {
+                    <label class="sablon-secenek">
+                        <input type="radio" name="Sablon" value="@s.Kod" checked="@(s.Kod == Model.Sablon)">
+                        <span class="sablon-kucuk sablon-kucuk-@s.Kod" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <strong>@s.Ad</strong>
+                        <small>@s.Aciklama</small>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <fieldset class="kutu">
+            <legend>Renk</legend>
+            <div class="renk-izgara">
+                @foreach (var r in Tema.Renkler)
+                {
+                    <label class="renk-secenek">
+                        <input type="radio" name="Renk" value="@r.Kod" checked="@(r.Kod == Model.Renk)">
+                        <span class="renk-ornek renk-@r.Kod" aria-hidden="true"></span>
+                        <span>@r.Ad</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+
+        <div class="satir-dugmeler">
+            <button type="submit" class="dugme dugme-ana">Bu görünümü kullan</button>
+            <a class="dugme dugme-cizgi" href="/@Model.Isletme.Slug" target="_blank" rel="noopener">Menüyü yeni sekmede aç</a>
+        </div>
+    </div>
+
+    <div class="gorunum-onizleme">
+        <div class="onizleme-telefon">
+            <iframe id="onizleme" title="Menü önizlemesi" src="/@Model.Isletme.Slug?sablon=@Model.Sablon&renk=@Model.Renk" loading="lazy"></iframe>
+        </div>
+        <p class="panel-aciklama">Önizleme · Kaydetmeden misafirleriniz eski görünümü görür.</p>
+    </div>
+</form>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

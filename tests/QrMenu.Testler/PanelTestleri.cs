@@ -143,4 +143,32 @@ public sealed class PanelTestleri : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { Directory.Delete(_klasor, true); } catch (IOException) { }
     }
+
+    [Fact]
+    public void Gorunum_varsayilanla_baslar_ve_yalniz_kendi_isletmesini_degistirir()
+    {
+        Assert.Equal(("sade", "turuncu"), (_menu.IsletmeBul(_a)!.Sablon, _menu.IsletmeBul(_a)!.Renk));
+        Assert.Null(_panel.GorunumKaydet(_a, "gece", "bordo"));
+        Assert.Equal(("gece", "bordo"), (_menu.IsletmeBul(_a)!.Sablon, _menu.IsletmeBul(_a)!.Renk));
+        Assert.Equal(("sade", "turuncu"), (_menu.IsletmeBul(_b)!.Sablon, _menu.IsletmeBul(_b)!.Renk));
+    }
+
+    [Theory]
+    [InlineData("yok", "turuncu")]
+    [InlineData("kart", "pembe")]
+    [InlineData(null, null)]
+    [InlineData("kart\" onload=\"x", "turuncu")]
+    public void Gecersiz_gorunum_reddedilir(string? sablon, string? renk)
+    {
+        Assert.NotNull(_panel.GorunumKaydet(_a, sablon, renk));
+        Assert.Equal("sade", _menu.IsletmeBul(_a)!.Sablon);
+    }
+
+    [Fact]
+    public void Tema_bilinmeyen_degerde_varsayilana_doner()
+    {
+        Assert.Equal("sade", Tema.Sablon("bilinmeyen"));
+        Assert.Equal("turuncu", Tema.Renk(null));
+        Assert.Equal("#12100e", Tema.TarayiciRengi("gece", "zeytin"));
+    }
 }

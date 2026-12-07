@@ -5,8 +5,9 @@
     ViewData["Baslik"] = $"{Model.Isletme.Ad} · Menü";
     ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
     // Masaya özel adres ve demo kopyaları arama motorlarına girmesin
-    ViewData["Gizli"] = Model.Masa is not null || DemoPanel.DemoMu(Model.Isletme.Slug);
-    ViewData["GovdeSinifi"] = Model.Masa is null ? "menu-sayfasi" : "menu-sayfasi masali";
+    ViewData["Gizli"] = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug);
+    ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Masa is null ? "" : " masali");
+    ViewData["TemaRengi"] = Tema.TarayiciRengi(Model.Sablon, Model.Renk);
     var tr = new System.Globalization.CultureInfo("tr-TR");
     // Rozetli ürünler (Popüler, Yeni, Şefin önerisi…) üstte vitrin olarak
     var oneCikanlar = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0).Take(8).ToList();

@@ -15,6 +15,10 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
     public Masa? Masa { get; private set; }
     public IReadOnlyList<MenuKategori> Kategoriler { get; private set; } = [];
     public bool Acik { get; private set; }
+    public string Sablon { get; private set; } = Tema.VarsayilanSablon;
+    public string Renk { get; private set; } = Tema.VarsayilanRenk;
+    /// <summary>Paneldeki "Görünüm" önizlemesi: ?sablon=gece&amp;renk=bordo kaydetmeden gösterir.</summary>
+    public bool Onizleme { get; private set; }
 
     public IActionResult OnGet(string isletme, string? anahtar)
     {
@@ -30,6 +34,10 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
         }
 
         Kategoriler = menu.Menu(Isletme.Id);
+        string? s = Request.Query["sablon"], r = Request.Query["renk"];
+        Onizleme = Tema.SablonVar(s) || Tema.RenkVar(r);
+        Sablon = Tema.SablonVar(s) ? s! : Isletme.Sablon;
+        Renk = Tema.RenkVar(r) ? r! : Isletme.Renk;
         Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Saat.YerelSaat(zaman));
         return Page();
     }

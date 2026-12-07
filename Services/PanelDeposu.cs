@@ -134,6 +134,14 @@ public sealed class PanelDeposu(Veritabani db)
             ("$d", dosya), ("$u", urunId), ("$i", isletmeId));
     }
 
+    public string? GorunumKaydet(long isletmeId, string? sablon, string? renk)
+    {
+        if (!Tema.SablonVar(sablon) || !Tema.RenkVar(renk)) return "Geçersiz şablon ya da renk.";
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Sablon = $s, Renk = $r WHERE Id = $i", ("$s", sablon), ("$r", renk), ("$i", isletmeId));
+        return null;
+    }
+
     public void LogoKaydet(long isletmeId, string? dosya)
     {
         using var b = db.Ac();

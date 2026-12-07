@@ -66,4 +66,15 @@
         }
         if (girdi.dataset.gonder === "1") girdi.form.requestSubmit();
     }));
+
+    // Görünüm: seçim değiştikçe telefondaki önizlemeyi yenile
+    const gorunum = document.getElementById("gorunum-formu");
+    const onizleme = document.getElementById("onizleme");
+    if (gorunum && onizleme) {
+        gorunum.addEventListener("change", () => {
+            const v = new FormData(gorunum);
+            const adres = `/${encodeURIComponent(gorunum.dataset.slug)}?sablon=${encodeURIComponent(v.get("Sablon"))}&renk=${encodeURIComponent(v.get("Renk"))}`;
+            onizleme.contentWindow?.location.replace(adres);
+        });
+    }
 })();
