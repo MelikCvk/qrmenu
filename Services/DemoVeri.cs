@@ -37,7 +37,7 @@ public static class DemoVeri
                 ("Serpme Kahvaltı", "İki kişilik; peynir çeşitleri, zeytin, bal-kaymak, sıcaklar.", 650, "Popüler", "2 kişilik"),
                 ("Menemen", "Domates, biber, köy yumurtası. Kaşarlı seçeneğiyle.", 180, "", "15 dk"),
                 ("Kaşarlı Tost", "Ekşi mayalı ekmek, eski kaşar, yanında turşu.", 140, "", ""),
-                ("Avokadolu Yumurta", "Ekşi maya üzerinde avokado ezmesi ve poşe yumurta.", 220, "Yeni", "Vejetaryen")
+                ("Avokadolu Yumurta", "Tereyağında çırpılmış yumurta, dilim avokado, pul biber.", 220, "Yeni", "Vejetaryen")
             ]),
             ("Sıcak İçecekler", [
                 ("Türk Kahvesi", "Lokum ile servis edilir.", 90, "", ""),
@@ -46,7 +46,7 @@ public static class DemoVeri
             ]),
             ("Soğuk İçecekler", [
                 ("Ev Yapımı Limonata", "Taze nane ile.", 95, "", ""),
-                ("Ice Latte", "Buzlu, çift shot.", 130, "", "")
+                ("Soğuk Çay", "Demleme çay, limon ve bol buz.", 85, "", "")
             ]),
             ("Tatlılar", [
                 ("San Sebastian", "Akışkan çikolata sosu ile.", 210, "Yeni", ""),
@@ -80,25 +80,42 @@ public static class DemoVeri
         log.LogWarning("Demo işletme oluşturuldu. Bağlantılar: {Dosya}", yollar.DemoBaglantilariDosyasi);
     }
 
-    // Ürün adı → Assets/ornek içindeki illüstrasyon
+    // Ürün adı → Assets/ornek içindeki fotoğraf
     private static readonly Dictionary<string, string> Illustrasyonlar = new()
     {
         ["Serpme Kahvaltı"] = "serpme-kahvalti.jpg", ["Menemen"] = "menemen.jpg", ["Kaşarlı Tost"] = "kasarli-tost.jpg",
         ["Avokadolu Yumurta"] = "avokadolu-yumurta.jpg", ["Türk Kahvesi"] = "turk-kahvesi.jpg", ["Latte"] = "latte.jpg",
-        ["Demleme Çay"] = "demleme-cay.jpg", ["Ev Yapımı Limonata"] = "limonata.jpg", ["Ice Latte"] = "ice-latte.jpg",
+        ["Demleme Çay"] = "demleme-cay.jpg", ["Ev Yapımı Limonata"] = "limonata.jpg", ["Soğuk Çay"] = "soguk-cay.jpg",
         ["San Sebastian"] = "san-sebastian.jpg", ["Fırın Sütlaç"] = "firin-sutlac.jpg"
     };
 
     /// <summary>
-    /// Örnek Kafe'ye logo ve ürün illüstrasyonlarını BİR KEZ ekler (canlıdaki mevcut veritabanı dahil).
-    /// Sonradan panelden değiştirilen ya da kaldırılan görsel geri yazılmaz.
+    /// Örnek Kafe'ye logo ve ürün fotoğraflarını BİR KEZ ekler (canlıdaki mevcut veritabanı dahil).
+    /// v1 (illüstrasyon) yüklenmiş bir kurulumda illüstrasyonları fotoğraflarla değiştirir; sonrasında
+    /// panelden değiştirilen ya da kaldırılan görsel geri yazılmaz.
     /// </summary>
     public static void GorselleriEkle(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, ILogger log)
     {
-        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v1");
+        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v2");
+        var eski = Path.Combine(yollar.Kok, "ornek-gorseller.v1");
         if (File.Exists(isaret) || !Directory.Exists(kaynak)) return;
         using var b = db.Ac();
         if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+        var yukselt = File.Exists(eski);
+
+        if (yukselt)
+        {
+            // v1 menüsündeki Ice Latte, fotoğrafı olan Soğuk Çay'a dönüşür (yalnızca hâlâ ilk hâlindeyse)
+            Veritabani.Calistir(b, """
+                UPDATE Urun SET Ad = 'Soğuk Çay', Aciklama = 'Demleme çay, limon ve bol buz.', Fiyat = 8500
+                WHERE Ad = 'Ice Latte' AND Aciklama = 'Buzlu, çift shot.' AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)
+                """, ("$i", id));
+            Veritabani.Calistir(b, """
+                UPDATE Urun SET Aciklama = 'Tereyağında çırpılmış yumurta, dilim avokado, pul biber.'
+                WHERE Ad = 'Avokadolu Yumurta' AND Aciklama = 'Ekşi maya üzerinde avokado ezmesi ve poşe yumurta.'
+                  AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)
+                """, ("$i", id));
+        }
 
         var eklenen = 0;
         string? Aktar(string dosya) => File.Exists(Path.Combine(kaynak, dosya)) ? gorseller.IceAktar(File.ReadAllBytes(Path.Combine(kaynak, dosya))) : null;
@@ -108,9 +125,9 @@ public static class DemoVeri
         foreach (var (urun, dosya) in Illustrasyonlar)
             if (Aktar(dosya) is { } ad)
                 eklenen += Convert.ToInt32(Veritabani.Calistir(b, """
-                    UPDATE Urun SET Gorsel = $g WHERE Gorsel IS NULL AND Ad = $a
+                    UPDATE Urun SET Gorsel = $g WHERE ($y = 1 OR Gorsel IS NULL) AND Ad = $a
                       AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING 1
-                    """, ("$g", ad), ("$a", urun), ("$i", id)) ?? 0);
+                    """, ("$g", ad), ("$y", yukselt ? 1 : 0), ("$a", urun), ("$i", id)) ?? 0);
 
         File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
         log.LogInformation("Örnek Kafe'ye {Sayi} görsel eklendi.", eklenen);
