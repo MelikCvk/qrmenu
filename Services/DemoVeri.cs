@@ -96,12 +96,11 @@ public static class DemoVeri
     /// </summary>
     public static void GorselleriEkle(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, ILogger log)
     {
-        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v2");
-        var eski = Path.Combine(yollar.Kok, "ornek-gorseller.v1");
+        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v3");
         if (File.Exists(isaret) || !Directory.Exists(kaynak)) return;
         using var b = db.Ac();
         if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
-        var yukselt = File.Exists(eski);
+        var yukselt = File.Exists(Path.Combine(yollar.Kok, "ornek-gorseller.v1")) || File.Exists(Path.Combine(yollar.Kok, "ornek-gorseller.v2"));
 
         if (yukselt)
         {
