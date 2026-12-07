@@ -21,6 +21,11 @@
     <None Remove="tests\**" />
   </ItemGroup>
 
+  <!-- Örnek Kafe illüstrasyonları: ilk açılışta App_Data/gorseller'e aktarılır -->
+  <ItemGroup>
+    <None Update="Assets\ornek\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <Content Remove="App_Data\**" />
     <None Remove="App_Data\**" />

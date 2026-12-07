@@ -20,7 +20,43 @@
                 gorunen += bolumde;
             });
             if (bos) bos.hidden = gorunen > 0;
+            const vitrin = document.getElementById("vitrin");
+            if (vitrin) vitrin.hidden = q.length > 0;
         });
+    }
+
+    // ---------- Ürün detayı (karta ya da vitrine dokununca) ----------
+    const detay = document.getElementById("detay");
+    if (detay && typeof detay.showModal === "function") {
+        const $ = (id) => document.getElementById(id);
+        const ac = (urun) => {
+            const d = urun.dataset;
+            $("detay-ad").textContent = d.ad;
+            $("detay-aciklama").textContent = d.aciklama;
+            $("detay-aciklama").hidden = !d.aciklama;
+            $("detay-fiyat").textContent = d.fiyat;
+            $("detay-not").textContent = d.not;
+            const rozet = $("detay-rozet");
+            rozet.textContent = d.rozet;
+            rozet.hidden = !d.rozet;
+            const resim = $("detay-gorsel");
+            if (d.gorsel) { resim.src = d.gorsel; resim.hidden = false; }
+            else { resim.removeAttribute("src"); resim.hidden = true; }
+            detay.classList.toggle("gorselsiz", !d.gorsel);
+            detay.showModal();
+            detay.scrollTop = 0;
+        };
+        document.addEventListener("click", (e) => {
+            if (e.target.closest("#detay")) return;
+            const kart = e.target.closest(".urun");
+            if (kart) { ac(kart); return; }
+            const vitrinKart = e.target.closest("[data-urun]");
+            const hedef = vitrinKart && document.getElementById(vitrinKart.dataset.urun);
+            if (hedef) ac(hedef);
+        });
+        $("detay-kapat").addEventListener("click", () => detay.close());
+        // Pencerenin dışına (karartılmış alana) dokununca kapat
+        detay.addEventListener("click", (e) => { if (e.target === detay) detay.close(); });
     }
 
     // ---------- Kaydırırken geçerli kategoriyi vurgula ----------

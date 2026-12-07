@@ -270,6 +270,33 @@ public sealed partial class HesapDeposu
     }
 
     /// <summary>Oturum hâlâ geçerli mi: kullanıcı var, damgası aynı, işletme aktif.</summary>
+    /// <summary>
+    /// Örnek Kafe'yi (ana sayfa ve demoların şablonu) yönetimden düzenlemek için sistem kullanıcısı.
+    /// Şifresi yok; yalnızca yönetici oturumundan açılır.
+    /// </summary>
+    public Kullanici? OrnekKullanicisi()
+    {
+        lock (_kilit)
+        {
+            using var b = _db.Ac();
+            if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", DemoVeri.Slug)) is not long id) return null;
+            using (var k = b.CreateCommand())
+            {
+                k.CommandText = "SELECT Id, AdSoyad, Eposta, Damga FROM Kullanici WHERE IsletmeId = $i ORDER BY Id LIMIT 1";
+                k.Parameters.AddWithValue("$i", id);
+                using var r = k.ExecuteReader();
+                if (r.Read()) return new Kullanici(r.GetInt64(0), id, r.GetString(1), r.GetString(2), r.GetString(3));
+            }
+            var damga = Anahtar.Uret(24);
+            const string eposta = "ornek-kafe@sistem.invalid";
+            var yeni = (long)Veritabani.Calistir(b, """
+                INSERT INTO Kullanici (IsletmeId, AdSoyad, Eposta, SifreOzet, Damga, Olusturma)
+                VALUES ($i, 'Örnek Kafe (yönetici)', $e, '!', $d, $o) RETURNING Id
+                """, ("$i", id), ("$e", eposta), ("$d", damga), ("$o", Saat.SimdiMs(_zaman)))!;
+            return new Kullanici(yeni, id, "Örnek Kafe (yönetici)", eposta, damga);
+        }
+    }
+
     public bool OturumGecerliMi(long kullaniciId, string damga)
     {
         using var b = _db.Ac();

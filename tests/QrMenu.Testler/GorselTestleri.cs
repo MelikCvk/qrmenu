@@ -132,6 +132,27 @@ public sealed class GorselTestleri : IDisposable
         Assert.NotNull(_gorseller.Bul(ad!));
     }
 
+    [Fact]
+    public void Ornek_kafe_illustrasyonlari_bir_kez_eklenir()
+    {
+        var kaynak = Path.Combine(_klasor, "kaynak");
+        Directory.CreateDirectory(kaynak);
+        File.WriteAllBytes(Path.Combine(kaynak, "latte.jpg"), Jpeg);
+        File.WriteAllBytes(Path.Combine(kaynak, "logo.png"), Png);
+        var db = new Veritabani(_yollar);
+
+        DemoVeri.GorselleriEkle(db, _yollar, _gorseller, kaynak, NullLogger.Instance);
+        var ornek = _menu.IsletmeBul(DemoVeri.Slug)!;
+        var latte = _menu.Menu(ornek.Id).SelectMany(k => k.Urunler).Single(u => u.Ad == "Latte");
+        Assert.NotNull(latte.Gorsel);
+        Assert.NotNull(ornek.Logo);
+
+        // Panelden kaldırılan görsel yeniden başlatmada geri gelmez
+        _panel.UrunGorseli(ornek.Id, latte.Id, null);
+        DemoVeri.GorselleriEkle(db, _yollar, _gorseller, kaynak, NullLogger.Instance);
+        Assert.Null(_menu.Menu(ornek.Id).SelectMany(k => k.Urunler).Single(u => u.Ad == "Latte").Gorsel);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

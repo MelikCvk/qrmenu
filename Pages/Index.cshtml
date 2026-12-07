@@ -48,27 +48,27 @@
                     <div class="telefon-ekran" id="tel-ekran">
                         <div class="tel-durum"><span>9:41</span><span class="tel-centik"></span><span>●●● ▮</span></div>
                         <div class="tel-kaydir" id="tel-kaydir">
-                            <div class="menu-ust">
-                                <div class="menu-ust-satir">
+                            <div class="m-kapak">
+                                <div class="m-kapak-satir">
                                     @if (Model.Demo.Logo is { } logo)
                                     {
-                                        <img class="menu-logo menu-logo-resim" src="/g/@logo" alt="" width="40" height="40">
+                                        <img class="m-logo m-logo-resim" src="/g/@logo" alt="" width="44" height="44">
                                     }
                                     else
                                     {
-                                        <div class="menu-logo">@Model.BasHarfler</div>
+                                        <div class="m-logo">@Model.BasHarfler</div>
                                     }
-                                    <div class="menu-ad">
+                                    <div class="m-kimlik">
                                         <p class="tel-baslik">@Model.Demo.Ad</p>
-                                        <p>Açık</p>
+                                        <p class="m-durum acik"><span class="m-nokta"></span>Açık</p>
                                     </div>
+                                    @if (Model.MasaAdi.Length > 0)
+                                    {
+                                        <p class="m-masa"><small>Masanız</small><strong>@Model.MasaAdi</strong></p>
+                                    }
                                 </div>
-                                @if (Model.MasaAdi.Length > 0)
-                                {
-                                    <p class="menu-masa">@Gorunum.MasaEtiketi(Model.MasaAdi)</p>
-                                }
+                                <div class="m-ara"><span>Ne yemek istersiniz?</span></div>
                             </div>
-                            <div class="menu-ara"><span>Ürün ara</span></div>
                             <div class="menu-kategoriler" id="tel-kategoriler">
                                 @foreach (var k in Model.Kategoriler)
                                 {
@@ -76,32 +76,44 @@
                                 }
                             </div>
                             <div class="menu-icerik">
+                                @{ var vitrin = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0 && u.Gorsel is not null).Take(4).ToList(); }
+                                @if (vitrin.Count >= 2)
+                                {
+                                    <div class="m-vitrin">
+                                        <p class="tel-bolum-baslik">Öne çıkanlar</p>
+                                        <div class="m-vitrin-serit">
+                                            @foreach (var u in vitrin)
+                                            {
+                                                <div class="m-vitrin-kart">
+                                                    <img src="/g/@u.Gorsel" alt="" width="110" height="110">
+                                                    <span class="rozet">@u.Rozet</span>
+                                                    <span class="m-vitrin-ad">@u.Ad</span>
+                                                    <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
                                 @foreach (var k in Model.Kategoriler)
                                 {
                                     <div class="menu-bolum" id="tk-@k.Id">
                                         <p class="tel-bolum-baslik">@k.Ad</p>
                                         @foreach (var u in k.Urunler)
                                         {
-                                            <div class="urun@(u.Gorsel is null ? "" : " gorselli")">
+                                            <div class="urun">
                                                 <div class="urun-metin">
-                                                <div class="urun-ust">
                                                     <p class="tel-urun-ad">@u.Ad</p>
-                                                    @if (u.Rozet.Length > 0)
+                                                    @if (u.Aciklama.Length > 0)
                                                     {
-                                                        <span class="rozet">@u.Rozet</span>
+                                                        <p>@u.Aciklama</p>
                                                     }
-                                                </div>
-                                                @if (u.Aciklama.Length > 0)
-                                                {
-                                                    <p>@u.Aciklama</p>
-                                                }
-                                                <div class="urun-alt">
-                                                    <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
-                                                    @if (u.Not.Length > 0)
-                                                    {
-                                                        <span class="urun-not">@u.Not</span>
-                                                    }
-                                                </div>
+                                                    <div class="urun-alt">
+                                                        <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                                                        @if (u.Rozet.Length > 0)
+                                                        {
+                                                            <span class="rozet">@u.Rozet</span>
+                                                        }
+                                                    </div>
                                                 </div>
                                                 @if (u.Gorsel is not null)
                                                 {

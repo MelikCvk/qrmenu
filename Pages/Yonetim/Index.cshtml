@@ -23,6 +23,14 @@
     </form>
 </section>
 
+<section class="kutu ornek-kutu" aria-labelledby="ornek-baslik">
+    <div>
+        <h2 id="ornek-baslik">Örnek Kafe</h2>
+        <p class="panel-aciklama">Ana sayfadaki telefon ve ziyaretçilerin açtığı demo paneller bu menüden kopyalanır. Fotoğraf, ürün ve fiyatları buradan güncelleyin.</p>
+    </div>
+    <form method="post" asp-page-handler="Ornek"><button type="submit" class="dugme dugme-amber">Örnek Kafe'yi düzenle</button></form>
+</section>
+
 <section class="kutu" aria-labelledby="liste-baslik">
     <h2 id="liste-baslik">Tüm işletmeler · @Model.Isletmeler.Count</h2>
     <div class="tablo-kap">

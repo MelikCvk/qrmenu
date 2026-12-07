@@ -37,6 +37,16 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         return (ad, null);
     }
 
+    /// <summary>Sunucudaki hazır bir görseli (Örnek Kafe illüstrasyonları) depoya alır.</summary>
+    public string? IceAktar(byte[] veri)
+    {
+        if (Uzanti(veri) is not { } uzanti) return null;
+        Directory.CreateDirectory(yollar.GorselKlasoru);
+        var ad = RastgeleAd() + uzanti;
+        File.WriteAllBytes(Path.Combine(yollar.GorselKlasoru, ad), veri);
+        return ad;
+    }
+
     /// <summary>Geçerli bir dosya adıysa tam yolu ve içerik türü; değilse null (yol dışına çıkılamaz).</summary>
     public (string Yol, string Tur)? Bul(string ad)
     {

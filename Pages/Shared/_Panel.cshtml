@@ -45,6 +45,14 @@
             <a href="https://cevikpos.com/#iletisim">İşletmeme kurulsun</a>
         </div>
     }
+    @if (girisli && !yonetimde && QrMenu.Services.Oturum.OrnekMi(User))
+    {
+        <div class="demo-serit" role="note">
+            <strong>Örnek Kafe</strong>
+            <span>Değişiklikler ana sayfadaki telefona ve yeni açılan demo panellere yansır.</span>
+            <a href="/yonetim">Yönetime dön</a>
+        </div>
+    }
     @if (girisli && !yonetimde)
     {
         var yol = Context.Request.Path.Value ?? "";

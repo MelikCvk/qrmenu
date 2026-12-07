@@ -79,4 +79,40 @@ public static class DemoVeri
         File.WriteAllText(yollar.DemoBaglantilariDosyasi, metin.ToString());
         log.LogWarning("Demo işletme oluşturuldu. Bağlantılar: {Dosya}", yollar.DemoBaglantilariDosyasi);
     }
+
+    // Ürün adı → Assets/ornek içindeki illüstrasyon
+    private static readonly Dictionary<string, string> Illustrasyonlar = new()
+    {
+        ["Serpme Kahvaltı"] = "serpme-kahvalti.jpg", ["Menemen"] = "menemen.jpg", ["Kaşarlı Tost"] = "kasarli-tost.jpg",
+        ["Avokadolu Yumurta"] = "avokadolu-yumurta.jpg", ["Türk Kahvesi"] = "turk-kahvesi.jpg", ["Latte"] = "latte.jpg",
+        ["Demleme Çay"] = "demleme-cay.jpg", ["Ev Yapımı Limonata"] = "limonata.jpg", ["Ice Latte"] = "ice-latte.jpg",
+        ["San Sebastian"] = "san-sebastian.jpg", ["Fırın Sütlaç"] = "firin-sutlac.jpg"
+    };
+
+    /// <summary>
+    /// Örnek Kafe'ye logo ve ürün illüstrasyonlarını BİR KEZ ekler (canlıdaki mevcut veritabanı dahil).
+    /// Sonradan panelden değiştirilen ya da kaldırılan görsel geri yazılmaz.
+    /// </summary>
+    public static void GorselleriEkle(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, ILogger log)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v1");
+        if (File.Exists(isaret) || !Directory.Exists(kaynak)) return;
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+
+        var eklenen = 0;
+        string? Aktar(string dosya) => File.Exists(Path.Combine(kaynak, dosya)) ? gorseller.IceAktar(File.ReadAllBytes(Path.Combine(kaynak, dosya))) : null;
+
+        if (Aktar("logo.png") is { } logo)
+            eklenen += Convert.ToInt32(Veritabani.Calistir(b, "UPDATE Isletme SET Logo = $l WHERE Id = $i AND Logo IS NULL RETURNING 1", ("$l", logo), ("$i", id)) ?? 0);
+        foreach (var (urun, dosya) in Illustrasyonlar)
+            if (Aktar(dosya) is { } ad)
+                eklenen += Convert.ToInt32(Veritabani.Calistir(b, """
+                    UPDATE Urun SET Gorsel = $g WHERE Gorsel IS NULL AND Ad = $a
+                      AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING 1
+                    """, ("$g", ad), ("$a", urun), ("$i", id)) ?? 0);
+
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+        log.LogInformation("Örnek Kafe'ye {Sayi} görsel eklendi.", eklenen);
+    }
 }

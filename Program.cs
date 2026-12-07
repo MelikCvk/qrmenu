@@ -89,6 +89,7 @@ var app = builder.Build();
 var db = app.Services.GetRequiredService<Veritabani>();
 db.Hazirla();
 DemoVeri.GerekirseOlustur(db, yollar, app.Services.GetRequiredService<TimeProvider>(), app.Logger);
+DemoVeri.GorselleriEkle(db, yollar, app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "ornek"), app.Logger);
 app.Services.GetRequiredService<HesapDeposu>(); // kurulum kodu dosyası hemen oluşsun
 
 if (!app.Environment.IsDevelopment())

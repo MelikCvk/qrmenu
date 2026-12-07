@@ -75,7 +75,7 @@ public static class Oturum
             [new Claim(ClaimTypes.Name, kullaniciAdi), new Claim("damga", damga)], Yonetim)));
 
     /// <param name="demoBitis">Demo panelse kopyanın silineceği zaman (UTC ms); oturum tarayıcı kapanınca biter.</param>
-    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null)
+    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null, bool ornek = false)
     {
         List<Claim> c =
         [
@@ -85,9 +85,12 @@ public static class Oturum
             new("damga", k.Damga)
         ];
         if (demoBitis is { } d) c.Add(new("demo", d.ToString()));
+        if (ornek) c.Add(new("ornek", "1"));
         return http.SignInAsync(Panel, new ClaimsPrincipal(new ClaimsIdentity(c, Panel)),
             new AuthenticationProperties { IsPersistent = hatirla && demoBitis is null });
     }
+
+    public static bool OrnekMi(ClaimsPrincipal u) => u.HasClaim("ornek", "1");
 
     /// <summary>Demo oturumunda kopyanın silineceği zaman; gerçek hesapta null.</summary>
     public static long? DemoBitis(ClaimsPrincipal u) => long.TryParse(u.FindFirstValue("demo"), out var d) ? d : null;
