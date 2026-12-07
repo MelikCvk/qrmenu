@@ -68,6 +68,7 @@ public sealed class Veritabani
         var surum = Convert.ToInt32(Calistir(b, "PRAGMA user_version;"));
         if (surum < 1) Adim(b, 1, V1);
         if (surum < 2) Adim(b, 2, V2);
+        if (surum < 3) Adim(b, 3, V3);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -152,6 +153,12 @@ public sealed class Veritabani
             SifreOzet    TEXT    NOT NULL,
             Damga        TEXT    NOT NULL
         );
+        """;
+
+    /// <summary>Demo panel kopyaları: dolu ise işletme bu zamanda (UTC ms) silinir.</summary>
+    private const string V3 = """
+        ALTER TABLE Isletme ADD COLUMN DemoBitis INTEGER NULL;
+        CREATE INDEX IX_Isletme_Demo ON Isletme(DemoBitis) WHERE DemoBitis IS NOT NULL;
         """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)

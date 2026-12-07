@@ -7,6 +7,7 @@ namespace QrMenu.Pages.Panel;
 public abstract class PanelSayfasi : PageModel
 {
     protected long IsletmeId => Oturum.IsletmeId(User);
+    public bool Demo => Oturum.DemoBitis(User) is not null;
 
     public string? Mesaj => TempData["Mesaj"] as string;
     public string? Hata { get; protected set; }

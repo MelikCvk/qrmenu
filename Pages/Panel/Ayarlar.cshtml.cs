@@ -36,6 +36,7 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap)
     public async Task<IActionResult> OnPostSifre(string? mevcut, string? yeni, string? yeniTekrar)
     {
         OnGet();
+        if (Demo) return Page();
         if (yeni != yeniTekrar) { SifreHata = "Yeni şifreler aynı değil."; return Page(); }
         SifreHata = hesap.KullaniciSifreDegistir(Oturum.KullaniciId(User), mevcut, yeni, out var guncel);
         if (SifreHata is not null) return Page();

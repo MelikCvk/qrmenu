@@ -4,7 +4,7 @@
     ViewData["Baslik"] = $"{Model.Isletme.Ad} · Menü";
     ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
     // Masaya özel adres arama motorlarına girmesin
-    ViewData["Gizli"] = Model.Masa is not null;
+    ViewData["Gizli"] = Model.Masa is not null || DemoPanel.DemoMu(Model.Isletme.Slug);
     ViewData["GovdeSinifi"] = Model.Masa is null ? "menu-sayfasi" : "menu-sayfasi masali";
 }
 <header class="menu-ust">

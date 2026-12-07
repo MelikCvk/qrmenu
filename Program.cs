@@ -36,6 +36,8 @@ builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
+builder.Services.AddSingleton<DemoPanel>();
+builder.Services.AddHostedService<DemoTemizleyici>();
 
 // Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın
 builder.Services.AddDataProtection()
@@ -101,7 +103,7 @@ app.Use(async (ctx, next) =>
     b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
     var yol = ctx.Request.Path;
     if (yol.StartsWithSegments("/garson") || yol.StartsWithSegments("/api") || yol.StartsWithSegments("/yonetim")
-        || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit"))
+        || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/demo"))
     {
         b.CacheControl = "no-store";
         b["X-Robots-Tag"] = "noindex, nofollow";
@@ -135,7 +137,7 @@ app.MapRazorPages();
 CagriApi.Esle(app);
 
 app.MapGet("/robots.txt", () => Results.Text(
-    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\n", "text/plain; charset=utf-8"));
+    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\nDisallow: /demo\n", "text/plain; charset=utf-8"));
 
 app.Run();
 

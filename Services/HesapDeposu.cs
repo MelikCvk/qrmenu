@@ -121,6 +121,7 @@ public sealed partial class HesapDeposu
         k.CommandText = """
             SELECT i.Id, i.Slug, i.Ad, i.Durum, u.Eposta, u.AdSoyad, i.Olusturma, i.KayitAnahtariSonu, u.SonGiris
             FROM Isletme i LEFT JOIN Kullanici u ON u.IsletmeId = i.Id
+            WHERE i.DemoBitis IS NULL
             ORDER BY i.Olusturma DESC
             """;
         using var r = k.ExecuteReader();
@@ -141,7 +142,7 @@ public sealed partial class HesapDeposu
         slug = (slug ?? "").Trim().ToLowerInvariant();
         hata = ad.Length is < 2 or > 60 ? "İşletme adı 2–60 karakter olmalı."
             : !SlugDeseni().IsMatch(slug) ? "Kısa ad 3–40 karakter olmalı; yalnızca küçük harf (Türkçe karakter olmadan), rakam ve tire."
-            : AyrilmisAdlar.Contains(slug) ? "Bu kısa ad sistemde kullanılıyor, başka bir ad seçin."
+            : AyrilmisAdlar.Contains(slug) || DemoPanel.DemoMu(slug) ? "Bu kısa ad sistemde kullanılıyor, başka bir ad seçin."
             : null;
         if (hata is not null) return null;
 

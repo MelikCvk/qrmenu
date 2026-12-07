@@ -1,0 +1,34 @@
+@page
+@model DemoModel
+@{
+    ViewData["Baslik"] = "Demo panel · QR Menü";
+    ViewData["Gizli"] = true;
+    ViewData["GovdeSinifi"] = "bilgi-sayfasi";
+    var otomatik = Model.Hata is null && !Model.Bitti;
+}
+<main class="bilgi">
+    <p class="bilgi-rozet">QR Menü · Demo</p>
+    @if (Model.Bitti)
+    {
+        <h1>Demo sıfırlandı</h1>
+        <p>Yaptığınız değişiklikler silindi. İsterseniz baştan tekrar deneyebilirsiniz.</p>
+    }
+    else if (Model.Hata is not null)
+    {
+        <h1>Demo açılamadı</h1>
+        <p class="uyari-kutu hata" role="alert">@Model.Hata</p>
+    }
+    else
+    {
+        <h1>Demo panel hazırlanıyor…</h1>
+        <p>Örnek Kafe'nin size özel bir kopyası açılıyor. Menüyü, fiyatları, masaları değiştirin; çıkış yapınca her şey ilk haline döner.</p>
+    }
+    <form method="post" id="demo-formu" data-otomatik="@(otomatik ? "1" : "0")">
+        <button type="submit" class="dugme dugme-ana">@(Model.Bitti || Model.Hata is not null ? "Demoyu yeniden aç" : "Demo panele gir")</button>
+    </form>
+    <p class="bilgi-alt"><a href="/">Ana sayfaya dön</a></p>
+</main>
+
+@section Betik {
+    <script src="~/js/demo.js" asp-append-version="true" defer></script>
+}

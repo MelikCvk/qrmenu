@@ -27,7 +27,7 @@
             <p class="t-giris">Misafir masadaki QR kodu okutur, menünüz uygulama indirmeden telefonunda açılır. Fiyatı panelden değiştirin, anında yansısın. Garson ve hesap çağrısı masadan doğrudan garsonun ekranına düşer.</p>
             <div class="t-dugmeler">
                 <a class="dugme dugme-ana" href="@demoAdres">Demo menüyü aç</a>
-                <a class="dugme dugme-cizgi" href="@iletisim">İşletmeme kurulsun</a>
+                <a class="dugme dugme-cizgi" href="/demo">Paneli dene</a>
             </div>
             @if (Model.MasaQr is not null)
             {
@@ -162,7 +162,11 @@
     </section>
 
     <section class="t-bolum">
-        <h2>Paneliniz sizin elinizde</h2>
+        <div class="t-bolum-ust">
+            <h2>Paneliniz sizin elinizde</h2>
+            <a class="dugme dugme-ana" href="/demo">Demo paneli şimdi dene</a>
+        </div>
+        <p class="t-bolum-aciklama">Giriş gerekmez. Size özel bir kopya açılır; çıkınca her şey sıfırlanır.</p>
         <div class="t-ozellikler">
             <div><h3>Fiyatlar tek ekranda</h3><p>Bütün fiyatları tek sayfada düzenleyip bir kez kaydedin; menüye anında yansır.</p></div>
             <div><h3>Tükendi mi? Gizleyin</h3><p>Ürünü silmeden menüden kaldırın, geri geldiğinde tek dokunuşla açın.</p></div>
@@ -178,7 +182,7 @@
         <p>Menünüzü biz girelim, QR'larınız aynı gün hazır olsun.</p>
         <div class="t-dugmeler">
             <a class="dugme dugme-amber" href="@iletisim">Bilgi al</a>
-            <a class="dugme t-dugme-acik" href="@demoAdres">Demoyu dene</a>
+            <a class="dugme t-dugme-acik" href="/demo">Paneli dene</a>
         </div>
     </section>
 </main>

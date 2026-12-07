@@ -418,3 +418,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
     .t-ust-baglantilar a[href="#nasil"] { display: none; }
     .t-qr img { width: 96px; height: 96px; }
 }
+
+/* ---------- Demo panel şeridi ---------- */
+.demo-serit {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 10px 20px;
+    background: var(--amber); color: var(--murekkep); font-size: 14px;
+}
+.demo-serit strong { font-weight: 800; }
+.demo-serit span { flex: 1; min-width: 220px; }
+.demo-serit a { color: var(--murekkep); font-weight: 800; }
+.t-bolum-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.t-bolum-aciklama { color: var(--gri); font-size: 16px; margin-top: -16px; }

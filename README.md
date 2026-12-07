@@ -10,6 +10,15 @@ ASP.NET Core 10 (Razor Pages) + SQLite. Restoran ve kafeler için temassız diji
 
 Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
 
+## Demo panel
+
+- `/demo` → ziyaretçiye Örnek Kafe'nin kendine ait kopyası açılır, otomatik panele girer (şifre yok).
+- Kopyada her şey değiştirilebilir; asıl Örnek Kafe hiç değişmez.
+- "Demodan çık" → kopya anında silinir. Kimse çıkmasa da 2 saat sonra silinir (10 dakikada bir temizlik).
+- Sınırlar: bir IP saatte en fazla 5 demo, aynı anda en fazla 300 açık demo.
+- Demo kısa adları `demo-` ile başlar; yönetim listesinde görünmez, arama motorlarına kapalıdır, gerçek işletmeye `demo-` ile başlayan ad verilemez.
+- Demoda şifre değiştirme kapalı.
+
 ## Adresler
 | Adres | Ne |
 |---|---|

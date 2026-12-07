@@ -2,7 +2,9 @@
 @{
     var yonetimde = Context.Request.Path.StartsWithSegments("/yonetim");
     var girisli = User.Identity?.IsAuthenticated == true;
+    var demoBitis = !yonetimde && girisli ? QrMenu.Services.Oturum.DemoBitis(User) : null;
 }
+@inject TimeProvider Zaman
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -29,11 +31,20 @@
                     <a href="/yonetim/sifre">Şifre</a>
                 }
                 <form method="post" action="@(yonetimde ? "/yonetim/cikis" : "/panel/cikis")" asp-antiforgery="true">
-                    <button type="submit" class="baglanti-dugme">Çıkış</button>
+                    <button type="submit" class="baglanti-dugme">@(demoBitis is null ? "Çıkış" : "Demodan çık")</button>
                 </form>
             </nav>
         }
     </header>
+    @if (demoBitis is { } bitis)
+    {
+        var kalan = Math.Max(1, (int)Math.Ceiling((bitis - Saat.SimdiMs(Zaman)) / 60000.0));
+        <div class="demo-serit" role="note">
+            <strong>Demo panel</strong>
+            <span>Burası size özel bir kopya; istediğiniz gibi değiştirin. Çıkış yapınca ya da @(kalan >= 60 ? $"{kalan / 60} sa {kalan % 60} dk" : $"{kalan} dk") sonra her şey sıfırlanır.</span>
+            <a href="https://cevikpos.com/#iletisim">İşletmeme kurulsun</a>
+        </div>
+    }
     @if (girisli && !yonetimde)
     {
         var yol = Context.Request.Path.Value ?? "";

@@ -74,15 +74,23 @@ public static class Oturum
         http.SignInAsync(Yonetim, new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim(ClaimTypes.Name, kullaniciAdi), new Claim("damga", damga)], Yonetim)));
 
-    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla) =>
-        http.SignInAsync(Panel, new ClaimsPrincipal(new ClaimsIdentity(
-            [
-                new Claim(ClaimTypes.NameIdentifier, k.Id.ToString()),
-                new Claim(ClaimTypes.Name, k.AdSoyad),
-                new Claim("isletme", k.IsletmeId.ToString()),
-                new Claim("damga", k.Damga)
-            ], Panel)),
-            new AuthenticationProperties { IsPersistent = hatirla });
+    /// <param name="demoBitis">Demo panelse kopyanın silineceği zaman (UTC ms); oturum tarayıcı kapanınca biter.</param>
+    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null)
+    {
+        List<Claim> c =
+        [
+            new(ClaimTypes.NameIdentifier, k.Id.ToString()),
+            new(ClaimTypes.Name, k.AdSoyad),
+            new("isletme", k.IsletmeId.ToString()),
+            new("damga", k.Damga)
+        ];
+        if (demoBitis is { } d) c.Add(new("demo", d.ToString()));
+        return http.SignInAsync(Panel, new ClaimsPrincipal(new ClaimsIdentity(c, Panel)),
+            new AuthenticationProperties { IsPersistent = hatirla && demoBitis is null });
+    }
+
+    /// <summary>Demo oturumunda kopyanın silineceği zaman; gerçek hesapta null.</summary>
+    public static long? DemoBitis(ClaimsPrincipal u) => long.TryParse(u.FindFirstValue("demo"), out var d) ? d : null;
 
     public static long IsletmeId(ClaimsPrincipal u) => long.Parse(u.FindFirstValue("isletme")!);
     public static long KullaniciId(ClaimsPrincipal u) => long.Parse(u.FindFirstValue(ClaimTypes.NameIdentifier)!);

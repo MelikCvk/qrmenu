@@ -37,6 +37,8 @@
             </form>
         </section>
 
+        @if (!Model.Demo)
+        {
         <section class="kutu" aria-labelledby="sifre-baslik">
             <h2 id="sifre-baslik">Şifre değiştir</h2>
             @if (Model.SifreHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.SifreHata</p> }
@@ -47,6 +49,7 @@
                 <button type="submit" class="dugme dugme-ana">Şifreyi değiştir</button>
             </form>
         </section>
+        }
     </div>
 </div>
 
