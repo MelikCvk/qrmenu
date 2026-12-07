@@ -1,13 +1,194 @@
 @page
+@model IndexModel
 @{
     ViewData["Baslik"] = "QR Menü · ÇevikPos";
     ViewData["Aciklama"] = "Restoran, kafe ve oteller için temassız dijital menü. Misafir QR kodu okutur, menü telefonunda açılır; garson ve hesap çağrısı masadan yapılır.";
-    ViewData["GovdeSinifi"] = "bilgi-sayfasi";
+    ViewData["GovdeSinifi"] = "tanitim-sayfasi";
+    var demoAdres = Model.MasaAdresi ?? $"/{DemoVeri.Slug}";
+    var iletisim = "https://cevikpos.com/#iletisim";
 }
-<main class="bilgi">
-    <p class="bilgi-rozet">ÇevikPos</p>
-    <h1>QR Menü</h1>
-    <p>Misafiriniz masadaki QR kodu okutur, menünüz telefonunda açılır. Fiyatları anında güncelleyin; garson ve hesap çağrısı masadan gelsin.</p>
-    <p><a class="dugme dugme-ana" href="/@DemoVeri.Slug">Örnek menüyü gör</a></p>
-    <p class="bilgi-alt">Tanıtım sayfası hazırlanıyor. Bilgi için <a href="https://cevikpos.com">cevikpos.com</a></p>
+<header class="t-ust">
+    <a class="t-marka" href="/">
+        <img src="/favicon.svg" alt="" width="28" height="28">
+        <span>QR Menü <small>ÇevikPos</small></span>
+    </a>
+    <nav class="t-ust-baglantilar" aria-label="Sayfa">
+        <a href="#nasil">Nasıl çalışır</a>
+        <a href="/giris">Giriş</a>
+        <a class="dugme dugme-kucuk dugme-ana" href="@iletisim">Bilgi al</a>
+    </nav>
+</header>
+
+<main>
+    <section class="t-hero">
+        <div class="t-hero-metin">
+            <p class="t-rozet">Restoran · Kafe · Otel</p>
+            <h1>Menünüz masada, garsonunuz bir dokunuş uzakta.</h1>
+            <p class="t-giris">Misafir masadaki QR kodu okutur, menünüz uygulama indirmeden telefonunda açılır. Fiyatı panelden değiştirin, anında yansısın. Garson ve hesap çağrısı masadan doğrudan garsonun ekranına düşer.</p>
+            <div class="t-dugmeler">
+                <a class="dugme dugme-ana" href="@demoAdres">Demo menüyü aç</a>
+                <a class="dugme dugme-cizgi" href="@iletisim">İşletmeme kurulsun</a>
+            </div>
+            @if (Model.MasaQr is not null)
+            {
+                <div class="t-qr">
+                    <img src="@Model.MasaQr" alt="Örnek Kafe demo masası QR kodu" width="112" height="112">
+                    <div>
+                        <strong>Kendi telefonunuzla deneyin</strong>
+                        <p>Kamerayla okutun: @Model.Demo!.Ad, @Gorunum.MasaEtiketi(Model.MasaAdi) menüsü açılır. Garson çağırmayı da deneyebilirsiniz.</p>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.Demo is not null)
+        {
+            <div class="sahne" id="sahne" aria-hidden="true">
+                <div class="telefon">
+                    <div class="telefon-ekran" id="tel-ekran">
+                        <div class="tel-durum"><span>9:41</span><span class="tel-centik"></span><span>●●● ▮</span></div>
+                        <div class="tel-kaydir" id="tel-kaydir">
+                            <div class="menu-ust">
+                                <div class="menu-ust-satir">
+                                    <div class="menu-logo">@Model.BasHarfler</div>
+                                    <div class="menu-ad">
+                                        <p class="tel-baslik">@Model.Demo.Ad</p>
+                                        <p>Açık</p>
+                                    </div>
+                                </div>
+                                @if (Model.MasaAdi.Length > 0)
+                                {
+                                    <p class="menu-masa">@Gorunum.MasaEtiketi(Model.MasaAdi)</p>
+                                }
+                            </div>
+                            <div class="menu-ara"><span>Ürün ara</span></div>
+                            <div class="menu-kategoriler" id="tel-kategoriler">
+                                @foreach (var k in Model.Kategoriler)
+                                {
+                                    <a tabindex="-1" data-hedef="tk-@k.Id">@k.Ad</a>
+                                }
+                            </div>
+                            <div class="menu-icerik">
+                                @foreach (var k in Model.Kategoriler)
+                                {
+                                    <div class="menu-bolum" id="tk-@k.Id">
+                                        <p class="tel-bolum-baslik">@k.Ad</p>
+                                        @foreach (var u in k.Urunler)
+                                        {
+                                            <div class="urun">
+                                                <div class="urun-ust">
+                                                    <p class="tel-urun-ad">@u.Ad</p>
+                                                    @if (u.Rozet.Length > 0)
+                                                    {
+                                                        <span class="rozet">@u.Rozet</span>
+                                                    }
+                                                </div>
+                                                @if (u.Aciklama.Length > 0)
+                                                {
+                                                    <p>@u.Aciklama</p>
+                                                }
+                                                <div class="urun-alt">
+                                                    <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                                                    @if (u.Not.Length > 0)
+                                                    {
+                                                        <span class="urun-not">@u.Not</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="tel-cagri">
+                            <p class="cagri-mesaj" id="tel-mesaj"></p>
+                            <div class="cagri-dugmeler">
+                                <button type="button" tabindex="-1" class="dugme dugme-ana" id="tel-garson">Garson çağır</button>
+                                <button type="button" tabindex="-1" class="dugme dugme-cizgi">Hesap iste</button>
+                            </div>
+                        </div>
+                        <span class="parmak" id="tel-parmak"></span>
+                    </div>
+                </div>
+
+                <div class="tablet">
+                    <div class="tablet-ust">
+                        <strong>Garson ekranı</strong>
+                        <span class="garson-durum bagli"><span class="nokta"></span>Canlı</span>
+                    </div>
+                    <div class="tablet-icerik" id="tablet-icerik">
+                        <p class="garson-bos" id="tablet-bos">Bekleyen çağrı yok</p>
+                        <div class="kart bekliyor garson" id="tablet-kart" hidden>
+                            <div class="kart-ust">
+                                <div class="kart-masa">@(Model.MasaAdi.Length > 0 ? Model.MasaAdi : "7")</div>
+                                <div class="kart-tur"><small>MASA</small><strong>Garson</strong></div>
+                                <div class="kart-sure"><strong>şimdi</strong><small id="tablet-durum">bekliyor</small></div>
+                            </div>
+                            <button type="button" tabindex="-1" id="tablet-dugme">Gidiyorum</button>
+                        </div>
+                    </div>
+                    <span class="parmak" id="tablet-parmak"></span>
+                </div>
+
+                <ol class="sahne-adimlar" id="sahne-adimlar">
+                    <li>Menüye göz atar</li>
+                    <li>Kategori seçer</li>
+                    <li>Garson çağırır</li>
+                    <li>Garson görür</li>
+                </ol>
+            </div>
+        }
+    </section>
+
+    <section class="t-bolum" id="nasil">
+        <h2>Üç adımda çalışır</h2>
+        <div class="t-adimlar">
+            <div class="t-adim">
+                <span class="t-adim-no">1</span>
+                <h3>QR'ı masaya koyun</h3>
+                <p>Panelden her masaya ayrı QR üretilir; A4'e toplu yazdırıp masalara yerleştirirsiniz.</p>
+            </div>
+            <div class="t-adim">
+                <span class="t-adim-no">2</span>
+                <h3>Misafir okutur</h3>
+                <p>Uygulama yok, üyelik yok. Menü telefonda açılır; kategori ve arama ile aradığını hemen bulur.</p>
+            </div>
+            <div class="t-adim">
+                <span class="t-adim-no">3</span>
+                <h3>Çağrı garsona düşer</h3>
+                <p>Garson ve hesap çağrısı, hangi masadan geldiğiyle birlikte garsonun telefon ya da tabletine sesli düşer.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="t-bolum">
+        <h2>Paneliniz sizin elinizde</h2>
+        <div class="t-ozellikler">
+            <div><h3>Fiyatlar tek ekranda</h3><p>Bütün fiyatları tek sayfada düzenleyip bir kez kaydedin; menüye anında yansır.</p></div>
+            <div><h3>Tükendi mi? Gizleyin</h3><p>Ürünü silmeden menüden kaldırın, geri geldiğinde tek dokunuşla açın.</p></div>
+            <div><h3>Çalışma saatleri</h3><p>Kapalıyken menü açık kalır, çağrı düğmeleri kendiliğinden kapanır.</p></div>
+            <div><h3>Masalar ve QR</h3><p>Masa ekleyin, adlandırın; kaybolan QR'ı yenileyince eskisi geçersiz olur.</p></div>
+            <div><h3>Rozet ve notlar</h3><p>"Yeni", "Acı", "250 gr" gibi etiketlerle misafirin gözünü doğru ürüne çekin.</p></div>
+            <div><h3>Her cihazda garson ekranı</h3><p>Kurulum yok; garson ekranı bir bağlantıyla telefon ya da tablette açılır.</p></div>
+        </div>
+    </section>
+
+    <section class="t-cagri">
+        <h2>İşletmenize kuralım</h2>
+        <p>Menünüzü biz girelim, QR'larınız aynı gün hazır olsun.</p>
+        <div class="t-dugmeler">
+            <a class="dugme dugme-amber" href="@iletisim">Bilgi al</a>
+            <a class="dugme t-dugme-acik" href="@demoAdres">Demoyu dene</a>
+        </div>
+    </section>
 </main>
+
+<footer class="t-alt">
+    <span>© ÇevikPos</span>
+    <a href="https://cevikpos.com">cevikpos.com</a>
+    <a href="/giris">İşletme girişi</a>
+</footer>
+
+@section Betik {
+    <script src="~/js/tanitim.js" asp-append-version="true" defer></script>
+}
