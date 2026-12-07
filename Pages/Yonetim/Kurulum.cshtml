@@ -1,0 +1,15 @@
+@page
+@model QrMenu.Pages.Yonetim.KurulumModel
+@{ ViewData["Baslik"] = "Kurulum"; }
+<div class="kutu dar">
+    <h1>Yönetici hesabını oluştur</h1>
+    <p class="panel-aciklama">Kurulum kodu sunucuda <span class="kod">App_Data/kurulum-kodu.txt</span> dosyasındadır (Plesk → Dosya Yöneticisi). Hesap oluşunca dosya silinir.</p>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <div class="alan"><label for="kod">Kurulum kodu</label><input id="kod" type="text" asp-for="Kod" autocomplete="off" required></div>
+        <div class="alan"><label for="ad">Kullanıcı adı</label><input id="ad" type="text" asp-for="KullaniciAdi" autocomplete="username" required></div>
+        <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
+        <div class="alan"><label for="sifre2">Şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
+        <button type="submit" class="dugme dugme-ana">Hesabı oluştur</button>
+    </form>
+</div>

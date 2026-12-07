@@ -1,0 +1,65 @@
+@page
+@model QrMenu.Pages.Panel.IndexModel
+@{
+    var i = Model.Isletme;
+    ViewData["Baslik"] = i.Ad;
+    var menuAdresi = Gorunum.TamAdres(Request, "/" + i.Slug);
+    var garsonAdresi = Gorunum.TamAdres(Request, $"/garson/{i.Slug}#{i.GarsonAnahtari}");
+}
+@if (Model.Hosgeldin)
+{
+    <p class="uyari-kutu iyi" role="status">Hesabınız açıldı. QR Menü'ye hoş geldiniz!</p>
+}
+<div>
+    <h1>@i.Ad</h1>
+    <p class="panel-aciklama">@Model.UrunSayisi ürün · @Model.Masalar.Count masa</p>
+</div>
+
+<div class="izgara-2">
+    <section class="kutu kutu-koyu" aria-labelledby="menu-baslik">
+        <h2 id="menu-baslik">Menü adresiniz</h2>
+        <p class="panel-aciklama">Sosyal medyada ve Google'da paylaşabileceğiniz genel menü. Garson çağırma düğmesi yalnızca masa QR'larında görünür.</p>
+        <span class="kod" id="menu-adresi">@menuAdresi</span>
+        <div class="satir-dugmeler">
+            <a class="dugme dugme-kucuk dugme-amber" href="/@i.Slug" target="_blank" rel="noopener">Menüyü aç</a>
+            <button type="button" class="dugme dugme-kucuk dugme-cizgi-acik" data-kopyala="menu-adresi">Kopyala</button>
+        </div>
+    </section>
+
+    <section class="kutu" aria-labelledby="garson-baslik">
+        <h2 id="garson-baslik">Garson ekranı</h2>
+        <p class="panel-aciklama">Bu bağlantıyı yalnızca personelinizle paylaşın; tezgâhtaki tablette ya da garsonların telefonunda açık tutun.</p>
+        <span class="kod" id="garson-adresi">@garsonAdresi</span>
+        <div class="satir-dugmeler">
+            <a class="dugme dugme-kucuk dugme-ana" href="/garson/@i.Slug#@i.GarsonAnahtari" target="_blank" rel="noopener">Garson ekranını aç</a>
+            <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-kopyala="garson-adresi">Kopyala</button>
+        </div>
+    </section>
+</div>
+
+<section class="kutu" aria-labelledby="masa-baslik">
+    <h2 id="masa-baslik">Masalar</h2>
+    @if (Model.Masalar.Count == 0)
+    {
+        <p class="panel-aciklama">Henüz masa yok. Masa ekleme ve QR çıktısı alma bir sonraki güncellemede bu panele geliyor.</p>
+    }
+    else
+    {
+        <p class="panel-aciklama">Her masanın kendi QR adresi var. Okutulan menüde garson ve hesap çağrısı açık olur.</p>
+        <div class="tablo-kap">
+            <table class="tablo">
+                <thead><tr><th>Masa</th><th>QR adresi</th></tr></thead>
+                <tbody>
+                @foreach (var m in Model.Masalar)
+                {
+                    <tr><td><strong>@m.Ad</strong></td><td><a href="/@i.Slug/m/@m.Anahtar" target="_blank" rel="noopener">@Gorunum.TamAdres(Request, $"/{i.Slug}/m/{m.Anahtar}")</a></td></tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Betik {
+    <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
+}

@@ -20,12 +20,12 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
     {
         if (anahtar is not null)
         {
-            if (anahtar.Length > 64 || menu.MasaBul(isletme, anahtar) is not ({ } i, { } m)) return NotFound();
+            if (anahtar.Length > 64 || menu.AktifMasa(isletme, anahtar) is not ({ } i, { } m)) return NotFound();
             (Isletme, Masa) = (i, m);
         }
         else
         {
-            if (menu.IsletmeBul(isletme) is not { } i) return NotFound();
+            if (menu.AktifIsletme(isletme) is not { } i) return NotFound();
             Isletme = i;
         }
 

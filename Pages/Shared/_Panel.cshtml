@@ -1,0 +1,42 @@
+@using System.Security.Claims
+@{
+    var yonetimde = Context.Request.Path.StartsWithSegments("/yonetim");
+    var girisli = User.Identity?.IsAuthenticated == true;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#1c1917">
+    <title>@ViewData["Baslik"] · QR Menü</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+</head>
+<body class="panel-sayfasi">
+    <header class="panel-ust">
+        <a class="panel-marka" href="@(yonetimde ? "/yonetim" : "/panel")">
+            <img src="/favicon.svg" alt="" width="32" height="32">
+            <span>QR Menü @(yonetimde ? "· Yönetim" : "")</span>
+        </a>
+        @if (girisli)
+        {
+            <nav class="panel-nav" aria-label="Hesap">
+                <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
+                @if (yonetimde)
+                {
+                    <a href="/yonetim/sifre">Şifre</a>
+                }
+                <form method="post" action="@(yonetimde ? "/yonetim/cikis" : "/panel/cikis")" asp-antiforgery="true">
+                    <button type="submit" class="baglanti-dugme">Çıkış</button>
+                </form>
+            </nav>
+        }
+    </header>
+    <main class="panel-icerik">
+        @RenderBody()
+    </main>
+    @await RenderSectionAsync("Betik", required: false)
+</body>
+</html>

@@ -1,0 +1,49 @@
+@page
+@model QrMenu.Pages.Yonetim.IndexModel
+@{ ViewData["Baslik"] = "İşletmeler"; }
+<div>
+    <h1>İşletmeler</h1>
+    <p class="panel-aciklama">Müşteri ekleyin; sistem tek kullanımlık kayıt anahtarı üretir. Müşteri bu anahtarla hesabını açar.</p>
+</div>
+
+<section class="kutu" aria-labelledby="yeni-baslik">
+    <h2 id="yeni-baslik">Yeni işletme</h2>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form izgara-2">
+        <div class="alan">
+            <label for="ad">İşletme adı</label>
+            <input id="ad" type="text" asp-for="Ad" maxlength="60" required placeholder="Ör. Deniz Kafe">
+        </div>
+        <div class="alan">
+            <label for="slug">Kısa ad (menü adresi)</label>
+            <input id="slug" type="text" asp-for="Slug" maxlength="40" required pattern="[a-z0-9-]{3,40}" placeholder="deniz-kafe" autocomplete="off">
+            <small>Menü adresi: qrmenu.cevikpos.com/<strong id="slug-onizleme">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</strong></small>
+        </div>
+        <div><button type="submit" class="dugme dugme-ana">İşletme ekle ve anahtar üret</button></div>
+    </form>
+</section>
+
+<section class="kutu" aria-labelledby="liste-baslik">
+    <h2 id="liste-baslik">Tüm işletmeler · @Model.Isletmeler.Count</h2>
+    <div class="tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>İşletme</th><th>Durum</th><th>Hesap sahibi</th><th>Son giriş</th><th>Eklenme</th></tr></thead>
+            <tbody>
+            @foreach (var i in Model.Isletmeler)
+            {
+                <tr>
+                    <td><a href="/yonetim/isletme/@i.Id">@i.Ad</a><br><span class="panel-aciklama">/@i.Slug</span></td>
+                    <td><span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span></td>
+                    <td>@(i.Eposta is null ? "—" : $"{i.AdSoyad} · {i.Eposta}")</td>
+                    <td>@Gorunum.Tarih(i.SonGiris)</td>
+                    <td>@Gorunum.Tarih(i.Olusturma)</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+@section Betik {
+    <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
+}

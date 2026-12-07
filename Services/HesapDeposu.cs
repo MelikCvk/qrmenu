@@ -1,0 +1,287 @@
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+
+namespace QrMenu.Services;
+
+public static class IsletmeDurumu
+{
+    public const string KayitBekliyor = "kayit-bekliyor";
+    public const string Aktif = "aktif";
+    public const string Askida = "askida";
+}
+
+public sealed record IsletmeSatiri(long Id, string Slug, string Ad, string Durum, string? Eposta, string? AdSoyad, long Olusturma, long? AnahtarSonu, long? SonGiris);
+public sealed record Kullanici(long Id, long IsletmeId, string AdSoyad, string Eposta, string Damga);
+
+public abstract record KayitSonucu
+{
+    public sealed record Basarili(Kullanici Kullanici) : KayitSonucu;
+    public sealed record Hatali(string Mesaj, bool AnahtarHatasi) : KayitSonucu;
+}
+
+/// <summary>
+/// Hesaplar: tek yönetici (sen) ve işletme kullanıcıları.
+/// Akış: yönetici işletmeyi açar → sistem tek kullanımlık kayıt anahtarı üretir (14 gün geçerli) →
+/// işletme sahibi anahtarla /kayit sayfasında hesabını açar → işletme "aktif" olur, anahtar silinir.
+/// </summary>
+public sealed partial class HesapDeposu
+{
+    public static readonly TimeSpan AnahtarSuresi = TimeSpan.FromDays(14);
+    private const string KodHarfleri = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    /// <summary>Adreslerde başka sayfalarla çakışan kısa adlar.</summary>
+    private static readonly HashSet<string> AyrilmisAdlar =
+    [
+        "api", "garson", "hata", "yonetim", "panel", "kayit", "giris", "cikis", "demo", "m",
+        "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img"
+    ];
+
+    private readonly Veritabani _db;
+    private readonly VeriYollari _yollar;
+    private readonly TimeProvider _zaman;
+    private readonly ILogger<HesapDeposu> _log;
+    private readonly Lock _kilit = new();
+
+    public HesapDeposu(Veritabani db, VeriYollari yollar, TimeProvider zaman, ILogger<HesapDeposu> log)
+    {
+        (_db, _yollar, _zaman, _log) = (db, yollar, zaman, log);
+        if (!YoneticiKurulduMu) KurulumKoduHazirla();
+    }
+
+    // ================= Yönetici =================
+
+    public bool YoneticiKurulduMu
+    {
+        get { using var b = _db.Ac(); return Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Yonetici")) > 0; }
+    }
+
+    public string? YoneticiKur(string? kod, string? kullaniciAdi, string? sifre)
+    {
+        lock (_kilit)
+        {
+            if (YoneticiKurulduMu) return "Kurulum zaten yapılmış.";
+            var beklenen = File.Exists(_yollar.KurulumKoduDosyasi) ? File.ReadAllText(_yollar.KurulumKoduDosyasi).Trim() : "";
+            if (beklenen.Length == 0 || !Anahtar.EsitMi(Sifre.KodNormalle(beklenen), Sifre.KodNormalle(kod ?? "")))
+                return "Kurulum kodu hatalı.";
+            var ad = (kullaniciAdi ?? "").Trim();
+            if (ad.Length is < 3 or > 40) return "Kullanıcı adı 3–40 karakter olmalı.";
+            if (Sifre.Kontrol(sifre) is { } hata) return hata;
+
+            using var b = _db.Ac();
+            Veritabani.Calistir(b, "INSERT INTO Yonetici (Id, KullaniciAdi, SifreOzet, Damga) VALUES (1, $a, $s, $d)",
+                ("$a", ad), ("$s", Sifre.Ozetle(sifre!)), ("$d", YeniDamga()));
+            File.Delete(_yollar.KurulumKoduDosyasi);
+            return null;
+        }
+    }
+
+    /// <summary>Doğruysa oturum damgasını döndürür.</summary>
+    public string? YoneticiDogrula(string? kullaniciAdi, string? sifre)
+    {
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT KullaniciAdi, SifreOzet, Damga FROM Yonetici WHERE Id = 1";
+        using var r = k.ExecuteReader();
+        if (!r.Read()) return null;
+        var adDogru = string.Equals(r.GetString(0), kullaniciAdi?.Trim(), StringComparison.OrdinalIgnoreCase);
+        var sifreDogru = Sifre.DogruMu(r.GetString(1), sifre ?? ""); // ad yanlış olsa da hesapla: süre ipucu vermesin
+        return adDogru && sifreDogru ? r.GetString(2) : null;
+    }
+
+    public string? YoneticiDamgasi()
+    {
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, "SELECT Damga FROM Yonetici WHERE Id = 1") as string;
+    }
+
+    public string? YoneticiSifreDegistir(string? mevcut, string? yeni)
+    {
+        using var b = _db.Ac();
+        var ozet = Veritabani.Calistir(b, "SELECT SifreOzet FROM Yonetici WHERE Id = 1") as string;
+        if (ozet is null || !Sifre.DogruMu(ozet, mevcut ?? "")) return "Mevcut şifre hatalı.";
+        if (Sifre.Kontrol(yeni) is { } hata) return hata;
+        Veritabani.Calistir(b, "UPDATE Yonetici SET SifreOzet = $s, Damga = $d WHERE Id = 1",
+            ("$s", Sifre.Ozetle(yeni!)), ("$d", YeniDamga()));
+        return null;
+    }
+
+    private void KurulumKoduHazirla()
+    {
+        if (!File.Exists(_yollar.KurulumKoduDosyasi))
+            File.WriteAllText(_yollar.KurulumKoduDosyasi, Convert.ToHexString(RandomNumberGenerator.GetBytes(8)));
+        _log.LogWarning("Yönetici hesabı yok. /yonetim/kurulum sayfasında App_Data/kurulum-kodu.txt içindeki kodla hesap oluşturun.");
+    }
+
+    // ================= İşletmeler (yönetici tarafı) =================
+
+    public IReadOnlyList<IsletmeSatiri> Isletmeler()
+    {
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT i.Id, i.Slug, i.Ad, i.Durum, u.Eposta, u.AdSoyad, i.Olusturma, i.KayitAnahtariSonu, u.SonGiris
+            FROM Isletme i LEFT JOIN Kullanici u ON u.IsletmeId = i.Id
+            ORDER BY i.Olusturma DESC
+            """;
+        using var r = k.ExecuteReader();
+        var l = new List<IsletmeSatiri>();
+        while (r.Read())
+            l.Add(new IsletmeSatiri(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
+                r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetInt64(6),
+                r.IsDBNull(7) ? null : r.GetInt64(7), r.IsDBNull(8) ? null : r.GetInt64(8)));
+        return l;
+    }
+
+    public IsletmeSatiri? IsletmeSatiri(long id) => Isletmeler().FirstOrDefault(i => i.Id == id);
+
+    /// <summary>Yeni işletme açar; kayıt anahtarını DÜZ METİN olarak yalnızca bir kez döndürür.</summary>
+    public (long Id, string Anahtar)? IsletmeEkle(string? ad, string? slug, out string? hata)
+    {
+        ad = (ad ?? "").Trim();
+        slug = (slug ?? "").Trim().ToLowerInvariant();
+        hata = ad.Length is < 2 or > 60 ? "İşletme adı 2–60 karakter olmalı."
+            : !SlugDeseni().IsMatch(slug) ? "Kısa ad 3–40 karakter olmalı; yalnızca küçük harf (Türkçe karakter olmadan), rakam ve tire."
+            : AyrilmisAdlar.Contains(slug) ? "Bu kısa ad sistemde kullanılıyor, başka bir ad seçin."
+            : null;
+        if (hata is not null) return null;
+
+        lock (_kilit)
+        {
+            using var b = _db.Ac();
+            if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Isletme WHERE Slug = $s", ("$s", slug))) > 0)
+            {
+                hata = "Bu kısa adla bir işletme zaten var.";
+                return null;
+            }
+            var anahtar = YeniKayitAnahtari();
+            var simdi = Saat.SimdiMs(_zaman);
+            var id = (long)Veritabani.Calistir(b, """
+                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Durum, KayitAnahtariOzet, KayitAnahtariSonu, Olusturma)
+                VALUES ($s, $a, $g, 'kayit-bekliyor', $k, $son, $o) RETURNING Id
+                """, ("$s", slug), ("$a", ad), ("$g", Anahtar.Uret(24)), ("$k", Sifre.KodOzeti(anahtar)),
+                ("$son", simdi + (long)AnahtarSuresi.TotalMilliseconds), ("$o", simdi))!;
+            return (id, anahtar);
+        }
+    }
+
+    /// <summary>Kayıt olmamış işletmeye yeni anahtar verir (eskisi geçersiz olur).</summary>
+    public string? AnahtarYenile(long isletmeId)
+    {
+        var anahtar = YeniKayitAnahtari();
+        using var b = _db.Ac();
+        var degisen = Veritabani.Calistir(b, """
+            UPDATE Isletme SET KayitAnahtariOzet = $k, KayitAnahtariSonu = $son
+            WHERE Id = $i AND Durum = 'kayit-bekliyor' RETURNING Id
+            """, ("$k", Sifre.KodOzeti(anahtar)), ("$son", Saat.SimdiMs(_zaman) + (long)AnahtarSuresi.TotalMilliseconds), ("$i", isletmeId));
+        return degisen is null ? null : anahtar;
+    }
+
+    /// <summary>Aktif ↔ askıda. Askıdaki işletmenin menüsü ve paneli kapanır.</summary>
+    public bool DurumDegistir(long isletmeId, bool askiya)
+    {
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, """
+            UPDATE Isletme SET Durum = $d WHERE Id = $i AND Durum IN ('aktif','askida') RETURNING Id
+            """, ("$d", askiya ? IsletmeDurumu.Askida : IsletmeDurumu.Aktif), ("$i", isletmeId)) is not null;
+    }
+
+    private static string YeniKayitAnahtari()
+    {
+        var k = RandomNumberGenerator.GetString(KodHarfleri, 12);
+        return $"QRM-{k[..4]}-{k[4..8]}-{k[8..]}";
+    }
+
+    [GeneratedRegex("^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$")]
+    private static partial Regex SlugDeseni();
+
+    // ================= İşletme kullanıcıları =================
+
+    /// <summary>Anahtar geçerliyse işletmenin adını döndürür (kayıt sayfasında "Örnek Kafe için kayıt" yazmak için).</summary>
+    public string? AnahtarIsletmesi(string? kod)
+    {
+        if (string.IsNullOrWhiteSpace(kod) || kod.Length > 40) return null;
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, """
+            SELECT Ad FROM Isletme
+            WHERE KayitAnahtariOzet = $k AND Durum = 'kayit-bekliyor' AND KayitAnahtariSonu > $s
+            """, ("$k", Sifre.KodOzeti(kod)), ("$s", Saat.SimdiMs(_zaman))) as string;
+    }
+
+    public KayitSonucu KayitOl(string? kod, string? adSoyad, string? eposta, string? sifre)
+    {
+        adSoyad = (adSoyad ?? "").Trim();
+        eposta = (eposta ?? "").Trim();
+        if (adSoyad.Length is < 3 or > 80) return new KayitSonucu.Hatali("Ad soyad 3–80 karakter olmalı.", false);
+        if (eposta.Length > 120 || !EpostaDeseni().IsMatch(eposta)) return new KayitSonucu.Hatali("Geçerli bir e-posta adresi yazın.", false);
+        if (Sifre.Kontrol(sifre) is { } h) return new KayitSonucu.Hatali(h, false);
+        if (string.IsNullOrWhiteSpace(kod) || kod.Length > 40) return new KayitSonucu.Hatali("Kayıt anahtarı hatalı ya da süresi dolmuş.", true);
+
+        lock (_kilit)
+        {
+            using var b = _db.Ac();
+            using var islem = b.BeginTransaction();
+            var simdi = Saat.SimdiMs(_zaman);
+            // Anahtarı tek adımda "harca": aynı anda iki kayıt denemesinden yalnız biri kazanır
+            if (Veritabani.Calistir(b, """
+                    UPDATE Isletme SET Durum = 'aktif', KayitAnahtariOzet = NULL, KayitAnahtariSonu = NULL
+                    WHERE KayitAnahtariOzet = $k AND Durum = 'kayit-bekliyor' AND KayitAnahtariSonu > $s
+                    RETURNING Id
+                    """, ("$k", Sifre.KodOzeti(kod)), ("$s", simdi)) is not long isletmeId)
+                return new KayitSonucu.Hatali("Kayıt anahtarı hatalı ya da süresi dolmuş.", true);
+
+            if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Kullanici WHERE Eposta = $e", ("$e", eposta))) > 0)
+                return new KayitSonucu.Hatali("Bu e-posta ile kayıtlı bir hesap var.", false); // işlem geri alınır, anahtar harcanmaz
+
+            var damga = YeniDamga();
+            var id = (long)Veritabani.Calistir(b, """
+                INSERT INTO Kullanici (IsletmeId, AdSoyad, Eposta, SifreOzet, Damga, Olusturma, SonGiris)
+                VALUES ($i, $a, $e, $s, $d, $o, $o) RETURNING Id
+                """, ("$i", isletmeId), ("$a", adSoyad), ("$e", eposta), ("$s", Sifre.Ozetle(sifre!)), ("$d", damga), ("$o", simdi))!;
+            islem.Commit();
+            return new KayitSonucu.Basarili(new Kullanici(id, isletmeId, adSoyad, eposta, damga));
+        }
+    }
+
+    /// <summary>E-posta + şifre doğru ve işletme askıda değilse kullanıcıyı döndürür.</summary>
+    public Kullanici? KullaniciDogrula(string? eposta, string? sifre, out bool askida)
+    {
+        askida = false;
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT u.Id, u.IsletmeId, u.AdSoyad, u.Eposta, u.SifreOzet, u.Damga, i.Durum
+            FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
+            WHERE u.Eposta = $e
+            """;
+        k.Parameters.AddWithValue("$e", (eposta ?? "").Trim());
+        using var r = k.ExecuteReader();
+        if (!r.Read())
+        {
+            Sifre.DogruMu(SahteOzet, sifre ?? ""); // kayıtlı olmayan e-posta, süreden anlaşılmasın
+            return null;
+        }
+        if (!Sifre.DogruMu(r.GetString(4), sifre ?? "")) return null;
+        if (r.GetString(6) != IsletmeDurumu.Aktif) { askida = true; return null; }
+        var u = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(5));
+        r.Close();
+        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$i", u.Id));
+        return u;
+    }
+
+    /// <summary>Oturum hâlâ geçerli mi: kullanıcı var, damgası aynı, işletme aktif.</summary>
+    public bool OturumGecerliMi(long kullaniciId, string damga)
+    {
+        using var b = _db.Ac();
+        var d = Veritabani.Calistir(b, """
+            SELECT u.Damga FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
+            WHERE u.Id = $i AND i.Durum = 'aktif'
+            """, ("$i", kullaniciId)) as string;
+        return d is not null && Anahtar.EsitMi(d, damga);
+    }
+
+    private static readonly string SahteOzet = Sifre.Ozetle(Guid.NewGuid().ToString());
+    private static string YeniDamga() => Guid.NewGuid().ToString("N");
+
+    [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
+    private static partial Regex EpostaDeseni();
+}

@@ -1,0 +1,27 @@
+@page "/kayit"
+@model KayitModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Hesap aç";
+}
+<div class="kutu dar">
+    <h1>Hesabınızı açın</h1>
+    @if (Model.IsletmeAdi is not null)
+    {
+        <p class="uyari-kutu iyi"><strong>@Model.IsletmeAdi</strong> için hesap açıyorsunuz.</p>
+    }
+    else
+    {
+        <p class="panel-aciklama">Size verilen kayıt anahtarını ve bilgilerinizi yazın.</p>
+    }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <div class="alan"><label for="anahtar">Kayıt anahtarı</label><input id="anahtar" type="text" asp-for="Anahtar" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="QRM-XXXX-XXXX-XXXX" required></div>
+        <div class="alan"><label for="adsoyad">Ad soyad</label><input id="adsoyad" type="text" asp-for="AdSoyad" autocomplete="name" required></div>
+        <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" autocomplete="email" required><small>Panele bu adresle giriş yapacaksınız.</small></div>
+        <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
+        <div class="alan"><label for="sifre2">Şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
+        <button type="submit" class="dugme dugme-ana">Hesabı aç</button>
+    </form>
+    <p class="panel-aciklama">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p>
+</div>

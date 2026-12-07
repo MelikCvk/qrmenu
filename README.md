@@ -2,9 +2,20 @@
 
 ASP.NET Core 10 (Razor Pages) + SQLite. Restoran ve kafeler için temassız dijital menü; misafir masadan garson ve hesap çağırır.
 
+## Müşteri akışı
+1. Sen `/yonetim` panelinde işletmeyi eklersin → sistem tek kullanımlık **kayıt anahtarı** üretir (`QRM-XXXX-XXXX-XXXX`, 14 gün geçerli, yalnızca bir kez gösterilir).
+2. Müşteri `/kayit` sayfasında anahtar + ad soyad + e-posta + şifreyle hesabını açar → işletme **aktif** olur, anahtar silinir.
+3. Müşteri `/giris` ile `/panel`'e girer.
+4. İşletmeyi **askıya** alırsan menüsü, garson çağrıları ve paneli kapanır; açık oturumları düşer. Veriler silinmez.
+
+Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
+
 ## Adresler
 | Adres | Ne |
 |---|---|
+| `/yonetim` | Senin panelin: işletme ekle, anahtar üret/yenile, askıya al. İlk açılışta kurulum |
+| `/kayit?anahtar=...` | Müşterinin hesap açması |
+| `/giris`, `/panel` | Müşterinin girişi ve paneli |
 | `/{isletme}` | Genel menü (çağrı düğmesi yok) |
 | `/{isletme}/m/{masa-anahtari}` | Masaya özel QR adresi: garson / hesap çağrısı açık |
 | `/garson/{isletme}#{garson-anahtari}` | Garson ekranı. `#` sonrası sunucuya gitmez; cihazda saklanır |
@@ -12,6 +23,12 @@ ASP.NET Core 10 (Razor Pages) + SQLite. Restoran ve kafeler için temassız diji
 | `GET /api/cagri/{id}?isletme=&masa=` | Misafirin çağrı durumu |
 | `GET /api/garson/{isletme}/cagrilar` | Açık + son 30 dk'da kapanan çağrılar (`X-Garson-Anahtari` başlığı) |
 | `POST /api/garson/{isletme}/cagrilar/{id}/ilerle` | bekliyor → yolda → tamam |
+
+## Güvenlik
+- Şifreler PBKDF2-SHA256 (600.000 yineleme); kayıt anahtarının yalnızca SHA-256 özeti saklanır.
+- Giriş, kurulum ve kayıt sayfalarında aynı IP'den 5 hatalı denemede 15 dk kilit.
+- Yönetim ve işletme oturumları ayrı çerezlerdedir (`/yonetim`, `/panel`); biri diğerinin sayfasını açamaz.
+- Şifre değişince ya da işletme askıya alınınca açık oturumlar kapanır.
 
 ## Çağrı kuralları
 - Bir masada aynı türde aynı anda tek açık çağrı olur; tekrar basmak aynı çağrıyı döndürür.
@@ -31,6 +48,8 @@ tests/                  çağrı kuralları ve saat testleri (xUnit)
 App_Data/               ÇALIŞMA VERİSİ (yayın paketine girmez, git'e girmez)
   qrmenu.db             veritabanı
   demo-baglantilar.txt  Örnek Kafe'nin masa ve garson bağlantıları
+  kurulum-kodu.txt      ilk yönetici kurulum kodu (hesap oluşunca silinir)
+  anahtarlar/           oturum çerezi anahtarları
 ```
 
 ## Yerelde çalıştırma
@@ -49,6 +68,7 @@ dotnet test
 2. Sunucuda **ASP.NET Core 10 Hosting Bundle** kurulu olmalı (cevikpos.com için zaten kurulu).
 3. Repoya `FTP_PASSWORD` secret'ını ekleyin, Actions → "qrmenu.cevikpos.com yayını" → Run workflow.
 4. Uygulama havuzu kullanıcısına `qrmenu.cevikpos.com/App_Data` klasörü için **yazma izni** verin.
-5. Demo bağlantılarını Plesk Dosya Yöneticisi'nde `App_Data/demo-baglantilar.txt` içinden alın.
+5. `https://qrmenu.cevikpos.com/yonetim` adresini açın; kurulum kodunu Plesk Dosya Yöneticisi'nde `App_Data/kurulum-kodu.txt` içinden alıp yönetici hesabını oluşturun.
+6. Demo bağlantılarını Plesk Dosya Yöneticisi'nde `App_Data/demo-baglantilar.txt` içinden alın.
 
 Güncelleme yüklerken `App_Data` klasörünü **silmeyin, üzerine yazmayın**: veritabanı oradadır.

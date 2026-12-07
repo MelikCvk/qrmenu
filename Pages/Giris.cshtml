@@ -1,0 +1,17 @@
+@page "/giris"
+@model GirisModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Giriş";
+}
+<div class="kutu dar">
+    <h1>İşletme girişi</h1>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" autocomplete="email" required></div>
+        <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="current-password" required></div>
+        <label class="onay"><input type="checkbox" asp-for="Hatirla"> Bu cihazda oturumum açık kalsın</label>
+        <button type="submit" class="dugme dugme-ana">Giriş yap</button>
+    </form>
+    <p class="panel-aciklama">Kayıt anahtarınız mı var? <a href="/kayit">Hesabınızı açın</a></p>
+</div>

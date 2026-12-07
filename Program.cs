@@ -1,4 +1,6 @@
 using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using QrMenu.Api;
 using QrMenu.Services;
 
@@ -30,10 +32,31 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Veritabani>();
 builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
+builder.Services.AddSingleton<HesapDeposu>();
+builder.Services.AddSingleton<GirisSiniri>();
+builder.Services.AddSingleton<KayitSiniri>();
+
+// Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(yollar.AnahtarKlasoru))
+    .SetApplicationName("qrmenu");
+Oturum.Ekle(builder.Services);
 
 builder.Services.AddRazorPages(o =>
-    // Masaya özel QR adresi: /ornek-kafe/m/x8F2aK9pQ3wE
-    o.Conventions.AddPageRoute("/Menu", "{isletme}/m/{anahtar}"));
+    {
+        // Masaya özel QR adresi: /ornek-kafe/m/x8F2aK9pQ3wE
+        o.Conventions.AddPageRoute("/Menu", "{isletme}/m/{anahtar}");
+        o.Conventions.AuthorizeFolder("/Yonetim", Oturum.YoneticiPolitikasi);
+        o.Conventions.AllowAnonymousToPage("/Yonetim/Giris");
+        o.Conventions.AllowAnonymousToPage("/Yonetim/Kurulum");
+        o.Conventions.AuthorizeFolder("/Panel", Oturum.IsletmePolitikasi);
+    })
+    .AddMvcOptions(o =>
+    {
+        // Boş bırakılan alanlar null değil "" olarak gelsin
+        o.ModelMetadataDetailsProviders.Add(new BosMetinSaglayici());
+        o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+    });
 builder.Services.Configure<RouteOptions>(o => o.LowercaseUrls = true);
 // Türkçe karakterler HTML'de &#x131; gibi kodlanmadan, olduğu gibi yazılsın
 builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(o =>
@@ -59,6 +82,7 @@ var app = builder.Build();
 var db = app.Services.GetRequiredService<Veritabani>();
 db.Hazirla();
 DemoVeri.GerekirseOlustur(db, yollar, app.Services.GetRequiredService<TimeProvider>(), app.Logger);
+app.Services.GetRequiredService<HesapDeposu>(); // kurulum kodu dosyası hemen oluşsun
 
 if (!app.Environment.IsDevelopment())
 {
@@ -74,10 +98,19 @@ app.Use(async (ctx, next) =>
     b["Referrer-Policy"] = "no-referrer";
     // Yalnızca kendi dosyalarımız; satır içi betik/stil yok
     b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
-    if (ctx.Request.Path.StartsWithSegments("/garson") || ctx.Request.Path.StartsWithSegments("/api"))
+    var yol = ctx.Request.Path;
+    if (yol.StartsWithSegments("/garson") || yol.StartsWithSegments("/api") || yol.StartsWithSegments("/yonetim")
+        || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit"))
     {
         b.CacheControl = "no-store";
         b["X-Robots-Tag"] = "noindex, nofollow";
+    }
+    // Yönetici hesabı henüz yoksa yönetim sayfaları kurulum sayfasına gider
+    if (yol.StartsWithSegments("/yonetim") && !yol.StartsWithSegments("/yonetim/kurulum")
+        && !ctx.RequestServices.GetRequiredService<HesapDeposu>().YoneticiKurulduMu)
+    {
+        ctx.Response.Redirect("/yonetim/kurulum");
+        return;
     }
     await next();
 });
@@ -95,14 +128,25 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapRazorPages();
 CagriApi.Esle(app);
 
 app.MapGet("/robots.txt", () => Results.Text(
-    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\n", "text/plain; charset=utf-8"));
+    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\n", "text/plain; charset=utf-8"));
 
 app.Run();
 
 static string Ip(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "bilinmiyor";
 
 public partial class Program;
+
+/// <summary>Formdaki boş metin kutularını null yerine "" olarak bağlar.</summary>
+sealed class BosMetinSaglayici : IDisplayMetadataProvider
+{
+    public void CreateDisplayMetadata(DisplayMetadataProviderContext context)
+    {
+        if (context.Key.ModelType == typeof(string)) context.DisplayMetadata.ConvertEmptyStringToNull = false;
+    }
+}

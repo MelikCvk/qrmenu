@@ -2,7 +2,10 @@ using Microsoft.Data.Sqlite;
 
 namespace QrMenu.Services;
 
-public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis);
+public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif)
+{
+    public bool Aktif => Durum == IsletmeDurumu.Aktif;
+}
 public sealed record Masa(long Id, long IsletmeId, string Ad, string Anahtar);
 public sealed record MenuUrun(long Id, string Ad, string Aciklama, long Fiyat, string Rozet, string Not);
 public sealed record MenuKategori(long Id, string Ad, IReadOnlyList<MenuUrun> Urunler);
@@ -10,11 +13,38 @@ public sealed record MenuKategori(long Id, string Ad, IReadOnlyList<MenuUrun> Ur
 /// <summary>İşletme, masa ve menü okumaları (misafir tarafı).</summary>
 public sealed class MenuDeposu(Veritabani db)
 {
+    /// <summary>Yalnızca aktif işletme (kayıt bekleyen ya da askıdaki işletmenin menüsü kapalı).</summary>
+    public Isletme? AktifIsletme(string slug) => IsletmeBul(slug) is { Aktif: true } i ? i : null;
+
+    public (Isletme, Masa)? AktifMasa(string slug, string anahtar) => MasaBul(slug, anahtar) is ({ Aktif: true }, _) s ? s : null;
+
+    public Isletme? IsletmeBul(long id)
+    {
+        using var b = db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum FROM Isletme WHERE Id = $i";
+        k.Parameters.AddWithValue("$i", id);
+        using var r = k.ExecuteReader();
+        return r.Read() ? IsletmeOku(r) : null;
+    }
+
+    public IReadOnlyList<Masa> Masalar(long isletmeId)
+    {
+        using var b = db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT Id, IsletmeId, Ad, Anahtar FROM Masa WHERE IsletmeId = $i AND Aktif = 1 ORDER BY Sira, Id";
+        k.Parameters.AddWithValue("$i", isletmeId);
+        using var r = k.ExecuteReader();
+        var l = new List<Masa>();
+        while (r.Read()) l.Add(new Masa(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3)));
+        return l;
+    }
+
     public Isletme? IsletmeBul(string slug)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = "SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis FROM Isletme WHERE Slug = $s";
+        k.CommandText = "SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum FROM Isletme WHERE Slug = $s";
         k.Parameters.AddWithValue("$s", slug);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -26,7 +56,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var b = db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, m.Id, m.Ad, m.Anahtar
+            SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar
             FROM Masa m JOIN Isletme i ON i.Id = m.IsletmeId
             WHERE m.Anahtar = $a AND m.Aktif = 1
             """;
@@ -35,8 +65,8 @@ public sealed class MenuDeposu(Veritabani db)
         if (!r.Read()) return null;
         var isletme = IsletmeOku(r);
         // Anahtar sabit zamanlı karşılaştırılır; slug uyuşmazsa başka işletmenin QR'ı demektir
-        if (isletme.Slug != slug || !Anahtar.EsitMi(r.GetString(8), anahtar)) return null;
-        return (isletme, new Masa(r.GetInt64(6), isletme.Id, r.GetString(7), r.GetString(8)));
+        if (isletme.Slug != slug || !Anahtar.EsitMi(r.GetString(9), anahtar)) return null;
+        return (isletme, new Masa(r.GetInt64(7), isletme.Id, r.GetString(8), r.GetString(9)));
     }
 
     public IReadOnlyList<MenuKategori> Menu(long isletmeId)
@@ -69,5 +99,5 @@ public sealed class MenuDeposu(Veritabani db)
 
     private static Isletme IsletmeOku(SqliteDataReader r) => new(
         r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
-        r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5));
+        r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6));
 }

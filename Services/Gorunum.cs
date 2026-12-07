@@ -1,0 +1,24 @@
+namespace QrMenu.Services;
+
+/// <summary>Panellerde ortak metin biçimleri.</summary>
+public static class Gorunum
+{
+    private static readonly TimeZoneInfo Turkiye =
+        TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Istanbul", out var tz) ? tz
+        : TimeZoneInfo.TryFindSystemTimeZoneById("Turkey Standard Time", out tz) ? tz
+        : TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "TRT", "TRT");
+
+    public static string Tarih(long? ms) => ms is null ? "—"
+        : TimeZoneInfo.ConvertTime(DateTimeOffset.FromUnixTimeMilliseconds(ms.Value), Turkiye).ToString("d MMM yyyy HH:mm", new System.Globalization.CultureInfo("tr-TR"));
+
+    public static string DurumAdi(string durum) => durum switch
+    {
+        IsletmeDurumu.Aktif => "Aktif",
+        IsletmeDurumu.KayitBekliyor => "Kayıt bekliyor",
+        IsletmeDurumu.Askida => "Askıda",
+        _ => durum
+    };
+
+    /// <summary>İsteğin geldiği adresle tam bağlantı: https://qrmenu.cevikpos.com/kayit?...</summary>
+    public static string TamAdres(HttpRequest r, string yol) => $"{r.Scheme}://{r.Host.ToUriComponent()}{yol}";
+}

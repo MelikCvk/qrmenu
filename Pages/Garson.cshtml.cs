@@ -14,7 +14,7 @@ public class GarsonModel(MenuDeposu menu) : PageModel
 
     public IActionResult OnGet(string isletme)
     {
-        if (menu.IsletmeBul(isletme) is not { } i) return NotFound();
+        if (menu.AktifIsletme(isletme) is not { } i) return NotFound();
         Isletme = i;
         return Page();
     }

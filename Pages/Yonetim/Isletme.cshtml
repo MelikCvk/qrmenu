@@ -1,0 +1,68 @@
+@page "/yonetim/isletme/{id:long}"
+@model QrMenu.Pages.Yonetim.IsletmeModel
+@{
+    var i = Model.Isletme;
+    ViewData["Baslik"] = i.Ad;
+    var kayitAdresi = Model.YeniAnahtar is null ? null : Gorunum.TamAdres(Request, "/kayit?anahtar=" + Uri.EscapeDataString(Model.YeniAnahtar));
+}
+<p><a href="/yonetim">← İşletmeler</a></p>
+<div>
+    <h1>@i.Ad <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span></h1>
+</div>
+@if (Model.Mesaj is not null) { <p class="uyari-kutu bilgi" role="status">@Model.Mesaj</p> }
+
+@if (Model.YeniAnahtar is not null)
+{
+    <section class="kutu kutu-koyu" aria-labelledby="anahtar-baslik">
+        <h2 id="anahtar-baslik">Kayıt anahtarı</h2>
+        <p class="panel-aciklama">Bu anahtar <strong>yalnızca şimdi</strong> gösteriliyor. Müşteriye iletin; 14 gün içinde ve bir kez kullanılabilir.</p>
+        <p class="anahtar-goster" id="anahtar">@Model.YeniAnahtar</p>
+        <div class="alan">
+            <span class="panel-aciklama">Doğrudan kayıt bağlantısı (anahtar içinde):</span>
+            <span class="kod" id="kayit-adresi">@kayitAdresi</span>
+        </div>
+        <div class="satir-dugmeler">
+            <button type="button" class="dugme dugme-kucuk dugme-amber" data-kopyala="anahtar">Anahtarı kopyala</button>
+            <button type="button" class="dugme dugme-kucuk dugme-cizgi-acik" data-kopyala="kayit-adresi">Bağlantıyı kopyala</button>
+        </div>
+    </section>
+}
+
+<div class="izgara-2">
+    <section class="kutu" aria-labelledby="bilgi-baslik">
+        <h2 id="bilgi-baslik">Bilgiler</h2>
+        <dl class="bilgi-listesi">
+            <dt>Menü adresi</dt><dd>@if (i.Durum == IsletmeDurumu.Aktif) { <a href="/@i.Slug" target="_blank" rel="noopener">/@i.Slug</a> } else { <span>/@i.Slug</span> }</dd>
+            <dt>Hesap sahibi</dt><dd>@(i.Eposta is null ? "Henüz kayıt olmadı" : $"{i.AdSoyad} · {i.Eposta}")</dd>
+            <dt>Son giriş</dt><dd>@Gorunum.Tarih(i.SonGiris)</dd>
+            <dt>Eklenme</dt><dd>@Gorunum.Tarih(i.Olusturma)</dd>
+            @if (i.Durum == IsletmeDurumu.KayitBekliyor)
+            {
+                <dt>Anahtar bitişi</dt><dd>@Gorunum.Tarih(i.AnahtarSonu)</dd>
+            }
+        </dl>
+    </section>
+
+    <section class="kutu" aria-labelledby="islem-baslik">
+        <h2 id="islem-baslik">İşlemler</h2>
+        @if (i.Durum == IsletmeDurumu.KayitBekliyor)
+        {
+            <p class="panel-aciklama">Müşteri anahtarı kaybettiyse ya da süresi dolduysa yeni anahtar üretin. Eski anahtar geçersiz olur.</p>
+            <form method="post" asp-page-handler="AnahtarYenile" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana">Yeni anahtar üret</button></form>
+        }
+        else if (i.Durum == IsletmeDurumu.Aktif)
+        {
+            <p class="panel-aciklama">Askıya alınan işletmenin menüsü, garson çağrıları ve paneli kapanır. Veriler silinmez.</p>
+            <form method="post" asp-page-handler="Durum" asp-route-id="@i.Id" asp-route-askiya="true"><button type="submit" class="dugme dugme-cizgi">Askıya al</button></form>
+        }
+        else
+        {
+            <p class="panel-aciklama">İşletme askıda. Yeniden açınca menüsü ve paneli eskisi gibi çalışır.</p>
+            <form method="post" asp-page-handler="Durum" asp-route-id="@i.Id" asp-route-askiya="false"><button type="submit" class="dugme dugme-ana">Yeniden aç</button></form>
+        }
+    </section>
+</div>
+
+@section Betik {
+    <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
+}

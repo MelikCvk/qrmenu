@@ -70,11 +70,11 @@ public static class CagriApi
     private static (Isletme, Masa)? MasaBul(MenuDeposu menu, string? isletme, string? anahtar) =>
         string.IsNullOrEmpty(isletme) || string.IsNullOrEmpty(anahtar) || anahtar.Length > 64
             ? null
-            : menu.MasaBul(isletme, anahtar);
+            : menu.AktifMasa(isletme, anahtar);
 
     private static Isletme? GarsonDogrula(MenuDeposu menu, string slug, HttpRequest r)
     {
-        var i = menu.IsletmeBul(slug);
+        var i = menu.AktifIsletme(slug);
         return i is not null && Anahtar.EsitMi(i.GarsonAnahtari, r.Headers[GarsonBasligi].ToString()) ? i : null;
     }
 

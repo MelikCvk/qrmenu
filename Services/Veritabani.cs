@@ -14,6 +14,8 @@ public sealed class VeriYollari
     public string Kok { get; }
     public string VeritabaniDosyasi => Path.Combine(Kok, "qrmenu.db");
     public string DemoBaglantilariDosyasi => Path.Combine(Kok, "demo-baglantilar.txt");
+    public string KurulumKoduDosyasi => Path.Combine(Kok, "kurulum-kodu.txt");
+    public string AnahtarKlasoru => Path.Combine(Kok, "anahtarlar");
 
     /// <summary>Sunucuda App_Data yazma izni yoksa burada hata verir.</summary>
     public void YazmaDene()
@@ -30,7 +32,7 @@ public sealed class VeriYollari
 /// </summary>
 public sealed class Veritabani
 {
-    private const int SemaSurumu = 1;
+    private const int SemaSurumu = 2;
     private readonly string _baglanti;
 
     public Veritabani(VeriYollari yollar)
@@ -64,10 +66,20 @@ public sealed class Veritabani
         }
 
         var surum = Convert.ToInt32(Calistir(b, "PRAGMA user_version;"));
-        if (surum >= SemaSurumu) return;
+        if (surum < 1) Adim(b, 1, V1);
+        if (surum < 2) Adim(b, 2, V2);
+    }
 
+    /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
+    private static void Adim(SqliteConnection b, int surum, string sql)
+    {
         using var islem = b.BeginTransaction();
-        Calistir(b, """
+        Calistir(b, sql);
+        Calistir(b, $"PRAGMA user_version = {surum};");
+        islem.Commit();
+    }
+
+    private const string V1 = """
             CREATE TABLE Isletme (
                 Id             INTEGER PRIMARY KEY,
                 Slug           TEXT    NOT NULL UNIQUE,
@@ -116,10 +128,31 @@ public sealed class Veritabani
             CREATE INDEX IX_Urun_Kategori    ON Urun(KategoriId, Sira);
             CREATE INDEX IX_Cagri_Isletme    ON Cagri(IsletmeId, Durum, Olusturma);
             CREATE INDEX IX_Cagri_Masa       ON Cagri(MasaId, Tur, Olusturma);
-            """);
-        Calistir(b, $"PRAGMA user_version = {SemaSurumu};");
-        islem.Commit();
-    }
+            """;
+
+    /// <summary>Müşteri hesapları, kayıt anahtarı, yönetici hesabı.</summary>
+    private const string V2 = """
+        ALTER TABLE Isletme ADD COLUMN Durum TEXT NOT NULL DEFAULT 'aktif';  -- kayit-bekliyor | aktif | askida
+        ALTER TABLE Isletme ADD COLUMN KayitAnahtariOzet TEXT NULL;           -- SHA-256; anahtarın kendisi saklanmaz
+        ALTER TABLE Isletme ADD COLUMN KayitAnahtariSonu INTEGER NULL;        -- UTC ms
+        CREATE TABLE Kullanici (
+            Id         INTEGER PRIMARY KEY,
+            IsletmeId  INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            AdSoyad    TEXT    NOT NULL,
+            Eposta     TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+            SifreOzet  TEXT    NOT NULL,
+            Damga      TEXT    NOT NULL,   -- şifre değişince eski oturumlar kapansın
+            Olusturma  INTEGER NOT NULL,
+            SonGiris   INTEGER NULL
+        );
+        CREATE INDEX IX_Kullanici_Isletme ON Kullanici(IsletmeId);
+        CREATE TABLE Yonetici (
+            Id           INTEGER PRIMARY KEY CHECK (Id = 1),
+            KullaniciAdi TEXT    NOT NULL,
+            SifreOzet    TEXT    NOT NULL,
+            Damga        TEXT    NOT NULL
+        );
+        """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)
     {
