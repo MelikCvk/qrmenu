@@ -54,8 +54,8 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
             using var islem = b.BeginTransaction();
 
             var id = (long)Veritabani.Calistir(b, """
-                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis)
-                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b FROM Isletme WHERE Id = $sablon
+                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis, Logo)
+                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b, Logo FROM Isletme WHERE Id = $sablon
                 RETURNING Id
                 """, ("$s", slug), ("$g", Anahtar.Uret(24)), ("$o", simdi), ("$b", bitis), ("$sablon", sablon))!;
 
@@ -73,8 +73,8 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
                 var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira) VALUES ($i, $a, $s) RETURNING Id",
                     ("$i", id), ("$a", ad), ("$s", sira))!;
                 Veritabani.Calistir(b, """
-                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur)
-                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
+                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel)
+                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
                     """, ("$yeni", yeni), ("$eski", eski));
             }
 
@@ -133,15 +133,15 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
     }
 }
 
-/// <summary>Kimse çıkış yapmasa da süresi dolan demoları 10 dakikada bir temizler.</summary>
-public sealed class DemoTemizleyici(DemoPanel demo, ILogger<DemoTemizleyici> log) : BackgroundService
+/// <summary>Süresi dolan demoları ve hiçbir yerde kullanılmayan fotoğrafları 10 dakikada bir temizler.</summary>
+public sealed class DemoTemizleyici(DemoPanel demo, GorselDeposu gorseller, ILogger<DemoTemizleyici> log) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken iptal)
     {
         using var zamanlayici = new PeriodicTimer(TimeSpan.FromMinutes(10));
         do
         {
-            try { demo.Temizle(); }
+            try { demo.Temizle(); gorseller.Temizle(); }
             catch (Exception e) when (e is SqliteException or IOException) { log.LogWarning(e, "Demo temizliği başarısız."); }
         } while (await zamanlayici.WaitForNextTickAsync(iptal));
     }

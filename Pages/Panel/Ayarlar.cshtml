@@ -36,6 +36,36 @@
     </section>
 
     <div class="form">
+        <section class="kutu" aria-labelledby="logo-baslik">
+            <h2 id="logo-baslik">Logo</h2>
+            @if (Model.Demo)
+            {
+                <p class="panel-aciklama">Demoda logo yükleme kapalı. Gerçek panelinizde logonuz menünün üst kısmında görünür.</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Logo" enctype="multipart/form-data" class="gorsel-sec">
+                    @if (Model.Isletme.Logo is { } logo)
+                    {
+                        <img id="logo-onizleme" class="gorsel-onizleme logo-onizleme" src="/g/@logo" alt="Mevcut logo" width="72" height="72">
+                    }
+                    else
+                    {
+                        <img id="logo-onizleme" class="gorsel-onizleme logo-onizleme" alt="" width="72" height="72" hidden>
+                    }
+                    <div class="gorsel-sec-metin">
+                        <label class="dugme dugme-kucuk dugme-cizgi" for="logo">@(Model.Isletme.Logo is null ? "Logo seç" : "Logoyu değiştir")</label>
+                        <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="gorunmez" data-gorsel="512" data-saydam="1" data-onizleme="logo-onizleme" data-gonder="1">
+                        <small class="panel-aciklama">Kare logo en iyisi. Seçince kaydedilir.</small>
+                        @if (Model.Isletme.Logo is not null)
+                        {
+                            <button type="submit" name="kaldir" value="true" class="baglanti-dugme">Logoyu kaldır</button>
+                        }
+                    </div>
+                </form>
+            }
+        </section>
+
         <section class="kutu" aria-labelledby="garson-baslik">
             <h2 id="garson-baslik">Garson bağlantısı</h2>
             <p class="panel-aciklama">Ayrılan bir personel bağlantıyı biliyorsa yenileyin. Açık garson ekranları çalışmayı bırakır; yeni bağlantıyı Özet sayfasından alırsınız.</p>

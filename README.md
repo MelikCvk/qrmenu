@@ -31,6 +31,14 @@ Yönetim → işletme sayfası → "Özel alan adı":
 başka işletmenin menüsü açılmaz (404). Eski `/kisa-ad` adresi ve basılı QR'lar çalışmaya devam eder.
 Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 
+## Logo ve ürün fotoğrafları
+
+- Panel → ürün düzenle → Fotoğraf; Panel → İşletme bilgileri → Logo.
+- Fotoğraf tarayıcıda küçültülür (ürün 1200 px, logo 512 px, WebP; EXIF/konum silinir), sunucu yalnızca gerçek JPG/PNG/WebP kabul eder (en fazla 1,5 MB, işletme başına saatte 60 yükleme).
+- Dosyalar `App_Data/gorseller/` altında rastgele adla durur, `/g/{ad}` adresinden süresiz önbellekle sunulur.
+- Hiçbir kayıtta geçmeyen dosyalar 1 saat sonra arka plan temizliğiyle silinir.
+- Demoda yükleme kapalı.
+
 ## Adresler
 | Adres | Ne |
 |---|---|

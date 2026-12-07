@@ -7,7 +7,7 @@
 <div class="kutu orta-kutu">
     <h1>@(Model.Yeni ? "Yeni ürün" : "Ürünü düzenle")</h1>
     <partial name="_PanelMesaj" model="Model" />
-    <form method="post" class="form">
+    <form method="post" class="form" enctype="multipart/form-data">
         <div class="alan">
             <label for="kategori">Kategori</label>
             <select id="kategori" asp-for="KategoriId">
@@ -39,6 +39,28 @@
                 <label for="not">Kısa not <span class="panel-aciklama">(isteğe bağlı)</span></label>
                 <input id="not" type="text" asp-for="Not" maxlength="30" placeholder="2 kişilik, 15 dk, 330 ml">
             </div>
+        </div>
+        <div class="alan">
+            <span class="alan-baslik">Fotoğraf <span class="panel-aciklama">(isteğe bağlı)</span></span>
+            @if (Model.Demo)
+            {
+                <p class="panel-aciklama">Demoda fotoğraf yükleme kapalı. Gerçek panelinizde her ürüne fotoğraf ekleyebilirsiniz.</p>
+            }
+            else
+            {
+                <div class="gorsel-sec">
+                    <img id="urun-onizleme" class="gorsel-onizleme" src="@(Model.Gorsel is null ? null : "/g/" + Model.Gorsel)" alt="" width="96" height="96" hidden="@(Model.Gorsel is null)">
+                    <div class="gorsel-sec-metin">
+                        <label class="dugme dugme-kucuk dugme-cizgi" for="gorsel">@(Model.Gorsel is null ? "Fotoğraf seç" : "Fotoğrafı değiştir")</label>
+                        <input id="gorsel" name="gorsel" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="gorunmez" data-gorsel="1200" data-onizleme="urun-onizleme">
+                        <small class="panel-aciklama">Telefonla çekilmiş fotoğraf olur; otomatik küçültülür. Kare ya da yatay, ürün ortada.</small>
+                        @if (Model.Gorsel is not null)
+                        {
+                            <label class="onay"><input type="checkbox" name="gorselKaldir" value="true"> Fotoğrafı kaldır</label>
+                        }
+                    </div>
+                </div>
+            }
         </div>
         <label class="onay"><input type="checkbox" asp-for="Gorunur"> Menüde göster</label>
         <div class="satir-dugmeler">

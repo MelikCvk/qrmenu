@@ -3,7 +3,7 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Panel;
 
-public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap) : PanelSayfasi
+public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller) : PanelSayfasi
 {
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
@@ -23,6 +23,23 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap)
         Hata = panel.BilgileriKaydet(IsletmeId, Ad, Acilis, Kapanis);
         if (Hata is not null) return Page();
         MesajVer("İşletme bilgileri kaydedildi.");
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostLogoAsync(IFormFile? logo, bool kaldir)
+    {
+        if (Demo) { TempData["Hata"] = "Demoda logo yükleme kapalı."; return RedirectToPage(); }
+        if (kaldir)
+        {
+            panel.LogoKaydet(IsletmeId, null);
+            MesajVer("Logo kaldırıldı; menüde işletme adının baş harfleri görünür.");
+            return RedirectToPage();
+        }
+        if (logo is not { Length: > 0 }) { TempData["Hata"] = "Bir logo dosyası seçin."; return RedirectToPage(); }
+        var (ad, hata) = await gorseller.Kaydet(IsletmeId, logo);
+        if (hata is not null) { TempData["Hata"] = hata; return RedirectToPage(); }
+        panel.LogoKaydet(IsletmeId, ad);
+        MesajVer("Logo kaydedildi.");
         return RedirectToPage();
     }
 

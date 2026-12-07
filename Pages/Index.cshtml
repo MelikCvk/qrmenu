@@ -50,7 +50,14 @@
                         <div class="tel-kaydir" id="tel-kaydir">
                             <div class="menu-ust">
                                 <div class="menu-ust-satir">
-                                    <div class="menu-logo">@Model.BasHarfler</div>
+                                    @if (Model.Demo.Logo is { } logo)
+                                    {
+                                        <img class="menu-logo menu-logo-resim" src="/g/@logo" alt="" width="40" height="40">
+                                    }
+                                    else
+                                    {
+                                        <div class="menu-logo">@Model.BasHarfler</div>
+                                    }
                                     <div class="menu-ad">
                                         <p class="tel-baslik">@Model.Demo.Ad</p>
                                         <p>Açık</p>
@@ -75,7 +82,8 @@
                                         <p class="tel-bolum-baslik">@k.Ad</p>
                                         @foreach (var u in k.Urunler)
                                         {
-                                            <div class="urun">
+                                            <div class="urun@(u.Gorsel is null ? "" : " gorselli")">
+                                                <div class="urun-metin">
                                                 <div class="urun-ust">
                                                     <p class="tel-urun-ad">@u.Ad</p>
                                                     @if (u.Rozet.Length > 0)
@@ -94,6 +102,11 @@
                                                         <span class="urun-not">@u.Not</span>
                                                     }
                                                 </div>
+                                                </div>
+                                                @if (u.Gorsel is not null)
+                                                {
+                                                    <img class="urun-gorsel" src="/g/@u.Gorsel" alt="" width="72" height="72">
+                                                }
                                             </div>
                                         }
                                     </div>

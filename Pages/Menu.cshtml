@@ -10,7 +10,14 @@
 }
 <header class="menu-ust">
     <div class="menu-ust-satir">
-        <div class="menu-logo" aria-hidden="true">@Model.BasHarfler</div>
+        @if (Model.Isletme.Logo is { } logo)
+        {
+            <img class="menu-logo menu-logo-resim" src="/g/@logo" alt="" width="48" height="48">
+        }
+        else
+        {
+            <div class="menu-logo" aria-hidden="true">@Model.BasHarfler</div>
+        }
         <div class="menu-ad">
             <h1>@Model.Isletme.Ad</h1>
             <p>@Model.CalismaSaati</p>
@@ -45,7 +52,8 @@
             <h2 id="kb-@k.Id">@k.Ad</h2>
             @foreach (var u in k.Urunler)
             {
-                <article class="urun" data-ara="@($"{u.Ad} {u.Aciklama}".ToLower(new System.Globalization.CultureInfo("tr-TR")))">
+                <article class="urun@(u.Gorsel is null ? "" : " gorselli")" data-ara="@($"{u.Ad} {u.Aciklama}".ToLower(new System.Globalization.CultureInfo("tr-TR")))">
+                    <div class="urun-metin">
                     <div class="urun-ust">
                         <h3>@u.Ad</h3>
                         @if (u.Rozet.Length > 0)
@@ -64,6 +72,11 @@
                             <span class="urun-not">@u.Not</span>
                         }
                     </div>
+                    </div>
+                    @if (u.Gorsel is not null)
+                    {
+                        <img class="urun-gorsel" src="/g/@u.Gorsel" alt="" width="96" height="96" loading="lazy" decoding="async">
+                    }
                 </article>
             }
         </section>

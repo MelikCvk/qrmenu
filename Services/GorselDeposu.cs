@@ -1,0 +1,102 @@
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
+
+namespace QrMenu.Services;
+
+/// <summary>
+/// Logo ve ürün fotoğrafları. Fotoğraf tarayıcıda küçültülüp gelir (panel.js); sunucu yalnızca
+/// gerçekten JPEG / PNG / WebP olduğunu ve boyutunu denetler, rastgele adla App_Data/gorseller'e yazar.
+/// Dosya adı her yüklemede yenidir: önbellekte süresiz tutulabilir. Hiçbir kayıtta geçmeyen dosyaları
+/// temizlik siler (ürün silindi, fotoğraf değişti, demo kapandı).
+/// </summary>
+public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, TimeProvider zaman, ILogger<GorselDeposu> log)
+{
+    public const long AzamiBoyut = 1_500_000;
+    public const int SaatlikYukleme = 60;
+    private static readonly TimeSpan YetimBeklemesi = TimeSpan.FromHours(1);
+    private readonly ConcurrentDictionary<long, Queue<DateTimeOffset>> _yuklemeler = new();
+
+    /// <summary>Dosyayı kaydedip adını döndürür; geçersizse hata metni verir.</summary>
+    public async Task<(string? Ad, string? Hata)> Kaydet(long isletmeId, IFormFile dosya)
+    {
+        if (dosya.Length == 0) return (null, "Dosya boş.");
+        if (dosya.Length > AzamiBoyut) return (null, "Fotoğraf en fazla 1,5 MB olabilir.");
+        if (!HakVar(isletmeId)) return (null, "Kısa sürede çok fazla fotoğraf yüklendi. Biraz sonra tekrar deneyin.");
+
+        using var bellek = new MemoryStream((int)dosya.Length);
+        await dosya.CopyToAsync(bellek);
+        var veri = bellek.ToArray();
+        if (Uzanti(veri) is not { } uzanti) return (null, "Yalnızca JPG, PNG ya da WebP fotoğraf yüklenebilir.");
+
+        Directory.CreateDirectory(yollar.GorselKlasoru);
+        var ad = RastgeleAd() + uzanti;
+        var gecici = Path.Combine(yollar.GorselKlasoru, ad + ".tmp");
+        await File.WriteAllBytesAsync(gecici, veri);
+        File.Move(gecici, Path.Combine(yollar.GorselKlasoru, ad));
+        return (ad, null);
+    }
+
+    /// <summary>Geçerli bir dosya adıysa tam yolu ve içerik türü; değilse null (yol dışına çıkılamaz).</summary>
+    public (string Yol, string Tur)? Bul(string ad)
+    {
+        if (!AdDeseni().IsMatch(ad)) return null;
+        var yol = Path.Combine(yollar.GorselKlasoru, ad);
+        if (!File.Exists(yol)) return null;
+        var tur = Path.GetExtension(ad) switch { ".webp" => "image/webp", ".png" => "image/png", _ => "image/jpeg" };
+        return (yol, tur);
+    }
+
+    /// <summary>Hiçbir işletme ya da üründe geçmeyen, 1 saatten eski dosyaları siler.</summary>
+    public int Temizle()
+    {
+        if (!Directory.Exists(yollar.GorselKlasoru)) return 0;
+        var kullanilan = new HashSet<string>(StringComparer.Ordinal);
+        using (var b = db.Ac())
+        using (var k = b.CreateCommand())
+        {
+            k.CommandText = "SELECT Logo FROM Isletme WHERE Logo IS NOT NULL UNION SELECT Gorsel FROM Urun WHERE Gorsel IS NOT NULL";
+            using var r = k.ExecuteReader();
+            while (r.Read()) kullanilan.Add(r.GetString(0));
+        }
+
+        var sinir = zaman.GetUtcNow().UtcDateTime - YetimBeklemesi;
+        var silinen = 0;
+        foreach (var yol in Directory.EnumerateFiles(yollar.GorselKlasoru))
+        {
+            if (kullanilan.Contains(Path.GetFileName(yol)) || File.GetLastWriteTimeUtc(yol) > sinir) continue;
+            try { File.Delete(yol); silinen++; }
+            catch (IOException e) { log.LogWarning(e, "Görsel silinemedi: {Yol}", yol); }
+        }
+        return silinen;
+    }
+
+    private bool HakVar(long isletmeId)
+    {
+        var simdi = zaman.GetUtcNow();
+        var q = _yuklemeler.GetOrAdd(isletmeId, _ => new Queue<DateTimeOffset>());
+        lock (q)
+        {
+            while (q.Count > 0 && simdi - q.Peek() >= TimeSpan.FromHours(1)) q.Dequeue();
+            if (q.Count >= SaatlikYukleme) return false;
+            q.Enqueue(simdi);
+            return true;
+        }
+    }
+
+    /// <summary>Dosyanın ilk baytlarından türü (uzantıya ya da tarayıcının söylediğine güvenilmez).</summary>
+    internal static string? Uzanti(ReadOnlySpan<byte> v) =>
+        v.Length > 12 && v[0] == 0xFF && v[1] == 0xD8 && v[2] == 0xFF ? ".jpg"
+        : v.Length > 12 && v[..8].SequenceEqual(new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }) ? ".png"
+        : v.Length > 12 && v[..4].SequenceEqual("RIFF"u8) && v[8..12].SequenceEqual("WEBP"u8) ? ".webp"
+        : null;
+
+    private static string RastgeleAd()
+    {
+        const string harfler = "abcdefghijklmnopqrstuvwxyz0123456789";
+        return string.Create(24, 0, (s, _) => { for (var i = 0; i < s.Length; i++) s[i] = harfler[RandomNumberGenerator.GetInt32(harfler.Length)]; });
+    }
+
+    [GeneratedRegex(@"^[a-z0-9]{24}\.(?:jpg|png|webp)$")]
+    private static partial Regex AdDeseni();
+}

@@ -3,12 +3,12 @@ using Microsoft.Data.Sqlite;
 namespace QrMenu.Services;
 
 /// <param name="OzelAlan">Yalnızca yayına alınmış özel alan adı; yoksa null.</param>
-public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null)
+public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null, string? Logo = null)
 {
     public bool Aktif => Durum == IsletmeDurumu.Aktif;
 }
 public sealed record Masa(long Id, long IsletmeId, string Ad, string Anahtar);
-public sealed record MenuUrun(long Id, string Ad, string Aciklama, long Fiyat, string Rozet, string Not);
+public sealed record MenuUrun(long Id, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, string? Gorsel = null);
 public sealed record MenuKategori(long Id, string Ad, IReadOnlyList<MenuUrun> Urunler);
 
 /// <summary>İşletme, masa ve menü okumaları (misafir tarafı).</summary>
@@ -23,7 +23,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu} FROM Isletme WHERE Id = $i";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo FROM Isletme WHERE Id = $i";
         k.Parameters.AddWithValue("$i", id);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -45,7 +45,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu} FROM Isletme WHERE Slug = $s";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo FROM Isletme WHERE Slug = $s";
         k.Parameters.AddWithValue("$s", slug);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -58,7 +58,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var k = b.CreateCommand();
         k.CommandText = """
             SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar,
-                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END
+                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END, i.Logo
             FROM Masa m JOIN Isletme i ON i.Id = m.IsletmeId
             WHERE m.Anahtar = $a AND m.Aktif = 1
             """;
@@ -76,7 +76,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var b = db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT c.Id, c.Ad, u.Id, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_
+            SELECT c.Id, c.Ad, u.Id, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorsel
             FROM Kategori c JOIN Urun u ON u.KategoriId = c.Id AND u.Gorunur = 1
             WHERE c.IsletmeId = $i
             ORDER BY c.Sira, c.Id, u.Sira, u.Id
@@ -94,7 +94,7 @@ public sealed class MenuDeposu(Veritabani db)
                 urunler = [];
                 sonuc.Add(new MenuKategori(sonKategori, r.GetString(1), urunler));
             }
-            urunler!.Add(new MenuUrun(r.GetInt64(2), r.GetString(3), r.GetString(4), r.GetInt64(5), r.GetString(6), r.GetString(7)));
+            urunler!.Add(new MenuUrun(r.GetInt64(2), r.GetString(3), r.GetString(4), r.GetInt64(5), r.GetString(6), r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8)));
         }
         return sonuc;
     }
@@ -104,5 +104,5 @@ public sealed class MenuDeposu(Veritabani db)
     private static Isletme IsletmeOku(SqliteDataReader r, int alan = 7) => new(
         r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
         r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6),
-        r.IsDBNull(alan) ? null : r.GetString(alan));
+        r.IsDBNull(alan) ? null : r.GetString(alan), r.IsDBNull(alan + 1) ? null : r.GetString(alan + 1));
 }

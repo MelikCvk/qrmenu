@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 
 namespace QrMenu.Services;
 
-public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur);
+public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, string? Gorsel = null);
 public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler);
 public sealed record UrunBilgisi(string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, long KategoriId);
 
@@ -78,19 +78,22 @@ public sealed class PanelDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = Komut(b, """
-            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur
+            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.Gorsel
             FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
             WHERE u.Id = $u AND c.IsletmeId = $i
             """, ("$u", urunId), ("$i", isletmeId));
         using var r = k.ExecuteReader();
         return r.Read()
-            ? new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetString(5), r.GetString(6), r.GetInt64(7) == 1)
+            ? new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetString(5), r.GetString(6), r.GetInt64(7) == 1, r.IsDBNull(8) ? null : r.GetString(8))
             : null;
     }
 
     /// <summary>urunId null ise yeni ürün ekler. Hata metni ya da null döner.</summary>
-    public string? UrunKaydet(long isletmeId, long? urunId, UrunBilgisi u)
+    public string? UrunKaydet(long isletmeId, long? urunId, UrunBilgisi u) => UrunKaydet(isletmeId, urunId, u, out _);
+
+    public string? UrunKaydet(long isletmeId, long? urunId, UrunBilgisi u, out long kaydedilen)
     {
+        kaydedilen = urunId ?? 0;
         if (MetinHatasi(u.Ad, "Ürün adı", 1, 60, out var ad) is { } h1) return h1;
         if (MetinHatasi(u.Aciklama, "Açıklama", 0, 300, out var aciklama) is { } h2) return h2;
         if (MetinHatasi(u.Rozet, "Rozet", 0, 20, out var rozet) is { } h3) return h3;
@@ -106,9 +109,10 @@ public sealed class PanelDeposu(Veritabani db)
         {
             if (Sayi(b, "SELECT COUNT(*) FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i", isletmeId) >= AzamiUrun)
                 return $"En fazla {AzamiUrun} ürün eklenebilir.";
-            Calistir(b, """
+            kaydedilen = (long)Calistir(b, """
                 INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Gorunur, Sira)
                 VALUES ($k, $a, $c, $f, $r, $n, $g, COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1)
+                RETURNING Id
                 """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not), ("$g", u.Gorunur ? 1 : 0));
             return null;
         }
@@ -120,6 +124,20 @@ public sealed class PanelDeposu(Veritabani db)
             RETURNING Id
             """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not),
             ("$g", u.Gorunur ? 1 : 0), ("$u", urunId), ("$i", isletmeId)) ? null : "Ürün bulunamadı.";
+    }
+
+    /// <summary>Ürün fotoğrafını değiştirir (null: kaldırır). Eski dosyayı temizlik siler.</summary>
+    public bool UrunGorseli(long isletmeId, long urunId, string? dosya)
+    {
+        using var b = db.Ac();
+        return Etkilenen(b, "UPDATE Urun SET Gorsel = $d WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
+            ("$d", dosya), ("$u", urunId), ("$i", isletmeId));
+    }
+
+    public void LogoKaydet(long isletmeId, string? dosya)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Logo = $d WHERE Id = $i", ("$d", dosya), ("$i", isletmeId));
     }
 
     public bool UrunSil(long isletmeId, long urunId)

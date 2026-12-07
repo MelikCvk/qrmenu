@@ -138,7 +138,7 @@ public static class AlanYonlendirme
         else if (yol == "/garson") ctx.Request.Path = "/garson/" + slug;
         // API kısa adı yolda/gövdede taşır, kendi kontrolünü yapar; hata sayfası ve robots her yerde açık.
         // Bunların dışında başka işletmenin menüsü müşterinin alan adında açılmasın.
-        else if (!yol.StartsWithSegments("/api") && !yol.StartsWithSegments("/hata") && yol != "/robots.txt")
+        else if (!yol.StartsWithSegments("/api") && !yol.StartsWithSegments("/g") && !yol.StartsWithSegments("/hata") && yol != "/robots.txt")
         {
             ctx.Response.StatusCode = StatusCodes.Status404NotFound;
             return;

@@ -16,6 +16,7 @@ public sealed class VeriYollari
     public string DemoBaglantilariDosyasi => Path.Combine(Kok, "demo-baglantilar.txt");
     public string KurulumKoduDosyasi => Path.Combine(Kok, "kurulum-kodu.txt");
     public string AnahtarKlasoru => Path.Combine(Kok, "anahtarlar");
+    public string GorselKlasoru => Path.Combine(Kok, "gorseller");
 
     /// <summary>Sunucuda App_Data yazma izni yoksa burada hata verir.</summary>
     public void YazmaDene()
@@ -70,6 +71,7 @@ public sealed class Veritabani
         if (surum < 2) Adim(b, 2, V2);
         if (surum < 3) Adim(b, 3, V3);
         if (surum < 4) Adim(b, 4, V4);
+        if (surum < 5) Adim(b, 5, V5);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -167,6 +169,12 @@ public sealed class Veritabani
         ALTER TABLE Isletme ADD COLUMN OzelAlan TEXT NULL;
         ALTER TABLE Isletme ADD COLUMN OzelAlanAktif INTEGER NOT NULL DEFAULT 0;
         CREATE UNIQUE INDEX UX_Isletme_OzelAlan ON Isletme(OzelAlan) WHERE OzelAlan IS NOT NULL;
+        """;
+
+    /// <summary>İşletme logosu ve ürün fotoğrafı: App_Data/gorseller içindeki dosya adı.</summary>
+    private const string V5 = """
+        ALTER TABLE Isletme ADD COLUMN Logo TEXT NULL;
+        ALTER TABLE Urun ADD COLUMN Gorsel TEXT NULL;
         """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)

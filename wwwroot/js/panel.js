@@ -30,4 +30,40 @@
     });
 
     document.querySelectorAll("[data-yazdir]").forEach((d) => d.addEventListener("click", () => window.print()));
+
+    // Fotoğrafı yüklemeden önce tarayıcıda küçült: 5 MB'lık telefon fotoğrafı ~150 KB olur,
+    // konum (EXIF) bilgisi de gider. Desteklemeyen tarayıcıda dosya olduğu gibi gider; sunucu sınırı denetler.
+    const blobYap = (c, tur, kalite) => new Promise((r) => c.toBlob(r, tur, kalite));
+    async function kucult(dosya, enBuyuk, saydam) {
+        const resim = await createImageBitmap(dosya, { imageOrientation: "from-image" });
+        const oran = Math.min(1, enBuyuk / Math.max(resim.width, resim.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(resim.width * oran));
+        c.height = Math.max(1, Math.round(resim.height * oran));
+        const g = c.getContext("2d");
+        if (!saydam) { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(resim, 0, 0, c.width, c.height);
+        resim.close?.();
+        let blob = await blobYap(c, "image/webp", 0.82);
+        if (!blob || blob.type !== "image/webp") blob = saydam ? await blobYap(c, "image/png") : await blobYap(c, "image/jpeg", 0.85);
+        const uzanti = { "image/webp": ".webp", "image/png": ".png" }[blob.type] || ".jpg";
+        return new File([blob], dosya.name.replace(/\.[^.]+$/, "") + uzanti, { type: blob.type });
+    }
+
+    document.querySelectorAll("input[type=file][data-gorsel]").forEach((girdi) => girdi.addEventListener("change", async () => {
+        const dosya = girdi.files[0];
+        if (!dosya) return;
+        try {
+            const kucuk = await kucult(dosya, Number(girdi.dataset.gorsel), girdi.dataset.saydam === "1");
+            const dt = new DataTransfer();
+            dt.items.add(kucuk);
+            girdi.files = dt.files;
+        } catch { /* olduğu gibi gönderilir */ }
+        const onizleme = document.getElementById(girdi.dataset.onizleme || "");
+        if (onizleme) {
+            onizleme.src = URL.createObjectURL(girdi.files[0]);
+            onizleme.hidden = false;
+        }
+        if (girdi.dataset.gonder === "1") girdi.form.requestSubmit();
+    }));
 })();

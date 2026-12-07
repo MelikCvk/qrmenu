@@ -38,6 +38,9 @@ builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
 builder.Services.AddSingleton<DemoPanel>();
 builder.Services.AddSingleton<AlanAdlari>();
+builder.Services.AddSingleton<GorselDeposu>();
+// Fotoğraflar tarayıcıda küçültülüp gelir; büyük yüklemeyi baştan kes
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2_000_000);
 builder.Services.AddHostedService<DemoTemizleyici>();
 
 // Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın
@@ -101,7 +104,7 @@ app.Use(async (ctx, next) =>
     b.XFrameOptions = "DENY";
     b["Referrer-Policy"] = "no-referrer";
     // Yalnızca kendi dosyalarımız; satır içi betik/stil yok
-    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
     var yol = ctx.Request.Path;
     if (yol.StartsWithSegments("/garson") || yol.StartsWithSegments("/api") || yol.StartsWithSegments("/yonetim")
         || yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/demo"))
@@ -137,6 +140,14 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapRazorPages();
 CagriApi.Esle(app);
+
+// Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir
+app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>
+{
+    if (gorseller.Bul(ad) is not var (yol, tur)) return Results.NotFound();
+    http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    return Results.File(yol, tur);
+});
 
 app.MapGet("/robots.txt", () => Results.Text(
     "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\nDisallow: /demo\n", "text/plain; charset=utf-8"));
