@@ -63,6 +63,50 @@
     </section>
 </div>
 
+<section class="kutu" aria-labelledby="alan-baslik">
+    <h2 id="alan-baslik">Özel alan adı</h2>
+    @if (Model.AlanHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.AlanHata</p> }
+    @if (Model.Alan is { } a)
+    {
+        <p>
+            <strong>@a.Alan</strong>
+            <span class="etiket @(a.Aktif ? "aktif" : "kayit-bekliyor")">@(a.Aktif ? "Yayında" : "Hazırlanıyor")</span>
+            @if (Model.DnsDogru == true) { <span class="etiket aktif">DNS doğru</span> }
+            else if (Model.DnsDogru == false) { <span class="etiket askida">DNS henüz yönlenmiyor</span> }
+            else { <span class="etiket gri">DNS kontrol edilemedi</span> }
+        </p>
+        @if (!a.Aktif)
+        {
+            <ol class="panel-aciklama adim-listesi">
+                <li>Müşteri DNS'te <span class="kod">@a.Alan</span> için <strong>CNAME → @Model.AnaAlan</strong> kaydı açar.</li>
+                <li>Plesk → @Model.AnaAlan → <strong>Alan adı takma adı (alias)</strong> olarak <span class="kod">@a.Alan</span> eklenir.</li>
+                <li>Plesk → SSL/TLS → Let's Encrypt sertifikasına bu alias da eklenir.</li>
+                <li><a href="https://@a.Alan/" target="_blank" rel="noopener">https://@a.Alan/</a> menüyü açıyorsa aşağıdan yayına alın.</li>
+            </ol>
+        }
+        <div class="satir-dugmeler">
+            <form method="post" asp-page-handler="AlanYayin" asp-route-id="@i.Id" asp-route-aktif="@(!a.Aktif)">
+                <button type="submit" class="dugme dugme-kucuk @(a.Aktif ? "dugme-cizgi" : "dugme-ana")"
+                        data-onay="@(a.Aktif ? "Yayından alınsın mı? Yeni QR'lar ana adresle üretilir; basılmış QR'lar bu alan adı çalıştıkça çalışmaya devam eder." : "Yayına alınsın mı? Müşterinin QR'ları bundan sonra bu adresle üretilir.")">
+                    @(a.Aktif ? "Yayından al" : "Yayına al")
+                </button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <p class="panel-aciklama">Müşteri menüsünü kendi adresinde (ör. <span class="kod">menu.ornekkafe.com</span>) açabilir; veriler buradan gelir. Alt alan adı önerilir: kurulumu kolay, müşterinin ana sitesine dokunmaz.</p>
+    }
+    <form method="post" asp-page-handler="Alan" asp-route-id="@i.Id" class="satir-form">
+        <div class="alan">
+            <label for="alan">Alan adı</label>
+            <input id="alan" name="alan" type="text" value="@Model.Alan?.Alan" placeholder="menu.ornekkafe.com" maxlength="253" autocomplete="off" spellcheck="false">
+            <small>Değiştirirseniz yayından düşer; kaldırmak için boş bırakıp kaydedin.</small>
+        </div>
+        <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
+    </form>
+</section>
+
 @section Betik {
     <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
 }

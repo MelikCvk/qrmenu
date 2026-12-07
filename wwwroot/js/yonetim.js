@@ -1,6 +1,10 @@
 // Yönetim paneli: işletme adından kısa ad önerisi, kopyala düğmeleri.
 (() => {
     "use strict";
+    document.addEventListener("click", (e) => {
+        const d = e.target.closest("[data-onay]");
+        if (d && !confirm(d.dataset.onay)) e.preventDefault();
+    });
     const ad = document.getElementById("ad");
     const slug = document.getElementById("slug");
     const onizleme = document.getElementById("slug-onizleme");

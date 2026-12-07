@@ -19,6 +19,18 @@ Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
 - Demo kısa adları `demo-` ile başlar; yönetim listesinde görünmez, arama motorlarına kapalıdır, gerçek işletmeye `demo-` ile başlayan ad verilemez.
 - Demoda şifre değiştirme kapalı.
 
+## Özel alan adı (menu.ornekkafe.com)
+
+Yönetim → işletme sayfası → "Özel alan adı":
+1. Alan adını yaz, kaydet (durum: Hazırlanıyor). Ekran DNS'in bize yönlenip yönlenmediğini gösterir.
+2. Müşteri DNS'te `CNAME menu.ornekkafe.com → qrmenu.cevikpos.com` açar.
+3. Plesk → qrmenu.cevikpos.com → Alan adı takma adı (alias) ekle; SSL/TLS → Let's Encrypt'e alias'ı da ekle.
+4. `https://menu.ornekkafe.com/` menüyü açıyorsa **Yayına al**. Bundan sonra panel ve yeni QR'lar bu adresi kullanır.
+
+Özel alanda: `/` menü, `/m/{kod}` masa, `/garson` garson ekranı. Panel/yönetim/giriş ana adrese yönlenir;
+başka işletmenin menüsü açılmaz (404). Eski `/kisa-ad` adresi ve basılı QR'lar çalışmaya devam eder.
+Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
+
 ## Adresler
 | Adres | Ne |
 |---|---|

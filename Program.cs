@@ -37,6 +37,7 @@ builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
 builder.Services.AddSingleton<DemoPanel>();
+builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddHostedService<DemoTemizleyici>();
 
 // Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın
@@ -129,6 +130,7 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+AlanYonlendirme.Kullan(app);
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();

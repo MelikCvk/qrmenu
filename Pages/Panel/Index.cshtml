@@ -3,8 +3,8 @@
 @{
     var i = Model.Isletme;
     ViewData["Baslik"] = i.Ad;
-    var menuAdresi = Gorunum.TamAdres(Request, "/" + i.Slug);
-    var garsonAdresi = Gorunum.TamAdres(Request, $"/garson/{i.Slug}#{i.GarsonAnahtari}");
+    var menuAdresi = Gorunum.MenuAdresi(Request, i);
+    var garsonAdresi = Gorunum.GarsonAdresi(Request, i);
 }
 @if (Model.Hosgeldin)
 {

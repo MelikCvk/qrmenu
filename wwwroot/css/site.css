@@ -429,3 +429,5 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .demo-serit a { color: var(--murekkep); font-weight: 800; }
 .t-bolum-ust { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
 .t-bolum-aciklama { color: var(--gri); font-size: 16px; margin-top: -16px; }
+.etiket.gri { background: #f5f5f4; color: var(--gri); }
+.adim-listesi { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }

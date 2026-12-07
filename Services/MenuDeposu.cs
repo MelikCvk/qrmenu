@@ -2,7 +2,8 @@ using Microsoft.Data.Sqlite;
 
 namespace QrMenu.Services;
 
-public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif)
+/// <param name="OzelAlan">Yalnızca yayına alınmış özel alan adı; yoksa null.</param>
+public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null)
 {
     public bool Aktif => Durum == IsletmeDurumu.Aktif;
 }
@@ -22,7 +23,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = "SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum FROM Isletme WHERE Id = $i";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu} FROM Isletme WHERE Id = $i";
         k.Parameters.AddWithValue("$i", id);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -44,7 +45,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = "SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum FROM Isletme WHERE Slug = $s";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu} FROM Isletme WHERE Slug = $s";
         k.Parameters.AddWithValue("$s", slug);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -56,14 +57,15 @@ public sealed class MenuDeposu(Veritabani db)
         using var b = db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar
+            SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar,
+                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END
             FROM Masa m JOIN Isletme i ON i.Id = m.IsletmeId
             WHERE m.Anahtar = $a AND m.Aktif = 1
             """;
         k.Parameters.AddWithValue("$a", anahtar);
         using var r = k.ExecuteReader();
         if (!r.Read()) return null;
-        var isletme = IsletmeOku(r);
+        var isletme = IsletmeOku(r, 10);
         // Anahtar sabit zamanlı karşılaştırılır; slug uyuşmazsa başka işletmenin QR'ı demektir
         if (isletme.Slug != slug || !Anahtar.EsitMi(r.GetString(9), anahtar)) return null;
         return (isletme, new Masa(r.GetInt64(7), isletme.Id, r.GetString(8), r.GetString(9)));
@@ -97,7 +99,10 @@ public sealed class MenuDeposu(Veritabani db)
         return sonuc;
     }
 
-    private static Isletme IsletmeOku(SqliteDataReader r) => new(
+    private const string AlanSutunu = "CASE WHEN OzelAlanAktif = 1 THEN OzelAlan END";
+
+    private static Isletme IsletmeOku(SqliteDataReader r, int alan = 7) => new(
         r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
-        r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6));
+        r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6),
+        r.IsDBNull(alan) ? null : r.GetString(alan));
 }

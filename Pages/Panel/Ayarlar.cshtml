@@ -23,7 +23,14 @@
                 </div>
             </div>
             <small class="panel-aciklama">Saat dışında menü açılır ama garson ve hesap çağrısı kapanır. Gece yarısını geçebilir (ör. 18:00 – 02:00). Her zaman açıksanız ikisini de boş bırakın.</small>
-            <p class="panel-aciklama">Menü adresiniz: <strong>/@Model.Isletme.Slug</strong> (değiştirmek için ÇevikPos ile iletişime geçin; basılı QR'lar bozulmasın diye kilitli).</p>
+            @if (Model.Isletme.OzelAlan is { } alan)
+            {
+                <p class="panel-aciklama">Menü adresiniz: <strong>@alan</strong> (kendi alan adınız). Eski <strong>/@Model.Isletme.Slug</strong> adresi ve basılı QR'lar da çalışmaya devam eder.</p>
+            }
+            else
+            {
+                <p class="panel-aciklama">Menü adresiniz: <strong>/@Model.Isletme.Slug</strong> (değiştirmek için ÇevikPos ile iletişime geçin; basılı QR'lar bozulmasın diye kilitli). Menünüzü kendi alan adınızda (ör. menu.isletmeniz.com) açmak isterseniz bize yazın.</p>
+            }
             <button type="submit" class="dugme dugme-ana">Kaydet</button>
         </form>
     </section>

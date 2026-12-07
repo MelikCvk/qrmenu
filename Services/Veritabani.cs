@@ -69,6 +69,7 @@ public sealed class Veritabani
         if (surum < 1) Adim(b, 1, V1);
         if (surum < 2) Adim(b, 2, V2);
         if (surum < 3) Adim(b, 3, V3);
+        if (surum < 4) Adim(b, 4, V4);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -159,6 +160,13 @@ public sealed class Veritabani
     private const string V3 = """
         ALTER TABLE Isletme ADD COLUMN DemoBitis INTEGER NULL;
         CREATE INDEX IX_Isletme_Demo ON Isletme(DemoBitis) WHERE DemoBitis IS NOT NULL;
+        """;
+
+    /// <summary>Müşterinin kendi alan adı (menu.ornekkafe.com). Aktif olana kadar QR'lar ana adresle üretilir.</summary>
+    private const string V4 = """
+        ALTER TABLE Isletme ADD COLUMN OzelAlan TEXT NULL;
+        ALTER TABLE Isletme ADD COLUMN OzelAlanAktif INTEGER NOT NULL DEFAULT 0;
+        CREATE UNIQUE INDEX UX_Isletme_OzelAlan ON Isletme(OzelAlan) WHERE OzelAlan IS NOT NULL;
         """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)

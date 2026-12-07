@@ -1,5 +1,6 @@
 @page "/{isletme}"
 @model MenuModel
+@inject AlanAdlari Alanlar
 @{
     ViewData["Baslik"] = $"{Model.Isletme.Ad} · Menü";
     ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
@@ -72,7 +73,7 @@
     {
         <p class="menu-bos">Menü henüz hazırlanıyor.</p>
     }
-    <p class="menu-dipnot">Fiyatlara KDV dahildir · <a href="/">ÇevikPos QR Menü</a></p>
+    <p class="menu-dipnot">Fiyatlara KDV dahildir · <a href="@(Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/")">ÇevikPos QR Menü</a></p>
 </main>
 
 @if (Model.Masa is not null)

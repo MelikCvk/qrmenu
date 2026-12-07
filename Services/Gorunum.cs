@@ -24,4 +24,14 @@ public static class Gorunum
 
     /// <summary>İsteğin geldiği adresle tam bağlantı: https://qrmenu.cevikpos.com/kayit?...</summary>
     public static string TamAdres(HttpRequest r, string yol) => $"{r.Scheme}://{r.Host.ToUriComponent()}{yol}";
+
+    // Yayındaki özel alan adı varsa onunla, yoksa ana adresle (basılı QR'lar bunlardan üretilir)
+    public static string MenuAdresi(HttpRequest r, Isletme i) =>
+        i.OzelAlan is { } a ? $"https://{a}/" : TamAdres(r, "/" + i.Slug);
+
+    public static string MasaAdresi(HttpRequest r, Isletme i, string masaAnahtari) =>
+        i.OzelAlan is { } a ? $"https://{a}/m/{masaAnahtari}" : TamAdres(r, $"/{i.Slug}/m/{masaAnahtari}");
+
+    public static string GarsonAdresi(HttpRequest r, Isletme i) =>
+        i.OzelAlan is { } a ? $"https://{a}/garson#{i.GarsonAnahtari}" : TamAdres(r, $"/garson/{i.Slug}#{i.GarsonAnahtari}");
 }

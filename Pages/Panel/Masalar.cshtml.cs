@@ -10,7 +10,7 @@ public class MasalarModel(PanelDeposu panel, MenuDeposu menu) : PanelSayfasi
 
     public void OnGet() => Yukle();
 
-    public string QrAdresi(Masa m) => Gorunum.TamAdres(Request, $"/{Isletme.Slug}/m/{m.Anahtar}");
+    public string QrAdresi(Masa m) => Gorunum.MasaAdresi(Request, Isletme, m.Anahtar);
 
     public IActionResult OnPostEkle(int adet)
     {
