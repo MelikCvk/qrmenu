@@ -53,6 +53,7 @@ public class SiteModel(SiteDeposu site, GorselDeposu gorseller) : PageModel
             Icerik.AltBaglantilar ??= [];
             Icerik.Bolumler ??= [];
             Icerik.Sayfalar = kayitli.Sayfalar; // rehber sayfaları bu formda düzenlenmez
+            Icerik.SayfaSurumu = kayitli.SayfaSurumu;
             // Boş gizli alanlar "" gelir: görsel yok demek
             if (!GorselDeposu.GecerliAd(Icerik.Logo)) Icerik.Logo = null;
         }

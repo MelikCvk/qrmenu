@@ -220,6 +220,24 @@ public sealed class SiteTestleri : IDisposable
         Assert.Null(Site.Denetle(s));
     }
 
+    [Fact]
+    public void Yeni_hazir_sayfalar_bir_kez_eklenir_silinen_geri_gelmez()
+    {
+        var s = Site.Varsayilan();
+        s.SayfaSurumu = 1;
+        s.Sayfalar!.RemoveAll(x => x.Adres is "dijital-menu" or "otel-qr-menu");
+        Site.Yukselt(s);
+        Assert.Contains(s.Sayfalar, x => x.Adres == "dijital-menu");
+        Assert.Contains(s.Sayfalar, x => x.Adres == "otel-qr-menu");
+        Assert.Equal(1, s.Sayfalar.Count(x => x.Adres == "qr-kod-menu-olusturma"));
+        Assert.Equal(Site.GuncelSayfaSurumu, s.SayfaSurumu);
+        Assert.Null(Site.Denetle(s));
+
+        s.Sayfalar.RemoveAll(x => x.Adres == "dijital-menu"); // yönetici sildi
+        Site.Yukselt(s);
+        Assert.DoesNotContain(s.Sayfalar, x => x.Adres == "dijital-menu");
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

@@ -65,7 +65,7 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 ## Google (SEO)
 
 - Her tanıtım sayfasında: anahtar kelimeli başlık/açıklama, `canonical`, Open Graph/Twitter paylaşım etiketleri (`/og.png`, 1200×630), JSON-LD yapısal veri (Organization, WebSite, SoftwareApplication, SSS bölümlerinden FAQPage; rehberde BreadcrumbList).
-- **Rehber sayfaları** (`/rehber/{adres}`): "QR menü nedir", "Restoran QR menü", "Kafe QR menü" hazır gelir. Yönetim → Site → "Rehber sayfaları"ndan eklenir, düzenlenir (adres, Google başlığı/açıklaması, bölümler), gizlenir, silinir. Yayındakiler alt bilgiye kendiliğinden eklenir.
+- **Rehber sayfaları** (`/rehber/{adres}`): "QR menü nedir", "Restoran QR menü", "Kafe QR menü", "Dijital menü", "QR kod menü oluşturma", "Otel QR menü" hazır gelir (sonradan eklenen hazır sayfalar mevcut siteye bir kez eklenir; silinen geri gelmez). Yönetim → Site → "Rehber sayfaları"ndan eklenir, düzenlenir (adres, Google başlığı/açıklaması, bölümler), gizlenir, silinir. Yayındakiler alt bilgiye kendiliğinden eklenir.
 - `/sitemap.xml`: ana sayfa, yayındaki rehber sayfaları ve aktif işletme menüleri (demo kopyaları ve özel alan adıyla yayında olanlar hariç). `robots.txt` site haritasını gösterir.
 - Search Console: "URL ön eki" mülkü → "HTML etiketi" yöntemi → kod Yönetim → Site → Arama motoru alanına (etiketin tamamı da yapıştırılabilir) → Doğrula → Site haritaları'na `sitemap.xml` gönder.
 

@@ -69,6 +69,9 @@ public sealed class SiteIcerigi
 
     /// <summary>Rehber sayfaları: /rehber/{adres}. Eski kayıtlarda yoktur (null): varsayılanlar eklenir.</summary>
     public List<SiteSayfasi>? Sayfalar { get; set; }
+
+    /// <summary>Hangi sürümün hazır rehber sayfalarının eklendiği (sonradan gelen hazır sayfalar bir kez eklenir; silineni geri getirmez).</summary>
+    public int SayfaSurumu { get; set; }
 }
 
 /// <summary>Arama motorları için ayrı sayfa (ör. /rehber/restoran-qr-menu). Üst menü ve alt bilgi ana sayfadan gelir.</summary>
@@ -347,6 +350,7 @@ public static class Site
             AltMetin = "© ÇevikPos",
             AltBaglantilar = [B("İletişim", "/#iletisim", "metin"), B("İşletme girişi", "/giris", "metin")],
             Sayfalar = VarsayilanSayfalar(),
+            SayfaSurumu = GuncelSayfaSurumu,
         };
     }
 
@@ -430,13 +434,92 @@ public static class Site
                     Cagri(),
                 ],
             },
+            // ---- Sürüm 2 ----
+            new()
+            {
+                Adres = "dijital-menu", Ad = "Dijital menü",
+                SeoBaslik = "Dijital Menü | Restoran ve Kafeler için Online Menü",
+                SeoAciklama = "Dijital menü ile menünüz telefonda açılır: QR kodla erişim, anında fiyat güncelleme, fotoğraflı ve çok dilli online menü.",
+                Bolumler =
+                [
+                    Bolum("hero", "Dijital menü: menünüz her zaman güncel", "Dijital menü, basılı menü kartının yerine misafirin telefonunda açılan online menüdür. Masadaki QR kodla açılır, uygulama gerektirmez.",
+                        dugmeler: [B("Örnek dijital menü", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Rehber"),
+                    Bolum("ozellikler", "Basılı menü yerine dijital menü", ogeler:
+                    [
+                        O("Fiyat değişince baskı yok", "Zam ya da kampanyada menüyü yeniden bastırmazsınız; panelden değiştirirsiniz."),
+                        O("Fotoğraflı ürünler", "Yemek ve içecek fotoğrafları misafirin karar vermesini kolaylaştırır."),
+                        O("Türkçe ve İngilizce", "Yabancı misafirler menüyü kendi dilinde okur."),
+                        O("Tükenen ürünü gizleme", "Biten ürünü silmeden menüden kaldırın, gelince geri açın."),
+                    ]),
+                    Bolum("sss", "Dijital menü hakkında sorular", ogeler:
+                    [
+                        O("Dijital menü ile QR menü aynı şey mi?", "Evet. QR menü, dijital menünün masadaki QR kodla açılan hâlidir."),
+                        O("Dijital menüyü kim günceller?", "İşletme kendi panelinden günceller; değişiklik kaydedildiği an menüde görünür."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "qr-kod-menu-olusturma", Ad = "QR kod menü oluşturma",
+                SeoBaslik = "QR Kod Menü Oluşturma | Adım Adım QR Menü Hazırlama",
+                SeoAciklama = "QR kod menü nasıl oluşturulur? Menüyü girin, masa QR kodlarını yazdırın, misafir okutsun. Restoran ve kafeler için adım adım rehber.",
+                Bolumler =
+                [
+                    Bolum("hero", "QR kod menü nasıl oluşturulur?", "Menünüzü panele girin, her masa için QR kod üretin ve yazdırın. Misafir okuttuğunda menünüz telefonunda açılır.",
+                        dugmeler: [B("Paneli ücretsiz dene", "/demo"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Rehber"),
+                    Bolum("adimlar", "4 adımda QR menü", ogeler:
+                    [
+                        O("Kategorileri ekleyin", "Başlangıçlar, ana yemekler, tatlılar, içecekler gibi bölümleri oluşturun."),
+                        O("Ürün ve fiyatları girin", "Ad, açıklama, fiyat ve isterseniz fotoğraf ekleyin."),
+                        O("Masa QR kodlarını yazdırın", "Panel her masaya ayrı QR üretir; A4'e toplu yazdırırsınız."),
+                        O("Masalara yerleştirin", "Misafir kodu okutur; garson ve hesap çağrısı da masadan gelir."),
+                    ]),
+                    Bolum("sss", "Sık sorulanlar", ogeler:
+                    [
+                        O("Menüyü kendim girebilir miyim?", "Evet, panel bunun için tasarlandı. İsterseniz menünüzü biz de girebiliriz."),
+                        O("QR kodu değiştirmem gerekirse?", "Panelden masanın QR kodunu yenileyebilirsiniz; eskisi geçersiz olur."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "otel-qr-menu", Ad = "Otel QR menü",
+                SeoBaslik = "Otel QR Menü | Oteller için Dijital Oda ve Restoran Menüsü",
+                SeoAciklama = "Oteller için QR menü: restoran, bar, havuz başı ve oda servisi menüleri telefonda. Türkçe ve İngilizce, anında güncellenir.",
+                Bolumler =
+                [
+                    Bolum("hero", "Oteller için QR menü", "Restoran, bar, havuz başı ve oda servisi menüleriniz QR kodla misafirin telefonunda. Yabancı misafirler menüyü İngilizce görür.",
+                        dugmeler: [B("Örnek menüyü aç", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Otel"),
+                    Bolum("ozellikler", "Otelinize ne kazandırır?", ogeler:
+                    [
+                        O("Her nokta için ayrı QR", "Masa, şezlong ya da oda için ayrı QR üretip konumu bilin."),
+                        O("Çok dilli menü", "Türkçe ve İngilizce menü; misafir dili kendisi seçer."),
+                        O("Garson çağrısı", "Havuz başındaki misafir garsonu telefonundan çağırır."),
+                        O("Saatli menü", "Kapalı saatlerde menü açık kalır, çağrılar kendiliğinden kapanır."),
+                    ]),
+                    Cagri(),
+                ],
+            },
         ];
     }
+
+    public const int GuncelSayfaSurumu = 2;
+    private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
     public static void Yukselt(SiteIcerigi s)
     {
-        if (s.Sayfalar is not null) return;
+        if (s.Sayfalar is null) IlkYukseltme(s);
+        else if (s.SayfaSurumu < 2)
+            foreach (var yeni in VarsayilanSayfalar().Where(x => Surum2Sayfalari.Contains(x.Adres)))
+                if (s.Sayfalar.Count < AzamiSayfa && s.Sayfalar.All(x => x.Adres != yeni.Adres)) s.Sayfalar.Add(yeni);
+        s.SayfaSurumu = GuncelSayfaSurumu;
+    }
+
+    private static void IlkYukseltme(SiteIcerigi s)
+    {
         s.Sayfalar = VarsayilanSayfalar();
         var v = Varsayilan();
         if (s.Whatsapp.Length == 0 && s.Telefon.Length == 0) (s.Whatsapp, s.Telefon) = (v.Whatsapp, v.Telefon);
