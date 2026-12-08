@@ -1,10 +1,10 @@
-// QR Menü — garson ekranı. 5 sn'de bir çağrıları sorar; yeni çağrıda ses + titreşim.
+// QR Menü — garson ekranı. 3 sn'de bir çağrıları sorar; yeni çağrıda ses + titreşim.
 (() => {
     "use strict";
 
     const kok = document.getElementById("garson");
     const isletme = kok.dataset.isletme;
-    const SORMA_ARALIGI = 5000;
+    const SORMA_ARALIGI = 3000;
     const DEPO = `garson:${isletme}`;
 
     // Anahtar adresin # kısmında gelir; ekranda görünmesin diye adresten silinir, bu cihazda saklanır
@@ -145,7 +145,7 @@
             if (yeniVar && !ilkYukleme) bipCal();
             veri.acik.forEach((c) => gorulen.add(c.id));
             ilkYukleme = false;
-            baglanti(true, "Bağlı · 5 sn'de bir yenileniyor");
+            baglanti(true, "Bağlı · 3 sn'de bir yenileniyor");
         } catch {
             baglanti(false, "Bağlantı yok · yeniden deneniyor");
         }

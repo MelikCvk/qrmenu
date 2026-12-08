@@ -111,7 +111,7 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Aynı masa aynı türde 60 sn içinde yeniden çağıramaz.
 - 10 dk içinde kapanmayan çağrı kendiliğinden düşer ("yanıtsız kaldı").
 - İşletme kapalıysa (açılış/kapanış saati dışında) çağrı alınmaz. Saatler Türkiye saatidir, gece yarısını geçebilir.
-- Garson ekranı ve misafir sayfası 5 sn'de bir sunucuya sorar (WebSocket gerekmez).
+- Garson ekranı 3 sn'de, misafir sayfası 5 sn'de bir sunucuya sorar (WebSocket gerekmez).
 
 ## Dosyalar
 ```
