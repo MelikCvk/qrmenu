@@ -16,7 +16,7 @@
         </div>
         <div class="alan">
             <label for="slug">Kısa ad (menü adresi)</label>
-            <input id="slug" type="text" asp-for="Slug" maxlength="40" required pattern="[a-z0-9-]{3,40}" placeholder="deniz-kafe" autocomplete="off">
+            <input id="slug" type="text" asp-for="Slug" maxlength="40" required pattern="[a-z0-9\-]{3,40}" placeholder="deniz-kafe" autocomplete="off">
             <small>Menü adresi: qrmenu.cevikpos.com/<strong id="slug-onizleme">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</strong></small>
         </div>
         <div><button type="submit" class="dugme dugme-ana">İşletme ekle ve anahtar üret</button></div>

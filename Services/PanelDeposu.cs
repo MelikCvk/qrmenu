@@ -131,7 +131,7 @@ public sealed class PanelDeposu(Veritabani db)
                 VALUES ($k, $a, $c, $f, $r, $n, $g, $al, $se, $ae, $ce, COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1)
                 RETURNING Id
                 """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not), ("$g", u.Gorunur ? 1 : 0),
-                ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn));
+                ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn))!;
             return null;
         }
 
@@ -294,6 +294,7 @@ public sealed class PanelDeposu(Veritabani db)
     /// <summary>"125", "125,50", "1.250", "1.250,75", "₺ 99.90" → kuruş. Geçersizse null.</summary>
     public static long? FiyatOku(string? metin)
     {
+        if ((metin ?? "").Contains('-') || (metin ?? "").Contains('−')) return null; // eksi fiyat: sessizce artıya çevirme
         var s = new string((metin ?? "").Where(c => char.IsDigit(c) || c is ',' or '.').ToArray());
         if (s.Length == 0 || s.Length > 15) return null;
         if (s.Contains(','))

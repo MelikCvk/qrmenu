@@ -584,6 +584,15 @@ html:has(.sablon-klasik) { background: #e9e0cf; }
 .qr-kart img { width: 52mm; height: 52mm; image-rendering: pixelated; }
 .qr-kart .qr-masa { font-size: 20pt; font-weight: 800; color: var(--turuncu-koyu); }
 .qr-kart .qr-not { font-size: 10pt; color: var(--gri); }
+/* Telefonda önizleme ekrana sığsın; yazdırılan A4 ölçüsü (print) değişmez */
+@media screen and (max-width: 820px) {
+    .yazdir-izgara { width: 100%; }
+    .qr-kart { height: auto; padding: 16px 8px; gap: 6px; }
+    .qr-kart img { width: min(52mm, 36vw); height: auto; aspect-ratio: 1; }
+    .qr-kart .qr-isletme { font-size: 15px; }
+    .qr-kart .qr-masa { font-size: 20px; }
+    .qr-kart .qr-not { font-size: 11px; overflow-wrap: anywhere; }
+}
 @media print {
     @page { size: A4; margin: 0; }
     .yazdir-sayfasi { background: #fff; }
@@ -866,6 +875,8 @@ a.t-iletisim-kart:hover { border-color: var(--turuncu); }
 .t-wa-sabit:hover { background: #1ebe5a; }
 @media (max-width: 560px) { .t-wa-sabit span { display: none; } .t-wa-sabit { padding: 14px; } }
 .t-alt-rehber { display: flex; flex-wrap: wrap; gap: 8px 18px; flex-basis: 100%; }
+/* Sabit WhatsApp düğmesi alt bilgideki bağlantıların üstüne binmesin */
+body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 @media print { .t-wa-sabit { display: none; } }
 
 /* ===== Yönetim: site içeriği düzenleyicisi ===== */

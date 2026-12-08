@@ -56,6 +56,8 @@ public sealed class PanelTestleri : IDisposable
     [InlineData("abc")]
     [InlineData("1,2,3")]
     [InlineData("99999999")]
+    [InlineData("-5")]
+    [InlineData("-125,50")]
     public void Gecersiz_fiyat(string metin) => Assert.Null(PanelDeposu.FiyatOku(metin));
 
     [Fact]
