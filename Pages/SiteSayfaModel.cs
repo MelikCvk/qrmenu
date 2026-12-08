@@ -40,7 +40,7 @@ public abstract class SiteSayfaModel(MenuDeposu menu, SiteDeposu site) : PageMod
 
         Kategoriler = menu.Menu(Demo.Id);
         var masalar = menu.Masalar(Demo.Id);
-        var masa = masalar.FirstOrDefault(m => m.Ad == "7") ?? masalar.FirstOrDefault();
+        var masa = masalar.FirstOrDefault(m => m.Ad == DemoVeri.VitrinMasasi) ?? masalar.FirstOrDefault();
         if (masa is null) return;
 
         MasaAdi = masa.Ad;

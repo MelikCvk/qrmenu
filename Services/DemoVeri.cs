@@ -9,6 +9,8 @@ namespace QrMenu.Services;
 public static class DemoVeri
 {
     public const string Slug = "ornek-kafe";
+    /// <summary>Tanıtım sayfasındaki QR'ın açtığı masa. Bütün ziyaretçiler ortak kullanır.</summary>
+    public const string VitrinMasasi = "7";
 
     public static void GerekirseOlustur(Veritabani db, VeriYollari yollar, TimeProvider zaman, ILogger log)
     {

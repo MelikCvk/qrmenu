@@ -41,6 +41,25 @@ public sealed class CagriTestleri : IDisposable
     }
 
     [Fact]
+    public void Tanitim_masasinda_her_cagri_yenidir_bekleme_yoktur()
+    {
+        var yollar = new VeriYollari(_klasor);
+        var satir = File.ReadAllLines(yollar.DemoBaglantilariDosyasi).First(s => s.TrimStart().StartsWith($"Masa {DemoVeri.VitrinMasasi} "));
+        var (isletme, vitrin) = _menu.MasaBul(DemoVeri.Slug, satir[(satir.LastIndexOf('/') + 1)..])!.Value;
+
+        var ilk = Assert.IsType<CagriSonucu.Olusturuldu>(_cagrilar.Olustur(isletme, vitrin, CagriTuru.Garson)).Cagri;
+        var ikinci = Assert.IsType<CagriSonucu.Olusturuldu>(_cagrilar.Olustur(isletme, vitrin, CagriTuru.Garson)).Cagri;
+        Assert.NotEqual(ilk.Id, ikinci.Id);
+        var (acik, biten) = _cagrilar.Liste(isletme.Id);
+        Assert.Single(acik, c => c.Masa == DemoVeri.VitrinMasasi); // eskisi kapandı
+        Assert.Contains(biten, c => c.Id == ilk.Id);
+
+        _cagrilar.Ilerle(isletme.Id, ikinci.Id);
+        _cagrilar.Ilerle(isletme.Id, ikinci.Id);
+        Assert.IsType<CagriSonucu.Olusturuldu>(_cagrilar.Olustur(isletme, vitrin, CagriTuru.Garson)); // bekleme yok
+    }
+
+    [Fact]
     public void Kapanan_cagridan_sonra_60_sn_beklenir()
     {
         var c = Assert.IsType<CagriSonucu.Olusturuldu>(_cagrilar.Olustur(_isletme, _masa, CagriTuru.Garson)).Cagri;

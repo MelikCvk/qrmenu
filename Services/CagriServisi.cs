@@ -54,10 +54,17 @@ public sealed class CagriServisi(Veritabani db, TimeProvider zaman)
             var simdi = Saat.SimdiMs(zaman);
             ZamanAsimlariniKapat(b, simdi);
 
+            // Tanıtım sayfasındaki ortak masa: her ziyaretçinin çağrısı ekrana yeni çağrı olarak düşsün.
+            // Önceki ziyaretçinin açık çağrısı kapatılır, bekleme süresi uygulanmaz (IP başına hız sınırı yine geçerli).
+            var vitrin = isletme.Slug == DemoVeri.Slug && masa.Ad == DemoVeri.VitrinMasasi;
+            if (vitrin)
+                Veritabani.Calistir(b, "UPDATE Cagri SET Durum = 'zamanasimi', Guncelleme = $s WHERE MasaId = $m AND Tur = $t AND Durum IN ('bekliyor','yolda')",
+                    ("$s", simdi), ("$m", masa.Id), ("$t", tur));
+
             var acik = Bul(b, "c.MasaId = $m AND c.Tur = $t AND c.Durum IN ('bekliyor','yolda')", ("$m", masa.Id), ("$t", tur));
             if (acik.Count > 0) return new CagriSonucu.ZatenVar(acik[0]);
 
-            var son = Veritabani.Calistir(b, "SELECT MAX(Olusturma) FROM Cagri WHERE MasaId = $m AND Tur = $t", ("$m", masa.Id), ("$t", tur));
+            var son = vitrin ? null : Veritabani.Calistir(b, "SELECT MAX(Olusturma) FROM Cagri WHERE MasaId = $m AND Tur = $t", ("$m", masa.Id), ("$t", tur));
             if (son is long sonMs)
             {
                 var kalan = BeklemeSuresi.TotalMilliseconds - (simdi - sonMs);
