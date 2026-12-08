@@ -34,5 +34,12 @@ public class MarkaModel(MarkaAyari marka) : PageModel
         return RedirectToPage();
     }
 
-    public IActionResult OnGetOnizle() => Content(marka.BakimSayfasi(), "text/html; charset=utf-8");
+    public IActionResult OnGetOnizle()
+    {
+        // Güncelleme sayfası kendi içine gömülü stil ve logo taşır (yayın sırasında başka dosya yükleyemez);
+        // genel güvenlik ilkesi satır içi stili engellediği için yalnız bu yanıtta ona izin verilir, betik yine kapalı.
+        Response.Headers.ContentSecurityPolicy =
+            "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+        return Content(marka.BakimSayfasi(), "text/html; charset=utf-8");
+    }
 }
