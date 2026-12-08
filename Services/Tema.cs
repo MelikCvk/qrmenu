@@ -14,10 +14,12 @@ public static class Tema
 
     public static readonly IReadOnlyList<SablonBilgisi> Sablonlar =
     [
-        new("sade", "Sade", "Beyaz zemin, çizgilerle ayrılmış liste. En az süs, en kolay okuma."),
-        new("kart", "Kart", "Renkli üst bant, kartlar ve öne çıkanlar vitrini. Kafeler için."),
-        new("gece", "Gece", "Koyu zemin, zarif başlıklar. Restoran, bar ve akşam mekânları için."),
-        new("galeri", "Galeri", "İki sütunlu fotoğraf ızgarası. Fotoğrafları güçlü menüler için.")
+        new("vitrin", "Vitrin", "Tam ekran kapak, fotoğraflı kategori karoları. En gösterişlisi."),
+        new("klasik", "Klasik", "Menü kâğıdı havası: krem zemin, noktalı fiyat çizgisi, zarif yazı."),
+        new("gece", "Gece", "Koyu zemin, kapak fotoğrafı, zarif başlıklar. Restoran ve bar için."),
+        new("kart", "Kart", "Kapak, renkli kartlar ve öne çıkanlar şeridi. Kafeler için."),
+        new("galeri", "Galeri", "Kapak ve iki sütunlu fotoğraf ızgarası. Fotoğrafı bol menüler için."),
+        new("sade", "Sade", "Kapaksız, beyaz zemin, çizgili liste. En hızlı ve en sade.")
     ];
 
     public static readonly IReadOnlyList<RenkBilgisi> Renkler =
@@ -30,6 +32,9 @@ public static class Tema
         new("mono", "Siyah", "#1c1917")
     ];
 
+    /// <summary>Tam ekran açılış kapağı gösterilen şablonlar (Sade hızlı açılsın diye kapaksız).</summary>
+    public static bool KapakVar(string sablon) => sablon != "sade";
+
     public static bool SablonVar(string? kod) => Sablonlar.Any(s => s.Kod == kod);
     public static bool RenkVar(string? kod) => Renkler.Any(r => r.Kod == kod);
 
@@ -40,7 +45,8 @@ public static class Tema
     /// <summary>Tarayıcı çubuğu rengi: gece şablonunda koyu, diğerlerinde vurgu rengi ya da beyaz.</summary>
     public static string TarayiciRengi(string sablon, string renk) => sablon switch
     {
-        "gece" => "#12100e",
+        "gece" or "vitrin" => "#12100e",
+        "klasik" => "#f6f0e4",
         "kart" => Renkler.First(r => r.Kod == renk).Ornek,
         _ => "#ffffff"
     };

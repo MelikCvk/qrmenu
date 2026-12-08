@@ -171,4 +171,17 @@ public sealed class PanelTestleri : IDisposable
         Assert.Equal("turuncu", Tema.Renk(null));
         Assert.Equal("#12100e", Tema.TarayiciRengi("gece", "zeytin"));
     }
+
+    [Fact]
+    public void Karsilama_ve_kapak_kaydedilir_sinir_asilinca_reddedilir()
+    {
+        Assert.Null(_panel.KarsilamaKaydet(_a, "  Közden sofraya.  "));
+        _panel.KapakKaydet(_a, "abcdefghijklmnopqrstuvwx.jpg");
+        var a = _menu.IsletmeBul(_a)!;
+        Assert.Equal(("Közden sofraya.", "abcdefghijklmnopqrstuvwx.jpg"), (a.Karsilama, a.Kapak));
+        Assert.NotNull(_panel.KarsilamaKaydet(_a, new string('x', PanelDeposu.KarsilamaSiniri + 1)));
+        Assert.Equal("", _menu.IsletmeBul(_b)!.Karsilama);
+        Assert.True(Tema.KapakVar("vitrin"));
+        Assert.False(Tema.KapakVar("sade"));
+    }
 }

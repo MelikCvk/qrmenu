@@ -13,7 +13,35 @@
     var oneCikanlar = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0).Take(8).ToList();
     var anaSayfa = Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/";
 }
-<header class="m-kapak">
+@if (Model.KapakVar)
+{
+    <section class="m-giris" id="giris" aria-label="Karşılama">
+        <div class="m-giris-arka@(Model.KapakGorseli is null ? " bos" : "")" aria-hidden="true">
+            @if (Model.KapakGorseli is { } kapak)
+            {
+                <img src="/g/@kapak" alt="" width="1200" height="1200" fetchpriority="high" decoding="async">
+            }
+        </div>
+        <div class="m-giris-ic">
+            @if (Model.Isletme.Logo is { } glogo)
+            {
+                <img class="m-giris-logo" src="/g/@glogo" alt="" width="88" height="88">
+            }
+            <p class="m-giris-ust">Hoş geldiniz</p>
+            <h1 class="m-giris-ad">@Model.Isletme.Ad</h1>
+            @if (Model.Isletme.Karsilama.Length > 0)
+            {
+                <p class="m-giris-yazi">@Model.Isletme.Karsilama</p>
+            }
+            <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati@(Model.Masa is null ? "" : $" · Masa {Model.Masa.Ad}")</p>
+            <a class="m-giris-dugme" href="#menu">Menüyü görüntüle</a>
+        </div>
+        <a class="m-giris-asagi" href="#menu" aria-label="Menüye in">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </a>
+    </section>
+}
+<header class="m-kapak" id="menu">
     <div class="m-kapak-satir">
         @if (Model.Isletme.Logo is { } logo)
         {
@@ -24,7 +52,14 @@
             <div class="m-logo" aria-hidden="true">@Model.BasHarfler</div>
         }
         <div class="m-kimlik">
-            <h1>@Model.Isletme.Ad</h1>
+            @if (Model.KapakVar)
+            {
+                <p class="m-kimlik-ad">@Model.Isletme.Ad</p>
+            }
+            else
+            {
+                <h1 class="m-kimlik-ad">@Model.Isletme.Ad</h1>
+            }
             <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati</p>
         </div>
         @if (Model.Masa is not null)
@@ -50,6 +85,21 @@
 </nav>
 
 <main class="menu-icerik">
+    @if (Model.Kategoriler.Count >= 2)
+    {
+        <section class="m-karolar" aria-label="Kategoriler">
+            @foreach (var k in Model.Kategoriler)
+            {
+                <a class="m-karo" href="#k-@k.Id">
+                    @if (MenuModel.KategoriGorseli(k) is { } kg)
+                    {
+                        <img src="/g/@kg" alt="" width="600" height="600" loading="lazy" decoding="async">
+                    }
+                    <span class="m-karo-metin"><strong>@k.Ad</strong><small>@k.Urunler.Count ürün</small></span>
+                </a>
+            }
+        </section>
+    }
     @if (oneCikanlar.Count >= 2)
     {
         <section class="m-vitrin" id="vitrin" aria-labelledby="vitrin-baslik">
@@ -86,13 +136,17 @@
                          data-ad="@u.Ad" data-aciklama="@u.Aciklama" data-fiyat="@Saat.Fiyat(u.Fiyat)"
                          data-rozet="@u.Rozet" data-not="@u.Not" data-gorsel="@(u.Gorsel is null ? "" : "/g/" + u.Gorsel)">
                     <div class="urun-metin">
-                        <h3><button type="button" class="urun-ac">@u.Ad</button></h3>
+                        <div class="urun-baslik">
+                            <h3><button type="button" class="urun-ac">@u.Ad</button></h3>
+                            <span class="urun-nokta" aria-hidden="true"></span>
+                            <span class="fiyat fiyat-ust" aria-hidden="true">@Saat.Fiyat(u.Fiyat)</span>
+                        </div>
                         @if (u.Aciklama.Length > 0)
                         {
                             <p>@u.Aciklama</p>
                         }
                         <div class="urun-alt">
-                            <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                            <span class="fiyat fiyat-alt">@Saat.Fiyat(u.Fiyat)</span>
                             @if (u.Rozet.Length > 0)
                             {
                                 <span class="rozet">@u.Rozet</span>

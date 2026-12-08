@@ -19,8 +19,8 @@ public static class DemoVeri
         var garsonAnahtari = Anahtar.Uret(24);
         // Demo her saatte denenebilsin diye açılış/kapanış boş (her zaman açık)
         var isletmeId = (long)Veritabani.Calistir(b,
-            "INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Olusturma) VALUES ($s, $a, $g, $o) RETURNING Id",
-            ("$s", Slug), ("$a", "Örnek Kafe"), ("$g", garsonAnahtari), ("$o", Saat.SimdiMs(zaman)))!;
+            "INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Olusturma, Sablon, Karsilama) VALUES ($s, $a, $g, $o, 'vitrin', $k) RETURNING Id",
+            ("$s", Slug), ("$a", "Örnek Kafe"), ("$g", garsonAnahtari), ("$o", Saat.SimdiMs(zaman)), ("$k", Karsilama))!;
 
         var masalar = new List<(string Ad, string Anahtar)>();
         for (var i = 1; i <= 10; i++)
@@ -78,6 +78,23 @@ public static class DemoVeri
         foreach (var (ad, a) in masalar) metin.AppendLine($"  Masa {ad,-3} /{Slug}/m/{a}");
         File.WriteAllText(yollar.DemoBaglantilariDosyasi, metin.ToString());
         log.LogWarning("Demo işletme oluşturuldu. Bağlantılar: {Dosya}", yollar.DemoBaglantilariDosyasi);
+    }
+
+    private const string Karsilama = "Taze demlenmiş çay, fırından yeni çıkmış lezzetler.";
+
+    /// <summary>
+    /// Canlıdaki mevcut Örnek Kafe'yi BİR KEZ yeni vitrin görünümüne geçirir (sonradan panelden seçilen görünüm korunur).
+    /// </summary>
+    public static void GorunumuGuncelle(Veritabani db, VeriYollari yollar)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-gorunum.v1");
+        if (File.Exists(isaret)) return;
+        using var b = db.Ac();
+        Veritabani.Calistir(b, """
+            UPDATE Isletme SET Sablon = 'vitrin', Karsilama = CASE WHEN Karsilama = '' THEN $k ELSE Karsilama END
+            WHERE Slug = $s AND DemoBitis IS NULL
+            """, ("$k", Karsilama), ("$s", Slug));
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
     }
 
     // Ürün adı → Assets/ornek içindeki fotoğraf

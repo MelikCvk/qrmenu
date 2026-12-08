@@ -142,6 +142,24 @@ public sealed class PanelDeposu(Veritabani db)
         return null;
     }
 
+    public const int KarsilamaSiniri = 80;
+
+    /// <summary>Açılış kapağındaki kısa yazı ("Közden sofraya, günün taze tarifleri.").</summary>
+    public string? KarsilamaKaydet(long isletmeId, string? metin)
+    {
+        metin = (metin ?? "").Trim();
+        if (metin.Length > KarsilamaSiniri) return $"Karşılama yazısı en fazla {KarsilamaSiniri} karakter olabilir.";
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Karsilama = $m WHERE Id = $i", ("$m", metin), ("$i", isletmeId));
+        return null;
+    }
+
+    public void KapakKaydet(long isletmeId, string? dosya)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Kapak = $d WHERE Id = $i", ("$d", dosya), ("$i", isletmeId));
+    }
+
     public void LogoKaydet(long isletmeId, string? dosya)
     {
         using var b = db.Ac();

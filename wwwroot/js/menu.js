@@ -22,7 +22,22 @@
             if (bos) bos.hidden = gorunen > 0;
             const vitrin = document.getElementById("vitrin");
             if (vitrin) vitrin.hidden = q.length > 0;
+            const karolar = document.querySelector(".m-karolar");
+            if (karolar) karolar.hidden = q.length > 0;
         });
+    }
+
+    // ---------- Kaydırınca beliren kartlar (hareket azaltma tercihine saygılı) ----------
+    if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const gozcu = new IntersectionObserver((girdiler) => {
+            girdiler.forEach((g) => {
+                if (!g.isIntersecting) return;
+                g.target.classList.add("gor");
+                gozcu.unobserve(g.target);
+            });
+        }, { rootMargin: "0px 0px -6% 0px" });
+        document.body.classList.add("canli");
+        document.querySelectorAll(".urun, .m-karo, .m-vitrin-kart, .menu-bolum h2").forEach((el) => gozcu.observe(el));
     }
 
     // ---------- Ürün detayı (karta ya da vitrine dokununca) ----------

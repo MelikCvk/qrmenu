@@ -35,6 +35,15 @@
             </div>
         </fieldset>
 
+        <fieldset class="kutu">
+            <legend>Açılış kapağı</legend>
+            <div class="alan">
+                <label for="karsilama">Karşılama yazısı <small class="panel-aciklama">(isteğe bağlı)</small></label>
+                <input id="karsilama" name="Karsilama" value="@Model.Karsilama" maxlength="@PanelDeposu.KarsilamaSiniri" placeholder="Ör. Közden sofraya, günün taze tarifleri.">
+            </div>
+            <p class="panel-aciklama">Sade dışındaki şablonlar menüyü tam ekran bir kapakla açar. Kapak fotoğrafını aşağıdan yükleyebilirsiniz; yüklemezseniz öne çıkan ürününüzün fotoğrafı kullanılır.</p>
+        </fieldset>
+
         <div class="satir-dugmeler">
             <button type="submit" class="dugme dugme-ana">Bu görünümü kullan</button>
             <a class="dugme dugme-cizgi" href="/@Model.Isletme.Slug" target="_blank" rel="noopener">Menüyü yeni sekmede aç</a>
@@ -48,6 +57,36 @@
         <p class="panel-aciklama">Önizleme · Kaydetmeden misafirleriniz eski görünümü görür.</p>
     </div>
 </form>
+
+<section class="kutu kapak-kutusu" aria-labelledby="kapak-baslik">
+    <h2 id="kapak-baslik">Kapak fotoğrafı</h2>
+    @if (Model.Demo)
+    {
+        <p class="panel-aciklama">Demoda fotoğraf yükleme kapalı. Gerçek panelinizde mekânınızın ya da imza tabağınızın fotoğrafını kapak yapabilirsiniz.</p>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Kapak" enctype="multipart/form-data" class="gorsel-sec">
+            @if (Model.Isletme.Kapak is { } kapak)
+            {
+                <img id="kapak-onizleme" class="gorsel-onizleme" src="/g/@kapak" alt="Mevcut kapak" width="96" height="96">
+            }
+            else
+            {
+                <img id="kapak-onizleme" class="gorsel-onizleme" alt="" width="96" height="96" hidden>
+            }
+            <div>
+                <label class="dugme dugme-kucuk dugme-cizgi" for="kapak">@(Model.Isletme.Kapak is null ? "Fotoğraf seç" : "Fotoğrafı değiştir")</label>
+                <input id="kapak" name="kapak" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="gorunmez" data-gorsel="1200" data-onizleme="kapak-onizleme" data-gonder="1">
+                <small class="panel-aciklama">Dikey ya da kare, aydınlık bir fotoğraf en iyisi. Seçince kaydedilir.</small>
+                @if (Model.Isletme.Kapak is not null)
+                {
+                    <button type="submit" name="kaldir" value="true" class="baglanti-dugme">Kapağı kaldır</button>
+                }
+            </div>
+        </form>
+    }
+</section>
 
 @section Betik {
     <script src="~/js/panel.js" asp-append-version="true" defer></script>

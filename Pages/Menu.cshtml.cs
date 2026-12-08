@@ -42,6 +42,15 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
         return Page();
     }
 
+    public bool KapakVar => Tema.KapakVar(Sablon);
+
+    /// <summary>Kapak fotoğrafı yoksa öne çıkan (rozetli) ya da ilk fotoğraflı ürün kullanılır.</summary>
+    public string? KapakGorseli =>
+        Isletme.Kapak ?? Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Gorsel is not null)
+            .OrderBy(u => u.Rozet.Length > 0 ? 0 : 1).FirstOrDefault()?.Gorsel;
+
+    public static string? KategoriGorseli(MenuKategori k) => k.Urunler.FirstOrDefault(u => u.Gorsel is not null)?.Gorsel;
+
     public string CalismaSaati =>
         string.IsNullOrEmpty(Isletme.Acilis) || string.IsNullOrEmpty(Isletme.Kapanis)
             ? (Acik ? "Açık" : "Kapalı")
