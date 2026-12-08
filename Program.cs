@@ -40,7 +40,11 @@ builder.Services.AddSingleton<DemoPanel>();
 builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddSingleton<GorselDeposu>();
 builder.Services.AddSingleton<YapayZekaAyari>();
-builder.Services.AddSingleton<ICevirmen, ClaudeCevirmen>();
+builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<ClaudeCevirmen>>())
+{
+    // Yalnızca geliştirmede: uçtan uca denemeler için sahte Claude sunucusu
+    Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
+});
 builder.Services.AddSingleton<CeviriServisi>();
 // Fotoğraflar tarayıcıda küçültülüp gelir; büyük yüklemeyi baştan kes
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2_000_000);

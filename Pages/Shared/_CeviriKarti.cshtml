@@ -27,7 +27,11 @@
             <small class="panel-aciklama">Yalnızca boş alanlar dolar; elle girdiğiniz çeviriler değişmez.</small>
         </form>
     }
-    else if (e.Toplam > 0 && Model.Demo)
+    else if (e.Toplam > 0 && !Model.Demo)
+    {
+        <p class="panel-aciklama">İngilizceleri ürün ve kategori sayfalarındaki "İngilizce" bölümünden girebilirsiniz.</p>
+    }
+    else if (e.Toplam > 0)
     {
         <p class="panel-aciklama">Gerçek panelinizde tek tıkla yapay zekâyla çevrilir.</p>
     }

@@ -85,13 +85,23 @@ public sealed class ClaudeCevirmen(YapayZekaAyari ayar, ILogger<ClaudeCevirmen> 
         ["additionalProperties"] = JsonSerializer.SerializeToElement(false),
     };
 
+    // Türkçe harfler \u00C7 gibi kaçışlanmadan gitsin: model için daha net, daha az token
+    private static readonly JsonSerializerOptions DuzMetin = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     public bool Hazir => ayar.AnahtarVar;
+
+    /// <summary>Yalnızca testler için: istekleri sahte bir sunucuya yönlendirir.</summary>
+    public string? Adres { get; init; }
 
     public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal)
     {
         var anahtar = ayar.Anahtar() ?? throw new CeviriHatasi("Yapay zekâ çevirisi henüz açılmadı.");
-        var istemci = new AnthropicClient { ApiKey = anahtar };
-        var girdi = JsonSerializer.Serialize(ogeler.Select(o => new { kimlik = o.Kimlik, metin = o.Metin, enCok = o.EnCok }));
+        // Panel isteği uzun sürmesin: tek yeniden deneme, 70 sn üst sınır
+        var istemci = Adres is null
+            ? new AnthropicClient { ApiKey = anahtar, MaxRetries = 1, Timeout = TimeSpan.FromSeconds(70) }
+            : new AnthropicClient { ApiKey = anahtar, MaxRetries = 0, Timeout = TimeSpan.FromSeconds(10), BaseUrl = Adres };
+        // ApiKey verildiği için SDK ortam değişkenlerinden kimlik okumaz; yalnızca yönetimden girilen anahtar kullanılır
+        var girdi = JsonSerializer.Serialize(ogeler.Select(o => new { kimlik = o.Kimlik, metin = o.Metin, enCok = o.EnCok }), DuzMetin);
 
         BetaMessage yanit;
         try
@@ -124,10 +134,15 @@ public sealed class ClaudeCevirmen(YapayZekaAyari ayar, ILogger<ClaudeCevirmen> 
             log.LogWarning(ex, "Claude çeviri isteği başarısız");
             throw new CeviriHatasi("Çeviri servisi yanıt vermedi. Biraz sonra tekrar deneyin.", ex);
         }
-        catch (HttpRequestException ex)
+        catch (OperationCanceledException) when (iptal.IsCancellationRequested)
         {
-            log.LogWarning(ex, "Claude çeviri servisine bağlanılamadı");
-            throw new CeviriHatasi("Çeviri servisine bağlanılamadı. Biraz sonra tekrar deneyin.", ex);
+            throw; // kullanıcı sayfadan ayrıldı
+        }
+        catch (Exception ex) when (ex is not CeviriHatasi)
+        {
+            // Bağlantı kopması, zaman aşımı ve öngörülmeyen her şey: panel çökmesin, anlaşılır mesaj görsün
+            log.LogWarning(ex, "Claude çeviri servisine ulaşılamadı");
+            throw new CeviriHatasi("Çeviri servisine ulaşılamadı. Biraz sonra tekrar deneyin.", ex);
         }
 
         if (yanit.StopReason == "refusal")
@@ -169,7 +184,7 @@ public sealed class CeviriServisi(Veritabani db, ICevirmen cevirmen, TimeProvide
 {
     public const int ParcaBoyu = 60;
     /// <summary>Tek istekte bu süreden sonra yeni parça başlatılmaz; kalanı için düğmeye yeniden basılır.</summary>
-    public static readonly TimeSpan SureSiniri = TimeSpan.FromSeconds(50);
+    public static readonly TimeSpan SureSiniri = TimeSpan.FromSeconds(40);
     public static readonly TimeSpan Bekleme = TimeSpan.FromSeconds(20);
 
     private readonly ConcurrentDictionary<long, DateTimeOffset> _sonCalisma = new();
@@ -188,9 +203,13 @@ public sealed class CeviriServisi(Veritabani db, ICevirmen cevirmen, TimeProvide
     public async Task<CeviriSonucu> HepsiniCevir(long isletmeId, CancellationToken iptal = default)
     {
         var simdi = zaman.GetUtcNow();
-        if (_sonCalisma.TryGetValue(isletmeId, out var son) && simdi - son < Bekleme)
-            throw new CeviriHatasi("Çeviri az önce çalıştı. Birkaç saniye sonra tekrar deneyin.");
-        _sonCalisma[isletmeId] = simdi;
+        lock (_sonCalisma)
+        {
+            // Çift tıklama ya da iki sekme: aynı işletme için ikinci çalıştırma beklemeye takılır
+            if (_sonCalisma.TryGetValue(isletmeId, out var son) && simdi - son < Bekleme)
+                throw new CeviriHatasi("Çeviri az önce çalıştı. Birkaç saniye sonra tekrar deneyin.");
+            _sonCalisma[isletmeId] = simdi;
+        }
 
         var alanlar = Alanlar(isletmeId);
         var sayac = Stopwatch.StartNew();
