@@ -120,6 +120,17 @@
     </fieldset>
 
     <fieldset class="kutu">
+        <legend>Yasal bilgiler (KVKK)</legend>
+        <p class="panel-aciklama"><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> ve <a href="/gizlilik" target="_blank" rel="noopener">Gizlilik ve Çerez Politikası</a> sayfalarında görünür. Şirketiniz yoksa veri sorumlusu olarak kendi adınızı soyadınızı yazın.</p>
+        @if (string.IsNullOrWhiteSpace(s.VeriSorumlusu)) { <p class="uyari-kutu hata">Veri sorumlusu boş: metinde şimdilik marka adı görünüyor. Yasal olarak ad soyad (ya da şirket unvanı) yazılmalı.</p> }
+        <div class="izgara-2">
+            <div class="alan"><label for="vs">Veri sorumlusu</label><input id="vs" name="Icerik.VeriSorumlusu" value="@s.VeriSorumlusu" maxlength="120" placeholder="Ad Soyad ya da şirket unvanı"></div>
+            <div class="alan"><label for="kvkke">KVKK başvuru e-postası</label><input id="kvkke" name="Icerik.KvkkEposta" value="@s.KvkkEposta" maxlength="100" type="email" placeholder="Boşsa iletişim e-postası"></div>
+        </div>
+        <div class="alan"><label for="kvkka">Yazılı başvuru adresi</label><input id="kvkka" name="Icerik.KvkkAdres" value="@s.KvkkAdres" maxlength="250" placeholder="Boşsa iletişim adresi"></div>
+    </fieldset>
+
+    <fieldset class="kutu">
         <legend>Üst menü</legend>
         <p class="panel-aciklama">Bir bölüme götürmek için adrese <code>#</code> ile bölümün bağlantı adını yazın (ör. <code>#nasil</code>).</p>
         @{ Baglantilar(s.UstBaglantilar, "Icerik.UstBaglantilar", "ust-sil"); }

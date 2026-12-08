@@ -63,6 +63,10 @@ public sealed class SiteIcerigi
     public string Telefon { get; set; } = "";
     public string Eposta { get; set; } = "";
     public string Adres { get; set; } = "";
+    /// <summary>KVKK metinlerindeki veri sorumlusu (şirket yoksa işletme sahibinin adı soyadı).</summary>
+    public string VeriSorumlusu { get; set; } = "";
+    public string KvkkEposta { get; set; } = "";
+    public string KvkkAdres { get; set; } = "";
 
     /// <summary>Google Search Console "HTML etiketi" doğrulama kodu (yalnızca content değeri).</summary>
     public string GoogleDogrulama { get; set; } = "";
@@ -208,6 +212,10 @@ public static class Site
         s.Eposta = Kirp(s.Eposta, 100, "E-posta");
         if (s.Eposta.Length > 0 && !Regex.IsMatch(s.Eposta, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) hatalar.Add("E-posta adresi geçerli değil.");
         s.Adres = Kirp(s.Adres, 200, "Adres");
+        s.VeriSorumlusu = Kirp(s.VeriSorumlusu, 120, "Veri sorumlusu");
+        s.KvkkEposta = Kirp(s.KvkkEposta, 100, "KVKK e-postası");
+        if (s.KvkkEposta.Length > 0 && !Regex.IsMatch(s.KvkkEposta, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) hatalar.Add("KVKK e-posta adresi geçerli değil.");
+        s.KvkkAdres = Kirp(s.KvkkAdres, 250, "KVKK başvuru adresi");
         s.GoogleDogrulama = Kirp(s.GoogleDogrulama, 100, "Google doğrulama kodu");
         // Kullanıcı bütün etiketi yapıştırırsa yalnızca content değerini al
         if (Regex.Match(s.GoogleDogrulama, "content=\"([^\"]+)\"") is { Success: true } m) s.GoogleDogrulama = m.Groups[1].Value;

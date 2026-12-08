@@ -216,6 +216,7 @@
     {
         <a class="@Sinif(b.Stil, kucuk: true)" href="@Model.Adres(b.Adres)">@b.Metin</a>
     }
+    <nav class="t-alt-yasal" aria-label="Yasal"><a href="/kvkk">KVKK Aydınlatma Metni</a><a href="/gizlilik">Gizlilik ve Çerez Politikası</a></nav>
     @if (s.Sayfalar?.Where(x => x.Gorunur).ToList() is { Count: > 0 } rehberler)
     {
         <nav class="t-alt-rehber" aria-label="Rehber">

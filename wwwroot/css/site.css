@@ -913,3 +913,11 @@ a.t-iletisim-kart:hover { border-color: var(--turuncu); }
 @media (max-width: 520px) {
     .t-ust-baglantilar a[href^="#"]:not(.dugme), .t-ust-baglantilar a[href^="/#"]:not(.dugme) { display: none; }
 }
+
+/* KVKK ve gizlilik sayfaları */
+.t-alt-yasal { display: flex; flex-wrap: wrap; gap: 8px 18px; flex-basis: 100%; }
+.t-yasal .t-hero { min-height: 0; padding-bottom: 8px; }
+.t-yasal .t-bolum { padding-top: 18px; padding-bottom: 18px; gap: 6px; }
+.t-yasal .t-bolum h2 { font-size: clamp(21px, 3vw, 26px); margin-bottom: 6px; }
+.t-yasal .t-paragraf { font-size: 16px; line-height: 1.7; }
+.t-yasal main { padding-bottom: 40px; }

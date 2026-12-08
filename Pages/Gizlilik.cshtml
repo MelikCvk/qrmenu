@@ -1,0 +1,9 @@
+@page "/gizlilik"
+@model GizlilikModel
+@{
+    ViewData["Baslik"] = Model.Baslik;
+    if (Model.Aciklama.Length > 0) { ViewData["Aciklama"] = Model.Aciklama; }
+    ViewData["GovdeSinifi"] = $"tanitim-sayfasi t-yasal t-renk-{Model.Icerik.Renk}";
+}
+@section Bas { <partial name="_SiteBas" model="Model" /> }
+<partial name="_SiteGovde" model="Model" />

@@ -148,3 +148,8 @@ dotnet test
 6. Demo bağlantılarını Plesk Dosya Yöneticisi'nde `App_Data/demo-baglantilar.txt` içinden alın.
 
 Güncelleme yüklerken `App_Data` klasörünü **silmeyin, üzerine yazmayın**: veritabanı oradadır.
+
+## KVKK ve gizlilik
+- `/kvkk` (KVKK Aydınlatma Metni) ve `/gizlilik` (Gizlilik ve Çerez Politikası): tanıtım sitesinin alt bilgisinde ve site haritasında; kayıt formunda KVKK bağlantısı var. Metinler `Services/YasalMetin.cs` içinde.
+- Veri sorumlusu, KVKK e-postası ve yazılı başvuru adresi **Yönetim → Site → Yasal bilgiler**'den girilir (boşsa marka adı ve iletişim bilgileri kullanılır).
+- `kvkk` ve `gizlilik` işletme kısa adı olarak kullanılamaz.
