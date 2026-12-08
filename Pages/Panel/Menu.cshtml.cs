@@ -7,8 +7,11 @@ namespace QrMenu.Pages.Panel;
 /// Menü ve fiyatlar. Bütün fiyat kutuları tek formdadır; satırdaki düğmeler (gizle, taşı, sil) aynı formu
 /// farklı işleyiciye gönderir ve önce yazılmış fiyatları da kaydeder, böylece yazılan fiyat kaybolmaz.
 /// </summary>
-public class MenuModel(PanelDeposu panel, MenuDeposu menu) : PanelSayfasi
+public class MenuModel(PanelDeposu panel, MenuDeposu menu, CeviriServisi ceviri) : PanelSayfasi
 {
+    /// <summary>İngilizce menü açıksa ve çevirisi eksik bir şey varsa uyarı şeridi gösterilir.</summary>
+    public EksikCeviri? Eksik { get; private set; }
+    public (EksikCeviri, bool, bool, string?) CeviriKarti => (Eksik!, ceviri.Hazir, Demo, "menu");
     public IReadOnlyList<PanelKategori> Kategoriler { get; private set; } = [];
     public string Slug { get; private set; } = "";
 
@@ -56,6 +59,8 @@ public class MenuModel(PanelDeposu panel, MenuDeposu menu) : PanelSayfasi
     private void Yukle()
     {
         Kategoriler = panel.Menu(IsletmeId);
-        Slug = menu.IsletmeBul(IsletmeId)?.Slug ?? "";
+        var isletme = menu.IsletmeBul(IsletmeId);
+        Slug = isletme?.Slug ?? "";
+        if (isletme is { Ingilizce: true } && ceviri.Eksikler(IsletmeId) is { Toplam: > 0 } e) Eksik = e;
     }
 }

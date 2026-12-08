@@ -1,0 +1,23 @@
+@page
+@model QrMenu.Pages.Yonetim.YapayZekaModel
+@{ ViewData["Baslik"] = "Yapay zekâ çevirisi"; }
+<div class="kutu dar">
+    <h1>Yapay zekâ çevirisi</h1>
+    <p class="panel-aciklama">İşletmeler "Hepsini çevir" düğmesiyle menülerini Claude ile İngilizceye çevirir. Bunun için bir Claude API anahtarı gerekir (console.anthropic.com → API Keys).</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <p>Durum: <strong>@(Model.AnahtarVar ? "Açık · anahtar kayıtlı" : "Kapalı · anahtar yok")</strong></p>
+    <form method="post" class="form">
+        <div class="alan">
+            <label for="anahtar">@(Model.AnahtarVar ? "Yeni API anahtarı" : "API anahtarı")</label>
+            <input id="anahtar" type="password" name="Anahtar" autocomplete="off" spellcheck="false" required maxlength="300">
+            <small>Sunucuda şifrelenmiş olarak saklanır ve bir daha ekranda gösterilmez.</small>
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+    @if (Model.AnahtarVar)
+    {
+        <form method="post" asp-page-handler="Sil"><button type="submit" class="baglanti-dugme">Anahtarı sil ve çeviriyi kapat</button></form>
+    }
+    <p><a href="/yonetim">← İşletmelere dön</a></p>
+</div>

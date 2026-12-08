@@ -28,6 +28,7 @@
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
                 @if (yonetimde)
                 {
+                    <a href="/yonetim/yapayzeka">Yapay zekâ</a>
                     <a href="/yonetim/sifre">Şifre</a>
                 }
                 <form method="post" action="@(yonetimde ? "/yonetim/cikis" : "/panel/cikis")" asp-antiforgery="true">

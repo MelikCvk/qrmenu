@@ -4,8 +4,11 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Panel;
 
 /// <summary>Misafir menüsünün şablonu ve rengi; seçim yapılırken telefonda canlı önizleme.</summary>
-public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorseller) : PanelSayfasi
+public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorseller, CeviriServisi ceviri) : PanelSayfasi
 {
+    public EksikCeviri Eksik { get; private set; } = new(0, 0, 0, false);
+    public bool CeviriHazir => ceviri.Hazir;
+
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Sablon { get; set; } = Tema.VarsayilanSablon;
     [BindProperty] public string Renk { get; set; } = Tema.VarsayilanRenk;
@@ -16,12 +19,14 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
     public void OnGet()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
+        Eksik = ceviri.Eksikler(IsletmeId);
         (Sablon, Renk, Karsilama, Ingilizce, KarsilamaEn) = (Isletme.Sablon, Isletme.Renk, Isletme.Karsilama, Isletme.Ingilizce, Isletme.KarsilamaEn);
     }
 
     public IActionResult OnPost()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
+        Eksik = ceviri.Eksikler(IsletmeId);
         Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama) ?? panel.DilKaydet(IsletmeId, Ingilizce, KarsilamaEn);
         if (Hata is not null) return Page();
         var s = Tema.Sablonlar.First(x => x.Kod == Sablon).Ad;
@@ -45,5 +50,27 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
         panel.KapakKaydet(IsletmeId, ad);
         MesajVer("Kapak fotoğrafı kaydedildi.");
         return RedirectToPage();
+    }
+
+    /// <summary>İngilizcesi boş olan her şeyi yapay zekâyla çevirir; elle girilmiş çeviriler korunur.</summary>
+    public async Task<IActionResult> OnPostCevirAsync(string? geri, CancellationToken iptal)
+    {
+        IActionResult Don() => geri == "menu" ? RedirectToPage("/Panel/Menu") : RedirectToPage(null, null, "ceviri");
+        if (Demo) { TempData["Hata"] = "Demoda otomatik çeviri kapalı. Örnek Kafe'nin İngilizcesini TR / EN düğmesiyle görebilirsiniz."; return Don(); }
+        if (!ceviri.Hazir) { TempData["Hata"] = "Otomatik çeviri şu an kapalı."; return Don(); }
+        try
+        {
+            var (cevrilen, kalan) = await ceviri.HepsiniCevir(IsletmeId, iptal);
+            if (cevrilen == 0 && kalan == 0) MesajVer("Menünüzün İngilizcesi zaten tam.");
+            else
+            {
+                panel.DilKaydet(IsletmeId, true, menu.IsletmeBul(IsletmeId)!.KarsilamaEn);
+                MesajVer(kalan == 0
+                    ? $"{cevrilen} metin İngilizceye çevrildi; İngilizce menü açık. Beğenmediğiniz çeviriyi ürün sayfasından düzeltebilirsiniz."
+                    : $"{cevrilen} metin çevrildi, {kalan} metin kaldı. Devam etmek için düğmeye yeniden basın.");
+            }
+        }
+        catch (CeviriHatasi ex) { TempData["Hata"] = ex.Message; }
+        return Don();
     }
 }

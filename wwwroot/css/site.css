@@ -821,3 +821,11 @@ details.alt-kutu summary { cursor: pointer; padding: 0; }
 .kampanya-satiri-metin a { color: inherit; text-decoration: none; }
 .kampanya-satiri-metin small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kampanya-satiri.pasif { opacity: .6; }
+
+/* İngilizce çeviri kartı (Görünüm ve Menü sayfası) */
+.ceviri-karti { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+.ceviri-karti h2 { margin: 0 0 4px; }
+.ceviri-karti p { margin: 0; }
+.ceviri-karti form { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.ceviri-karti form[aria-busy="true"] button { opacity: .7; cursor: progress; }
+.ceviri-karti > div { flex: 1 1 320px; }

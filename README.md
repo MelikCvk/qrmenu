@@ -52,6 +52,14 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Ürün formu: porsiyon/boy seçenekleri (en fazla 6, ör. Küçük 120 / Büyük 150), 14 alerjen + Vejetaryen/Vegan/Acılı etiketleri.
 - Görünüm → Dil: "İngilizce menüyü aç" ile menüde TR / EN düğmesi çıkar (`?dil=en`). Ürün, kategori ve kampanyaların İngilizce adları düzenleme sayfalarından girilir; çevirisi olmayan Türkçe görünür. Düğmeler ve sabit yazılar otomatik İngilizce olur.
 
+## Yapay zekâ çevirisi
+
+- Yönetici, **Yönetim → Yapay zekâ** sayfasına Claude API anahtarını girer. Anahtar `App_Data/yapay-zeka-anahtari.dat` içinde ASP.NET Data Protection ile şifreli durur; ekranda bir daha gösterilmez, git'e girmez.
+- İşletme panelinde (Görünüm ve İngilizce açıksa Menü sayfası) "İngilizcesi eksik N ürün…" kartı ve **Hepsini çevir** düğmesi çıkar.
+- Yalnızca boş İngilizce alanlar dolar (ürün adı/açıklaması, kategori, kampanya, karşılama yazısı); elle girilmiş çeviri asla ezilmez. Uzunluk sınırlarına göre kısaltılır.
+- Model `claude-opus-5-5`, yapılandırılmış JSON çıktı, 60'lık parçalar; bir istek ~50 sn'yi geçerse kalanı için düğmeye yeniden basılır. Reddedilen isteklerde sunucu tarafı yedek model (`server-side-fallback`) açıktır.
+- Aynı işletme 20 sn içinde iki kez çalıştıramaz; demoda kapalıdır.
+
 ## Adresler
 | Adres | Ne |
 |---|---|

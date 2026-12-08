@@ -8,6 +8,15 @@
         if (d && !confirm(d.dataset.onay)) e.preventDefault();
     });
 
+    // Uzun süren işlemlerde (ör. çeviri) düğmeyi kilitle ve ne olduğunu göster
+    document.addEventListener("submit", (e) => {
+        const d = e.target.querySelector("[data-bekle]");
+        if (!d) return;
+        d.disabled = true;
+        d.textContent = d.dataset.bekle;
+        e.target.setAttribute("aria-busy", "true");
+    });
+
     // Fiyat değiştirip kaydetmeden sayfadan çıkılırsa uyar
     const form = document.getElementById("menu-formu");
     if (form) {

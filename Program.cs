@@ -39,6 +39,9 @@ builder.Services.AddSingleton<KayitSiniri>();
 builder.Services.AddSingleton<DemoPanel>();
 builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddSingleton<GorselDeposu>();
+builder.Services.AddSingleton<YapayZekaAyari>();
+builder.Services.AddSingleton<ICevirmen, ClaudeCevirmen>();
+builder.Services.AddSingleton<CeviriServisi>();
 // Fotoğraflar tarayıcıda küçültülüp gelir; büyük yüklemeyi baştan kes
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2_000_000);
 builder.Services.AddHostedService<DemoTemizleyici>();

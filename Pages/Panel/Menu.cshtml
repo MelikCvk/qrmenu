@@ -13,6 +13,10 @@
 </div>
 
 <partial name="_PanelMesaj" model="Model" />
+@if (Model.Eksik is not null)
+{
+    <partial name="_CeviriKarti" model="Model.CeviriKarti" />
+}
 
 <section class="kutu" aria-labelledby="kategori-ekle">
     <h2 id="kategori-ekle" class="gorunmez">Kategori ekle</h2>
