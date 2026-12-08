@@ -52,6 +52,14 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Ürün formu: porsiyon/boy seçenekleri (en fazla 6, ör. Küçük 120 / Büyük 150), 14 alerjen + Vejetaryen/Vegan/Acılı etiketleri.
 - Görünüm → Dil: "İngilizce menüyü aç" ile menüde TR / EN düğmesi çıkar (`?dil=en`). Ürün, kategori ve kampanyaların İngilizce adları düzenleme sayfalarından girilir; çevirisi olmayan Türkçe görünür. Düğmeler ve sabit yazılar otomatik İngilizce olur.
 
+## Tanıtım sitesi (yönetimden düzenlenir)
+
+- **Yönetim → Site**: ana sayfadaki her şey: marka adı/logo, ana renk, sayfa başlığı ve Google açıklaması, üst menü, bölümler, alt bilgi.
+- Bölümler eklenir, silinir, gizlenir, sıralanır. Türler: karşılama (isteğe bağlı canlı demo telefonu), numaralı adımlar, özellik kartları, görsel + metin, SSS, düz metin, koyu çağrı bandı.
+- Yapı düğmeleri (ekle, taşı, sil) sayfayı **kaydetmeden** yeniden çizer; site yalnızca **Kaydet** ile değişir. Kaydedilmemiş değişiklikle çıkarken tarayıcı uyarır.
+- Adresler denetlenir: `/sayfa`, `#bolum`, `https://…`, `mailto:`, `tel:`; `javascript:` ve benzerleri reddedilir.
+- İçerik `SiteIcerik` tablosunda tek JSON belgesidir; "Siteyi ilk hâline döndür" varsayılana döner. Site logosu seçilmezse "Logo ve marka"daki genel logo kullanılır.
+
 ## Yapay zekâ çevirisi
 
 - Yönetici, **Yönetim → Yapay zekâ** sayfasına Claude API anahtarını girer. Anahtar `App_Data/yapay-zeka-anahtari.dat` içinde ASP.NET Data Protection ile şifreli durur; ekranda bir daha gösterilmez, git'e girmez.
