@@ -33,7 +33,8 @@ public sealed partial class HesapDeposu
     private static readonly HashSet<string> AyrilmisAdlar =
     [
         "api", "garson", "hata", "yonetim", "panel", "kayit", "giris", "cikis", "demo", "m",
-        "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img"
+        "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img",
+        "rehber", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g"
     ];
 
     private readonly Veritabani _db;

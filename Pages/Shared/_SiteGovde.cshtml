@@ -1,0 +1,233 @@
+@model QrMenu.Pages.SiteSayfaModel
+@* Tanıtım sitesinin gövdesi: üst menü, bölümler, alt bilgi. Ana sayfa ve rehber sayfaları ortak kullanır. *@
+@{
+    var s = Model.Icerik;
+    var demoCizildi = false;
+
+    string Sinif(string stil, bool kucuk = false) => stil switch
+    {
+        "metin" => "",
+        "cizgi" => "dugme dugme-cizgi",
+        "amber" => "dugme dugme-amber",
+        "acik" => "dugme t-dugme-acik",
+        _ => "dugme dugme-ana",
+    } + (kucuk && stil != "metin" ? " dugme-kucuk" : "");
+
+    void Dugmeler(List<SiteBaglanti> liste, string sinif = "t-dugmeler")
+    {
+        if (liste.Count == 0) return;
+        <div class="@sinif">
+            @foreach (var d in liste)
+            {
+                <a class="@Sinif(d.Stil)" href="@Model.Adres(d.Adres)">@d.Metin</a>
+            }
+        </div>
+    }
+
+    void Paragraflar(string metin, string sinif)
+    {
+        foreach (var p in Site.Paragraflar(metin))
+        {
+            <p class="@sinif">@p</p>
+        }
+    }
+
+    void WaIkon()
+    {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.2.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+    }
+}
+<header class="t-ust">
+    <a class="t-marka" href="/">
+        <img class="t-marka-logo" src="@(s.Logo is null ? "/site-ikonu" : "/g/" + s.Logo)" alt="" width="28" height="28">
+        <span>@s.MarkaAd @if (s.MarkaAlt.Length > 0) { <small>@s.MarkaAlt</small> }</span>
+    </a>
+    @if (s.UstBaglantilar.Count > 0)
+    {
+        <nav class="t-ust-baglantilar" aria-label="Sayfa">
+            @foreach (var b in s.UstBaglantilar)
+            {
+                <a class="@Sinif(b.Stil, kucuk: true)" href="@Model.Adres(b.Adres)">@b.Metin</a>
+            }
+        </nav>
+    }
+</header>
+
+<main>
+@foreach (var b in Model.Bolumler)
+{
+    var capa = b.Capa.Length > 0 ? b.Capa : null;
+    switch (b.Tur)
+    {
+        case "hero":
+            var sahne = b.Demo && Model.Demo is not null && !demoCizildi;
+            <section class="t-hero @(sahne ? "" : "t-hero-tek")" id="@capa">
+                <div class="t-hero-metin">
+                    @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                    @if (b.Baslik.Length > 0) { <h1>@b.Baslik</h1> }
+                    @{ Paragraflar(b.Aciklama, "t-giris"); }
+                    @{ Dugmeler(b.Dugmeler); }
+                    @if (sahne && Model.MasaQr is not null)
+                    {
+                        <div class="t-qr">
+                            <img src="@Model.MasaQr" alt="Örnek Kafe demo masası QR kodu" width="112" height="112">
+                            <div>
+                                <strong>Kendi telefonunuzla deneyin</strong>
+                                <p>Kamerayla okutun: @Model.Demo!.Ad, @Gorunum.MasaEtiketi(Model.MasaAdi) menüsü açılır. Garson çağırmayı da deneyebilirsiniz.</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+                @if (sahne)
+                {
+                    demoCizildi = true;
+                    <partial name="_DemoSahne" model="Model" />
+                }
+            </section>
+            break;
+
+        case "iletisim":
+            var waLink = Site.WhatsappLinki(s);
+            var tel = Site.UluslararasiNumara(s.Telefon);
+            <section class="t-bolum t-iletisim-bolum" id="@capa">
+                @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                @{ Paragraflar(b.Aciklama, "t-bolum-aciklama"); }
+                <div class="t-iletisim">
+                    @if (waLink is not null)
+                    {
+                        <a class="t-iletisim-kart t-iletisim-wa" href="@waLink" target="_blank" rel="noopener">
+                            @{ WaIkon(); }
+                            <span><strong>WhatsApp</strong>@s.Whatsapp</span>
+                        </a>
+                    }
+                    @if (tel is not null)
+                    {
+                        <a class="t-iletisim-kart" href="tel:+@tel">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>
+                            <span><strong>Telefon</strong>@s.Telefon</span>
+                        </a>
+                    }
+                    @if (s.Eposta.Length > 0)
+                    {
+                        <a class="t-iletisim-kart" href="mailto:@s.Eposta">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.5l8 5 8-5V7zm16 2.9-8 5-8-5V17h16z"/></svg>
+                            <span><strong>E-posta</strong>@s.Eposta</span>
+                        </a>
+                    }
+                    @if (s.Adres.Length > 0)
+                    {
+                        <div class="t-iletisim-kart">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+                            <span><strong>Adres</strong>@s.Adres</span>
+                        </div>
+                    }
+                </div>
+                @{ Dugmeler(b.Dugmeler); }
+            </section>
+            break;
+
+        case "cagri":
+            <section class="t-cagri" id="@capa">
+                @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                @{ Paragraflar(b.Aciklama, ""); }
+                @{ Dugmeler(b.Dugmeler); }
+            </section>
+            break;
+
+        case "gorsel":
+            <section class="t-bolum t-gorsel-bolum @(b.Yon == "sol" ? "t-gorsel-sol" : "")" id="@capa">
+                <div class="t-gorsel-metin">
+                    @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                    @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                    @{ Paragraflar(b.Aciklama, "t-paragraf"); }
+                    @{ Dugmeler(b.Dugmeler); }
+                </div>
+                @if (b.Gorsel is not null)
+                {
+                    <img class="t-gorsel" src="/g/@b.Gorsel" alt="" loading="lazy">
+                }
+            </section>
+            break;
+
+        default:
+            <section class="t-bolum" id="@capa">
+                @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                @if (b.Dugmeler.Count > 0 && b.Tur != "metin")
+                {
+                    <div class="t-bolum-ust">
+                        @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                        @{ Dugmeler(b.Dugmeler, "t-dugmeler"); }
+                    </div>
+                }
+                else if (b.Baslik.Length > 0)
+                {
+                    <h2>@b.Baslik</h2>
+                }
+                @{ Paragraflar(b.Aciklama, b.Tur == "metin" ? "t-paragraf" : "t-bolum-aciklama"); }
+                @if (b.Tur == "adimlar")
+                {
+                    <div class="t-adimlar">
+                        @for (var i = 0; i < b.Ogeler.Count; i++)
+                        {
+                            <div class="t-adim">
+                                <span class="t-adim-no">@(i + 1)</span>
+                                @if (b.Ogeler[i].Baslik.Length > 0) { <h3>@b.Ogeler[i].Baslik</h3> }
+                                @{ Paragraflar(b.Ogeler[i].Metin, ""); }
+                            </div>
+                        }
+                    </div>
+                }
+                else if (b.Tur == "ozellikler")
+                {
+                    <div class="t-ozellikler">
+                        @foreach (var o in b.Ogeler)
+                        {
+                            <div>
+                                @if (o.Baslik.Length > 0) { <h3>@o.Baslik</h3> }
+                                @{ Paragraflar(o.Metin, ""); }
+                            </div>
+                        }
+                    </div>
+                }
+                else if (b.Tur == "sss")
+                {
+                    <div class="t-sss">
+                        @foreach (var o in b.Ogeler)
+                        {
+                            <details>
+                                <summary>@o.Baslik</summary>
+                                @{ Paragraflar(o.Metin, ""); }
+                            </details>
+                        }
+                    </div>
+                }
+                @if (b.Tur == "metin") { Dugmeler(b.Dugmeler); }
+            </section>
+            break;
+    }
+}
+</main>
+
+<footer class="t-alt">
+    @if (s.AltMetin.Length > 0) { <span>@s.AltMetin</span> }
+    @foreach (var b in s.AltBaglantilar)
+    {
+        <a class="@Sinif(b.Stil, kucuk: true)" href="@Model.Adres(b.Adres)">@b.Metin</a>
+    }
+    @if (s.Sayfalar?.Where(x => x.Gorunur).ToList() is { Count: > 0 } rehberler)
+    {
+        <nav class="t-alt-rehber" aria-label="Rehber">
+            @foreach (var r in rehberler)
+            {
+                <a href="/rehber/@r.Adres">@(r.Ad.Length > 0 ? r.Ad : r.SeoBaslik)</a>
+            }
+        </nav>
+    }
+</footer>
+
+@if (s.WhatsappDugmesi && Site.WhatsappLinki(s) is { } wa)
+{
+    <a class="t-wa-sabit" href="@wa" target="_blank" rel="noopener" aria-label="WhatsApp ile yazın">@{ WaIkon(); }<span>WhatsApp</span></a>
+}

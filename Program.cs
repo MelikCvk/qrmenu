@@ -177,8 +177,34 @@ app.MapGet("/site-ikonu", (MarkaAyari marka, HttpContext http) =>
     return Results.File(yol, tur);
 });
 
-app.MapGet("/robots.txt", () => Results.Text(
-    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\nDisallow: /demo\n", "text/plain; charset=utf-8"));
+app.MapGet("/robots.txt", (HttpContext http) => Results.Text(
+    "User-agent: *\nAllow: /\nDisallow: /garson\nDisallow: /api\nDisallow: /yonetim\nDisallow: /panel\nDisallow: /giris\nDisallow: /kayit\nDisallow: /demo\n"
+    + $"\nSitemap: {Gorunum.TamAdres(http.Request, "/sitemap.xml")}\n", "text/plain; charset=utf-8"));
+
+// Google için site haritası: tanıtım sayfaları ve yayındaki işletme menüleri
+app.MapGet("/sitemap.xml", (SiteDeposu site, Veritabani db, HttpContext http) =>
+{
+    var s = site.Oku();
+    var adresler = new List<string> { "/" };
+    adresler.AddRange((s.Sayfalar ?? []).Where(x => x.Gorunur).Select(x => "/rehber/" + x.Adres));
+    using (var b = db.Ac())
+    using (var k = b.CreateCommand())
+    {
+        // Özel alan adıyla yayında olan menülerin kanonik adresi kendi alanıdır: buraya eklenmez
+        k.CommandText = "SELECT Slug FROM Isletme WHERE DemoBitis IS NULL AND Durum = 'aktif' AND (OzelAlan IS NULL OR OzelAlanAktif = 0) ORDER BY Id";
+        using var r = k.ExecuteReader();
+        while (r.Read()) adresler.Add("/" + r.GetString(0));
+    }
+    var xml = new System.Text.StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+    foreach (var a in adresler)
+        xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(Gorunum.TamAdres(http.Request, a))).Append("</loc></url>\n");
+    xml.Append("</urlset>\n");
+    http.Response.Headers.CacheControl = "public, max-age=3600";
+    return Results.Text(xml.ToString(), "application/xml; charset=utf-8");
+});
+
+// Bazı tarayıcılar ve Google, sayfada belirtilmese de /favicon.ico ister
+app.MapGet("/favicon.ico", () => Results.Redirect("/site-ikonu", permanent: true));
 
 app.Run();
 

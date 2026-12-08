@@ -21,7 +21,7 @@ public sealed class SiteTestleri : IDisposable
     {
         var s = _site.Oku();
         Assert.Equal("QR Menü", s.MarkaAd);
-        Assert.Equal(4, s.Bolumler.Count);
+        Assert.Equal(6, s.Bolumler.Count);
         Assert.True(s.Bolumler[0].Demo);
         Assert.Null(Site.Denetle(Site.Varsayilan()));
     }
@@ -82,7 +82,7 @@ public sealed class SiteTestleri : IDisposable
         s.Renk = "pembe";
         s.Logo = "../../web.config";
         Assert.Null(Site.Denetle(s));
-        Assert.Equal(3, s.UstBaglantilar.Count);
+        Assert.Equal(4, s.UstBaglantilar.Count);
         Assert.False(hero2.Demo);
         Assert.Empty(metin.Ogeler);
         Assert.Null(metin.Gorsel);
@@ -122,6 +122,102 @@ public sealed class SiteTestleri : IDisposable
         s.Logo = "abcdefghijklmnopqrstuvwx.png";
         Assert.Null(_site.Kaydet(s));
         Assert.Contains("abcdefghijklmnopqrstuvwx.png", SiteDeposu.Gorseller(_db));
+    }
+
+    [Theory]
+    [InlineData("0532 123 45 67", "905321234567")]
+    [InlineData("+90 (532) 123-45-67", "905321234567")]
+    [InlineData("5321234567", "905321234567")]
+    [InlineData("0090 532 123 45 67", "905321234567")]
+    [InlineData("12345", null)]
+    [InlineData("", null)]
+    public void Numara_uluslararasi_bicime_cevrilir(string girdi, string? beklenen) =>
+        Assert.Equal(beklenen, Site.UluslararasiNumara(girdi));
+
+    [Fact]
+    public void Whatsapp_belireci_numaraya_ya_da_iletisim_bolumune_gider()
+    {
+        var s = Site.Varsayilan();
+        s.Whatsapp = "0532 123 45 67";
+        s.WhatsappMesaji = "Merhaba & bilgi";
+        Assert.Equal("https://wa.me/905321234567?text=Merhaba%20%26%20bilgi", Site.Coz(s, "whatsapp"));
+        Assert.Equal("/giris", Site.Coz(s, "/giris"));
+        s.Whatsapp = "";
+        Assert.Equal("/#iletisim", Site.Coz(s, "whatsapp"));
+        Assert.True(Site.GuvenliAdres("whatsapp"));
+    }
+
+    [Fact]
+    public void Iletisim_ve_google_alanlari_denetlenir()
+    {
+        var s = Site.Varsayilan();
+        s.GoogleDogrulama = "<meta name=\"google-site-verification\" content=\"AbC-12_x\" />";
+        Assert.Null(Site.Denetle(s));
+        Assert.Equal("AbC-12_x", s.GoogleDogrulama); // etiketin tamamı yapıştırılsa da kod alınır
+
+        s.GoogleDogrulama = "\"><script>";
+        s.Whatsapp = "abc";
+        s.Eposta = "posta-degil";
+        var hata = Site.Denetle(s);
+        Assert.Contains("Google doğrulama", hata);
+        Assert.Contains("WhatsApp numarası geçerli değil", hata);
+        Assert.Contains("E-posta", hata);
+    }
+
+    [Fact]
+    public void Varsayilan_rehber_sayfalari_gecerli_ve_cevikpos_baglantisi_yok()
+    {
+        var s = Site.Varsayilan();
+        Assert.Null(Site.Denetle(s));
+        Assert.Contains(s.Sayfalar!, x => x.Adres == "restoran-qr-menu");
+        Assert.Contains(s.Bolumler, b => b.Tur == "iletisim" && b.Capa == "iletisim");
+        Assert.Contains(s.Bolumler, b => b.Tur == "sss");
+        var json = System.Text.Json.JsonSerializer.Serialize(s);
+        Assert.DoesNotContain("cevikpos.com/#", json);
+        Assert.DoesNotContain("https://cevikpos.com", json);
+        // Bölüm kimlikleri sayfa içinde tekil kalmalı (yenilenmeden)
+        foreach (var sf in s.Sayfalar!) Assert.Equal(sf.Bolumler.Count, sf.Bolumler.Select(b => b.Kimlik).Distinct().Count());
+    }
+
+    [Fact]
+    public void Rehber_sayfasi_adresi_denetlenir()
+    {
+        var s = Site.Varsayilan();
+        s.Sayfalar!.Add(new SiteSayfasi { Adres = "restoran-qr-menu", Ad = "Kopya" });
+        Assert.Contains("iki sayfada", Site.Denetle(s));
+        s.Sayfalar[^1].Adres = "../gizli";
+        Assert.Contains("yalnızca küçük harf", Site.Denetle(s));
+        s.Sayfalar[^1].Adres = "Yeni-Sayfa";
+        Assert.Null(Site.Denetle(s));
+        Assert.Equal("yeni-sayfa", s.Sayfalar[^1].Adres);
+    }
+
+    [Fact]
+    public void Eski_kayit_yukseltilir_cevikpos_iletisimi_kendi_bolumune_doner()
+    {
+        var eski = Site.Varsayilan();
+        eski.Sayfalar = null;
+        eski.Whatsapp = eski.Telefon = "";
+        eski.Bolumler.RemoveAll(b => b.Tur is "iletisim" or "sss");
+        eski.UstBaglantilar[^1].Adres = "https://cevikpos.com/#iletisim";
+        eski.AltBaglantilar = [new() { Metin = "cevikpos.com", Adres = "https://cevikpos.com", Stil = "metin" }];
+        using (var b = _db.Ac())
+        using (var k = b.CreateCommand())
+        {
+            k.CommandText = "INSERT INTO SiteIcerik (Ad, Json) VALUES ('tanitim', $j)";
+            k.Parameters.AddWithValue("$j", System.Text.Json.JsonSerializer.Serialize(eski));
+            k.ExecuteNonQuery();
+        }
+
+        var s = new SiteDeposu(_db).Oku();
+        Assert.NotNull(s.Sayfalar);
+        Assert.Equal("whatsapp", s.UstBaglantilar[^1].Adres);
+        Assert.DoesNotContain(s.AltBaglantilar, x => x.Adres.Contains("cevikpos.com"));
+        Assert.Contains(s.AltBaglantilar, x => x.Adres == "/#iletisim");
+        var iletisim = s.Bolumler.FindIndex(x => x.Tur == "iletisim");
+        Assert.True(iletisim >= 0 && iletisim < s.Bolumler.FindLastIndex(x => x.Tur == "cagri")); // çağrı bandından önce
+        Assert.NotEmpty(s.Whatsapp);
+        Assert.Null(Site.Denetle(s));
     }
 
     public void Dispose()

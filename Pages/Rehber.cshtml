@@ -1,0 +1,14 @@
+@page "/rehber/{adres}"
+@model RehberModel
+@{
+    ViewData["Baslik"] = Model.Baslik;
+    if (Model.Aciklama.Length > 0) { ViewData["Aciklama"] = Model.Aciklama; }
+    ViewData["GovdeSinifi"] = $"tanitim-sayfasi t-renk-{Model.Icerik.Renk}";
+}
+@section Bas { <partial name="_SiteBas" model="Model" /> }
+<partial name="_SiteGovde" model="Model" />
+
+@section Betik {
+    @* Canlandırma çizilmediyse betik kendiliğinden hiçbir şey yapmaz *@
+    <script src="~/js/tanitim.js" asp-append-version="true" defer></script>
+}

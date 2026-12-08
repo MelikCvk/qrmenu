@@ -1,8 +1,10 @@
 @page
 @model QrMenu.Pages.Yonetim.SiteModel
 @{
-    ViewData["Baslik"] = "Site içeriği";
     var s = Model.Icerik;
+    var sf = Model.Sayfa;
+    ViewData["Baslik"] = sf is null ? "Site içeriği" : "Rehber sayfası";
+    var bolumler = Model.Bolumler;
 
     void Secenekler(IEnumerable<(string Kod, string Ad)> liste, string secili)
     {
@@ -20,7 +22,7 @@
             var b = liste[i];
             <div class="site-baglanti">
                 <input name="@($"{onEk}[{i}].Metin")" value="@b.Metin" maxlength="40" placeholder="Yazı (ör. Bilgi al)" aria-label="Bağlantı yazısı">
-                <input name="@($"{onEk}[{i}].Adres")" value="@b.Adres" maxlength="300" placeholder="/demo, #nasil, https://…" aria-label="Adres">
+                <input name="@($"{onEk}[{i}].Adres")" value="@b.Adres" maxlength="300" placeholder="/demo, #nasil, whatsapp, https://…" aria-label="Adres">
                 <select name="@($"{onEk}[{i}].Stil")" aria-label="Görünüm">@{ Secenekler(Site.Stiller, b.Stil); }</select>
                 <button type="submit" name="islem" value="@($"{silIslem}:{i}")" class="baglanti-dugme" aria-label="Bağlantıyı sil">Sil</button>
             </div>
@@ -30,12 +32,21 @@
 <form method="post" enctype="multipart/form-data" class="site-duzen" id="site-formu" data-kirli="@(Model.Kirli ? "1" : "0")">
     <div class="site-cubuk">
         <div>
-            <h1>Site içeriği</h1>
-            <p class="panel-aciklama">Ana sayfadaki her şey: logo, menü, bölümler, düğmeler. <strong>Kaydet</strong>'e basana kadar site değişmez.</p>
+            @if (sf is null)
+            {
+                <h1>Site içeriği</h1>
+                <p class="panel-aciklama">Ana sayfadaki her şey: logo, menü, iletişim, bölümler, düğmeler. <strong>Kaydet</strong>'e basana kadar site değişmez.</p>
+            }
+            else
+            {
+                <p class="panel-aciklama"><a href="/yonetim/site">← Site içeriği</a></p>
+                <h1>Rehber sayfası: @(sf.Ad.Length > 0 ? sf.Ad : sf.Adres)</h1>
+                <p class="panel-aciklama">Üst menü, alt bilgi ve iletişim bilgileri ana sayfadan gelir. <strong>Kaydet</strong>'e basana kadar site değişmez.</p>
+            }
         </div>
         <div class="satir-dugmeler">
             <button type="submit" name="islem" value="kaydet" class="dugme dugme-ana">Kaydet</button>
-            <a class="dugme dugme-cizgi" href="/" target="_blank" rel="noopener">Siteyi aç</a>
+            <a class="dugme dugme-cizgi" href="@(sf is null ? "/" : "/rehber/" + Model.EskiAdres)" target="_blank" rel="noopener">Siteyi aç</a>
         </div>
     </div>
 
@@ -43,6 +54,24 @@
     else if (Model.Kirli) { <p class="uyari-kutu bilgi" role="status">Kaydedilmemiş değişiklikler var. Yayına almak için <strong>Kaydet</strong>'e basın.</p> }
     else if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
 
+    @if (sf is not null)
+    {
+        <input type="hidden" name="EskiAdres" value="@Model.EskiAdres">
+        <fieldset class="kutu">
+            <legend>Sayfa ve arama motoru</legend>
+            <label class="onay"><input type="checkbox" name="Sayfa.Gorunur" value="true" checked="@sf.Gorunur"> Sitede yayında (alt bilgide ve site haritasında görünür)</label>
+            <input type="hidden" name="Sayfa.Gorunur" value="false">
+            <div class="izgara-2">
+                <div class="alan"><label for="sadres">Adres <small class="panel-aciklama">/rehber/…</small></label><input id="sadres" name="Sayfa.Adres" value="@sf.Adres" maxlength="60" pattern="[a-z0-9\-]+" required placeholder="restoran-qr-menu"></div>
+                <div class="alan"><label for="sad">Alt bilgideki bağlantı adı</label><input id="sad" name="Sayfa.Ad" value="@sf.Ad" maxlength="40"></div>
+            </div>
+            <div class="alan"><label for="sseob">Sayfa başlığı (Google'daki mavi başlık)</label><input id="sseob" name="Sayfa.SeoBaslik" value="@sf.SeoBaslik" maxlength="70"></div>
+            <div class="alan"><label for="sseoa">Google'da görünen açıklama</label><textarea id="sseoa" name="Sayfa.SeoAciklama" maxlength="160" rows="2">@sf.SeoAciklama</textarea></div>
+            <small class="panel-aciklama">İpucu: aranmasını istediğiniz kelimeyi (ör. “restoran QR menü”) başlıkta, açıklamada ve ilk bölümün başlığında geçirin.</small>
+        </fieldset>
+    }
+    else
+    {
     <fieldset class="kutu">
         <legend>Marka ve görünüm</legend>
         <div class="izgara-2">
@@ -69,6 +98,25 @@
         <legend>Arama motoru</legend>
         <div class="alan"><label for="seob">Sayfa başlığı (tarayıcı sekmesi)</label><input id="seob" name="Icerik.SeoBaslik" value="@s.SeoBaslik" maxlength="70"></div>
         <div class="alan"><label for="seoa">Google'da görünen açıklama</label><textarea id="seoa" name="Icerik.SeoAciklama" maxlength="160" rows="2">@s.SeoAciklama</textarea></div>
+        <div class="alan">
+            <label for="gdog">Google Search Console doğrulama kodu</label>
+            <input id="gdog" name="Icerik.GoogleDogrulama" value="@s.GoogleDogrulama" maxlength="100" placeholder="Ör. AbCdEf123… (etiketin tamamını da yapıştırabilirsiniz)">
+            <small class="panel-aciklama">Search Console → Mülk ekle → URL ön eki → “HTML etiketi” yöntemindeki kod. Site haritası: <code>/sitemap.xml</code></small>
+        </div>
+    </fieldset>
+
+    <fieldset class="kutu">
+        <legend>İletişim bilgileri</legend>
+        <p class="panel-aciklama">“İletişim” bölümünde ve sağ alttaki WhatsApp düğmesinde görünür. Bir düğmenin adresine <code>whatsapp</code> yazarsanız WhatsApp sohbeti açılır.</p>
+        <div class="izgara-2">
+            <div class="alan"><label for="wa">WhatsApp numarası</label><input id="wa" name="Icerik.Whatsapp" value="@s.Whatsapp" maxlength="25" inputmode="tel" placeholder="0532 123 45 67"></div>
+            <div class="alan"><label for="tel">Telefon</label><input id="tel" name="Icerik.Telefon" value="@s.Telefon" maxlength="25" inputmode="tel" placeholder="0532 123 45 67"></div>
+            <div class="alan"><label for="eposta">E-posta</label><input id="eposta" name="Icerik.Eposta" value="@s.Eposta" maxlength="100" type="email" placeholder="bilgi@ornek.com"></div>
+            <div class="alan"><label for="adres">Adres</label><input id="adres" name="Icerik.Adres" value="@s.Adres" maxlength="200" placeholder="İlçe, şehir"></div>
+        </div>
+        <div class="alan"><label for="wamesaj">WhatsApp hazır mesajı</label><input id="wamesaj" name="Icerik.WhatsappMesaji" value="@s.WhatsappMesaji" maxlength="200"></div>
+        <label class="onay"><input type="checkbox" name="Icerik.WhatsappDugmesi" value="true" checked="@s.WhatsappDugmesi"> Sağ altta sabit WhatsApp düğmesi göster</label>
+        <input type="hidden" name="Icerik.WhatsappDugmesi" value="false">
     </fieldset>
 
     <fieldset class="kutu">
@@ -78,13 +126,15 @@
         @if (s.UstBaglantilar.Count < Site.AzamiBaglanti) { <div><button type="submit" name="islem" value="ust-ekle" class="dugme dugme-kucuk dugme-cizgi">+ Bağlantı ekle</button></div> }
     </fieldset>
 
-    <h2 class="site-ara-baslik">Bölümler <span class="panel-aciklama">· @s.Bolumler.Count / @Site.AzamiBolum · sitede yukarıdan aşağı bu sırayla görünür</span></h2>
+    }
 
-    @for (var i = 0; i < s.Bolumler.Count; i++)
+    <h2 class="site-ara-baslik">Bölümler <span class="panel-aciklama">· @bolumler.Count / @Site.AzamiBolum · sitede yukarıdan aşağı bu sırayla görünür</span></h2>
+
+    @for (var i = 0; i < bolumler.Count; i++)
     {
-        var b = s.Bolumler[i];
+        var b = bolumler[i];
         var t = Site.Tur(b.Tur);
-        var on = $"Icerik.Bolumler[{i}]";
+        var on = $"{Model.OnEk}[{i}]";
         <details class="kutu site-bolum @(b.Gorunur ? "" : "site-gizli")" id="@b.Kimlik" open="@(b.Kimlik == Model.Acik || Model.Acik == "*")">
             <summary>
                 <span class="site-bolum-no">@(i + 1)</span>
@@ -99,7 +149,7 @@
                 <input type="hidden" name="@($"{on}.Gorunur")" value="false">
                 <span class="satir-dugmeler">
                     <button type="submit" name="islem" value="yukari:@i" class="dugme dugme-kucuk dugme-cizgi" disabled="@(i == 0)" aria-label="Yukarı taşı">↑</button>
-                    <button type="submit" name="islem" value="asagi:@i" class="dugme dugme-kucuk dugme-cizgi" disabled="@(i == s.Bolumler.Count - 1)" aria-label="Aşağı taşı">↓</button>
+                    <button type="submit" name="islem" value="asagi:@i" class="dugme dugme-kucuk dugme-cizgi" disabled="@(i == bolumler.Count - 1)" aria-label="Aşağı taşı">↓</button>
                     <button type="submit" name="islem" value="sil:@i" class="dugme dugme-kucuk dugme-cizgi" data-onay="Bu bölüm silinsin mi? (Kaydet'e basana kadar sitede kalır)">Bölümü sil</button>
                 </span>
             </div>
@@ -174,7 +224,7 @@
         </details>
     }
 
-    @if (s.Bolumler.Count < Site.AzamiBolum)
+    @if (bolumler.Count < Site.AzamiBolum)
     {
         <div class="kutu site-ekle">
             <div class="alan">
@@ -187,21 +237,47 @@
         </div>
     }
 
-    <fieldset class="kutu">
-        <legend>Alt bilgi</legend>
-        <div class="alan"><label for="altmetin">Yazı</label><input id="altmetin" name="Icerik.AltMetin" value="@s.AltMetin" maxlength="80"></div>
-        @{ Baglantilar(s.AltBaglantilar, "Icerik.AltBaglantilar", "alt-sil"); }
-        @if (s.AltBaglantilar.Count < Site.AzamiBaglanti) { <div><button type="submit" name="islem" value="alt-ekle" class="dugme dugme-kucuk dugme-cizgi">+ Bağlantı ekle</button></div> }
-    </fieldset>
+    @if (sf is null)
+    {
+        <fieldset class="kutu">
+            <legend>Alt bilgi</legend>
+            <div class="alan"><label for="altmetin">Yazı</label><input id="altmetin" name="Icerik.AltMetin" value="@s.AltMetin" maxlength="80"></div>
+            @{ Baglantilar(s.AltBaglantilar, "Icerik.AltBaglantilar", "alt-sil"); }
+            @if (s.AltBaglantilar.Count < Site.AzamiBaglanti) { <div><button type="submit" name="islem" value="alt-ekle" class="dugme dugme-kucuk dugme-cizgi">+ Bağlantı ekle</button></div> }
+            <small class="panel-aciklama">Yayındaki rehber sayfalarının bağlantıları alt bilgiye kendiliğinden eklenir.</small>
+        </fieldset>
+
+        <fieldset class="kutu">
+            <legend>Rehber sayfaları (Google için)</legend>
+            <p class="panel-aciklama">Her sayfa bir arama kelimesini hedefler (ör. “restoran QR menü”). Google bu sayfaları <code>/sitemap.xml</code> üzerinden bulur.</p>
+            @foreach (var r in s.Sayfalar ?? [])
+            {
+                <div class="site-sayfa">
+                    <span class="site-bolum-ad"><strong>@(r.Ad.Length > 0 ? r.Ad : r.Adres)</strong><small>/rehber/@r.Adres@(r.Gorunur ? "" : " · gizli")</small></span>
+                    <span class="satir-dugmeler">
+                        <a class="dugme dugme-kucuk dugme-cizgi" href="/yonetim/site?sayfa=@r.Adres">Düzenle</a>
+                        <button type="submit" formaction="/yonetim/site?handler=SayfaSil&amp;adres=@r.Adres" formnovalidate class="baglanti-dugme" data-onay="“@r.Ad” sayfası hemen silinsin mi? (Bu ekrandaki kaydedilmemiş değişiklikler kaybolur.)">Sil</button>
+                    </span>
+                </div>
+            }
+            @if ((s.Sayfalar?.Count ?? 0) < Site.AzamiSayfa)
+            {
+                <div><button type="submit" formaction="/yonetim/site?handler=SayfaEkle" formnovalidate class="dugme dugme-kucuk dugme-cizgi" data-onay="Yeni sayfa eklensin mi? (Bu ekrandaki kaydedilmemiş değişiklikler kaybolur.)">+ Yeni sayfa</button></div>
+            }
+        </fieldset>
+    }
 
     <div class="satir-dugmeler">
         <button type="submit" name="islem" value="kaydet" class="dugme dugme-ana">Kaydet ve yayına al</button>
     </div>
 </form>
 
+@if (sf is null)
+{
 <form method="post" asp-page-handler="Sifirla" class="site-sifirla">
     <button type="submit" class="baglanti-dugme" data-onay="Bütün site içeriği ilk hâline dönsün mü? Bu geri alınamaz.">Siteyi ilk hâline döndür</button>
 </form>
+}
 
 @section Betik {
     <script src="~/js/panel.js" asp-append-version="true" defer></script>

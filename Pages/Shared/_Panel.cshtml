@@ -1,4 +1,5 @@
 @inject QrMenu.Services.MarkaAyari Marka
+@inject QrMenu.Services.SiteDeposu SiteIcerigi
 @using System.Security.Claims
 @{
     var yonetimde = Context.Request.Path.StartsWithSegments("/yonetim");
@@ -46,7 +47,7 @@
         <div class="demo-serit" role="note">
             <strong>Demo panel</strong>
             <span>Burası size özel bir kopya; istediğiniz gibi değiştirin. Çıkış yapınca ya da @(kalan >= 60 ? $"{kalan / 60} sa {kalan % 60} dk" : $"{kalan} dk") sonra her şey sıfırlanır.</span>
-            <a href="https://cevikpos.com/#iletisim">İşletmeme kurulsun</a>
+            <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">İşletmeme kurulsun</a>
         </div>
     }
     @if (girisli && !yonetimde && QrMenu.Services.Oturum.OrnekMi(User))

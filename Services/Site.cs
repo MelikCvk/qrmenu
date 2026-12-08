@@ -55,6 +55,32 @@ public sealed class SiteIcerigi
     public List<SiteBolum> Bolumler { get; set; } = [];
     public string AltMetin { get; set; } = "";
     public List<SiteBaglanti> AltBaglantilar { get; set; } = [];
+
+    // İletişim: "Bilgi al" düğmeleri ve İletişim bölümü bunları kullanır (adres olarak "whatsapp" yazılabilir)
+    public string Whatsapp { get; set; } = "";
+    public string WhatsappMesaji { get; set; } = "Merhaba, QR Menü hakkında bilgi almak istiyorum.";
+    public bool WhatsappDugmesi { get; set; } = true;
+    public string Telefon { get; set; } = "";
+    public string Eposta { get; set; } = "";
+    public string Adres { get; set; } = "";
+
+    /// <summary>Google Search Console "HTML etiketi" doğrulama kodu (yalnızca content değeri).</summary>
+    public string GoogleDogrulama { get; set; } = "";
+
+    /// <summary>Rehber sayfaları: /rehber/{adres}. Eski kayıtlarda yoktur (null): varsayılanlar eklenir.</summary>
+    public List<SiteSayfasi>? Sayfalar { get; set; }
+}
+
+/// <summary>Arama motorları için ayrı sayfa (ör. /rehber/restoran-qr-menu). Üst menü ve alt bilgi ana sayfadan gelir.</summary>
+public sealed class SiteSayfasi
+{
+    public string Adres { get; set; } = "";
+    public bool Gorunur { get; set; } = true;
+    /// <summary>Alt bilgideki bağlantı yazısı.</summary>
+    public string Ad { get; set; } = "";
+    public string SeoBaslik { get; set; } = "";
+    public string SeoAciklama { get; set; } = "";
+    public List<SiteBolum> Bolumler { get; set; } = [];
 }
 
 public sealed record BolumTuru(string Kod, string Ad, string Aciklama, bool Ogeler, bool Gorsel, string OgeAdi);
@@ -70,7 +96,31 @@ public static class Site
         new("sss", "Sıkça sorulan sorular", "Açılır kapanır soru-cevap listesi.", true, false, "Soru"),
         new("metin", "Düz metin", "Başlık ve paragraflar.", false, false, ""),
         new("cagri", "Çağrı bandı (koyu)", "Ortalanmış koyu bant: başlık, kısa metin, düğmeler.", false, false, ""),
+        new("iletisim", "İletişim", "WhatsApp, telefon, e-posta ve adres kartları (bilgiler “İletişim bilgileri”nden gelir).", false, false, ""),
     ];
+
+    public const int AzamiSayfa = 12;
+    /// <summary>Düğme adresi olarak yazılınca WhatsApp'a (numara yoksa İletişim bölümüne) gider.</summary>
+    public const string WhatsappAdresi = "whatsapp";
+
+    /// <summary>"0532 123 45 67" → "905321234567"; geçersizse null.</summary>
+    public static string? UluslararasiNumara(string? numara)
+    {
+        var r = new string((numara ?? "").Where(char.IsDigit).ToArray());
+        if (r.StartsWith("00")) r = r[2..];
+        if (r.Length == 11 && r[0] == '0') r = "9" + r;
+        else if (r.Length == 10 && r[0] == '5') r = "90" + r;
+        return r.Length is >= 10 and <= 15 ? r : null;
+    }
+
+    public static string? WhatsappLinki(SiteIcerigi s) =>
+        UluslararasiNumara(s.Whatsapp) is { } n
+            ? $"https://wa.me/{n}" + (s.WhatsappMesaji.Length > 0 ? "?text=" + Uri.EscapeDataString(s.WhatsappMesaji) : "")
+            : null;
+
+    /// <summary>Sayfadaki gerçek adres: "whatsapp" belirtecini çözer.</summary>
+    public static string Coz(SiteIcerigi s, string adres) =>
+        adres == WhatsappAdresi ? WhatsappLinki(s) ?? "/#iletisim" : adres;
 
     public static readonly IReadOnlyList<(string Kod, string Ad)> Renkler =
     [
@@ -106,6 +156,7 @@ public static class Site
     public static bool GuvenliAdres(string adres) =>
         (adres.StartsWith('/') && !adres.StartsWith("//") && !adres.StartsWith("/\\"))
         || adres.StartsWith('#')
+        || adres == WhatsappAdresi
         || Regex.IsMatch(adres, @"^(https?://[^\s/]+|mailto:[^\s]+|tel:\+?[0-9 ()-]+$)", RegexOptions.IgnoreCase);
 
     /// <summary>Metinleri kırpar, sınırları ve adresleri denetler. Hata varsa açıklaması döner, içerik yine de düzeltilmiş kalır.</summary>
@@ -146,13 +197,48 @@ public static class Site
         s.AltMetin = Kirp(s.AltMetin, 80, "Alt bilgi yazısı");
         s.AltBaglantilar = Baglantilar(s.AltBaglantilar, AzamiBaglanti, "Alt bilgi");
 
-        s.Bolumler ??= [];
-        if (s.Bolumler.Count > AzamiBolum) { hatalar.Add($"En fazla {AzamiBolum} bölüm olabilir."); s.Bolumler = s.Bolumler.Take(AzamiBolum).ToList(); }
+        s.Whatsapp = Kirp(s.Whatsapp, 25, "WhatsApp numarası");
+        if (s.Whatsapp.Length > 0 && UluslararasiNumara(s.Whatsapp) is null) hatalar.Add("WhatsApp numarası geçerli değil (ör. 0532 123 45 67).");
+        s.WhatsappMesaji = Kirp(s.WhatsappMesaji, 200, "WhatsApp hazır mesajı");
+        s.Telefon = Kirp(s.Telefon, 25, "Telefon");
+        if (s.Telefon.Length > 0 && UluslararasiNumara(s.Telefon) is null) hatalar.Add("Telefon numarası geçerli değil.");
+        s.Eposta = Kirp(s.Eposta, 100, "E-posta");
+        if (s.Eposta.Length > 0 && !Regex.IsMatch(s.Eposta, @"^[^@\s]+@[^@\s]+\.[^@\s]+$")) hatalar.Add("E-posta adresi geçerli değil.");
+        s.Adres = Kirp(s.Adres, 200, "Adres");
+        s.GoogleDogrulama = Kirp(s.GoogleDogrulama, 100, "Google doğrulama kodu");
+        // Kullanıcı bütün etiketi yapıştırırsa yalnızca content değerini al
+        if (Regex.Match(s.GoogleDogrulama, "content=\"([^\"]+)\"") is { Success: true } m) s.GoogleDogrulama = m.Groups[1].Value;
+        if (s.GoogleDogrulama.Length > 0 && !Regex.IsMatch(s.GoogleDogrulama, "^[A-Za-z0-9_-]+$")) hatalar.Add("Google doğrulama kodu yalnızca harf, rakam, - ve _ içerebilir.");
+
+        if (s.Sayfalar is { } sayfalar)
+        {
+            var adresler = new HashSet<string>();
+            if (sayfalar.Count > AzamiSayfa) { hatalar.Add($"En fazla {AzamiSayfa} rehber sayfası olabilir."); s.Sayfalar = sayfalar = sayfalar.Take(AzamiSayfa).ToList(); }
+            foreach (var sf in sayfalar)
+            {
+                sf.Adres = Kirp(sf.Adres, 60, "Sayfa adresi").ToLowerInvariant();
+                if (!Regex.IsMatch(sf.Adres, "^[a-z0-9]+(-[a-z0-9]+)*$")) hatalar.Add($"Sayfa adresi “{sf.Adres}” yalnızca küçük harf, rakam ve tire içerebilir (ör. restoran-qr-menu).");
+                else if (!adresler.Add(sf.Adres)) hatalar.Add($"“{sf.Adres}” adresi iki sayfada kullanılıyor.");
+                sf.Ad = Kirp(sf.Ad, 40, $"“{sf.Adres}”: bağlantı adı");
+                sf.SeoBaslik = Kirp(sf.SeoBaslik, 70, $"“{sf.Adres}”: sayfa başlığı");
+                sf.SeoAciklama = Kirp(sf.SeoAciklama, 160, $"“{sf.Adres}”: açıklama");
+                hatalar.AddRange(BolumleriDenetle(sf.Bolumler ??= [], Kirp, Baglantilar));
+            }
+        }
+        hatalar.AddRange(BolumleriDenetle(s.Bolumler ??= [], Kirp, Baglantilar));
+        return hatalar.Count == 0 ? null : string.Join(" ", hatalar.Distinct());
+    }
+
+    private static List<string> BolumleriDenetle(List<SiteBolum> bolumler, Func<string?, int, string, string> Kirp,
+        Func<List<SiteBaglanti>?, int, string, List<SiteBaglanti>> Baglantilar)
+    {
+        var hatalar = new List<string>();
+        if (bolumler.Count > AzamiBolum) { hatalar.Add($"En fazla {AzamiBolum} bölüm olabilir."); bolumler.RemoveRange(AzamiBolum, bolumler.Count - AzamiBolum); }
         var capalar = new HashSet<string>();
         var kimlikler = new HashSet<string>();
-        for (var i = 0; i < s.Bolumler.Count; i++)
+        for (var i = 0; i < bolumler.Count; i++)
         {
-            var b = s.Bolumler[i];
+            var b = bolumler[i];
             var t = Tur(b.Tur);
             b.Tur = t.Kod;
             var yer = $"{i + 1}. bölüm";
@@ -178,8 +264,8 @@ public static class Site
             b.Ogeler = ogeler;
         }
         // Canlandırma sayfada yalnızca bir kez çalışabilir
-        foreach (var fazla in s.Bolumler.Where(b => b.Demo).Skip(1)) fazla.Demo = false;
-        return hatalar.Count == 0 ? null : string.Join(" ", hatalar.Distinct());
+        foreach (var fazla in bolumler.Where(b => b.Demo).Skip(1)) fazla.Demo = false;
+        return hatalar;
     }
 
     /// <summary>Kurulumda gelen içerik: sitenin elle yazılmış ilk hâli.</summary>
@@ -187,14 +273,14 @@ public static class Site
     {
         SiteBaglanti B(string m, string a, string s = "ana") => new() { Metin = m, Adres = a, Stil = s };
         SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
-        const string iletisim = "https://cevikpos.com/#iletisim";
+        const string iletisim = WhatsappAdresi;
         return new SiteIcerigi
         {
             MarkaAd = "QR Menü",
             MarkaAlt = "ÇevikPos",
-            SeoBaslik = "QR Menü · ÇevikPos",
-            SeoAciklama = "Restoran, kafe ve oteller için temassız dijital menü. Misafir QR kodu okutur, menü telefonunda açılır; garson ve hesap çağrısı masadan yapılır.",
-            UstBaglantilar = [B("Nasıl çalışır", "#nasil", "metin"), B("Giriş", "/giris", "metin"), B("Bilgi al", iletisim)],
+            SeoBaslik = "QR Menü | Restoran ve Kafe için QR Kod Dijital Menü · ÇevikPos",
+            SeoAciklama = "QR menü ile misafir masadaki QR kodu okutur, dijital menünüz telefonda açılır. Restoran, kafe ve oteller için; fiyatı anında güncelleyin, garson çağrısı alın.",
+            UstBaglantilar = [B("Nasıl çalışır", "#nasil", "metin"), B("SSS", "#sss", "metin"), B("Giriş", "/giris", "metin"), B("Bilgi al", iletisim)],
             Bolumler =
             [
                 new()
@@ -231,14 +317,139 @@ public static class Site
                 },
                 new()
                 {
+                    Kimlik = "b00000005", Tur = "sss", Capa = "sss", Baslik = "QR menü hakkında sık sorulanlar",
+                    Ogeler =
+                    [
+                        O("QR menü nedir?", "QR menü, restoran ve kafelerde basılı menünün yerini alan dijital menüdür. Misafir masadaki QR kodu telefon kamerasıyla okutur, menü tarayıcıda açılır."),
+                        O("Misafirin uygulama indirmesi gerekir mi?", "Hayır. QR kod okutulunca menü doğrudan tarayıcıda açılır; uygulama ya da üyelik gerekmez."),
+                        O("Fiyatları nasıl güncellerim?", "Panelden fiyatı değiştirip kaydettiğiniz an menüde görünür. Yeniden baskı yaptırmanız gerekmez."),
+                        O("Menü İngilizce de gösterilebilir mi?", "Evet. Ürün adları ve açıklamaları İngilizce girilebilir; misafir menüde dili kendisi seçer."),
+                        O("Garson ve hesap çağrısı nasıl çalışır?", "Misafir menüdeki düğmeye dokunur, çağrı masa numarasıyla birlikte garson ekranına düşer."),
+                        O("Kafe, otel ve pastaneler için de uygun mu?", "Evet. Kategori, ürün, görsel ve çalışma saatleri her işletme türüne göre düzenlenebilir."),
+                    ],
+                },
+                new()
+                {
+                    Kimlik = "b00000006", Tur = "iletisim", Capa = "iletisim", Rozet = "İletişim",
+                    Baslik = "Bize ulaşın",
+                    Aciklama = "QR menünüzü birlikte kuralım. WhatsApp'tan yazın, en kısa sürede dönelim.",
+                },
+                new()
+                {
                     Kimlik = "b00000004", Tur = "cagri", Baslik = "İşletmenize kuralım",
                     Aciklama = "Menünüzü biz girelim, QR'larınız aynı gün hazır olsun.",
                     Dugmeler = [B("Bilgi al", iletisim, "amber"), B("Paneli dene", "/demo", "acik")],
                 },
             ],
+            // cevikpos.com'da yayımlanan işletme hattı; yönetimden değiştirilebilir
+            Whatsapp = "0538 556 47 69",
+            Telefon = "0538 556 47 69",
             AltMetin = "© ÇevikPos",
-            AltBaglantilar = [B("cevikpos.com", "https://cevikpos.com", "metin"), B("İşletme girişi", "/giris", "metin")],
+            AltBaglantilar = [B("İletişim", "/#iletisim", "metin"), B("İşletme girişi", "/giris", "metin")],
+            Sayfalar = VarsayilanSayfalar(),
         };
+    }
+
+    /// <summary>Aramalarda bulunmak için anahtar kelimeli rehber sayfaları.</summary>
+    public static List<SiteSayfasi> VarsayilanSayfalar()
+    {
+        SiteBaglanti B(string m, string a, string s = "ana") => new() { Metin = m, Adres = a, Stil = s };
+        SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
+        var no = 0x10;
+        SiteBolum Bolum(string tur, string baslik, string aciklama = "", SiteOge[]? ogeler = null, SiteBaglanti[]? dugmeler = null, string rozet = "") =>
+            new() { Kimlik = $"b{no++:x8}", Tur = tur, Rozet = rozet, Baslik = baslik, Aciklama = aciklama, Ogeler = [.. ogeler ?? []], Dugmeler = [.. dugmeler ?? []] };
+        SiteBolum Cagri() => Bolum("cagri", "QR menünüz bugün hazır olsun", "Demo menüyü inceleyin ya da bize yazın, menünüzü birlikte girelim.",
+            dugmeler: [B("Bilgi al", WhatsappAdresi, "amber"), B("Demo menüyü aç", "/ornek-kafe", "acik")]);
+
+        return
+        [
+            new()
+            {
+                Adres = "qr-menu-nedir", Ad = "QR menü nedir?",
+                SeoBaslik = "QR Menü Nedir? Nasıl Çalışır, Avantajları Neler?",
+                SeoAciklama = "QR menü nedir, nasıl çalışır? Restoran ve kafeler için QR kod menünün avantajları, kurulumu ve sık sorulan sorular.",
+                Bolumler =
+                [
+                    Bolum("hero", "QR menü nedir?", "QR menü, basılı menünün yerini alan dijital menüdür. Masadaki QR kod telefon kamerasıyla okutulur ve menü uygulama indirmeden tarayıcıda açılır.",
+                        dugmeler: [B("Örnek QR menüyü aç", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Rehber"),
+                    Bolum("adimlar", "QR menü nasıl çalışır?", ogeler:
+                    [
+                        O("Menü panele girilir", "Kategoriler, ürünler, fiyatlar ve görseller yönetim panelinden eklenir."),
+                        O("Masalara QR kod konur", "Her masaya ayrı QR kod yazdırılır; kod o masanın menüsünü açar."),
+                        O("Misafir okutur, sipariş verir", "Misafir menüye bakar, gerekirse garsonu ya da hesabı masadan çağırır."),
+                    ]),
+                    Bolum("ozellikler", "QR menünün avantajları", ogeler:
+                    [
+                        O("Baskı masrafı yok", "Fiyat değişince menüyü yeniden bastırmazsınız; panelden güncellersiniz."),
+                        O("Her zaman güncel", "Tükenen ürünü gizleyin, yeni ürünü dakikalar içinde ekleyin."),
+                        O("Hijyenik ve temassız", "Elden ele dolaşan menü kartları yerine misafirin kendi telefonu."),
+                        O("Çok dilli", "Yabancı misafirler menüyü İngilizce görebilir."),
+                    ]),
+                    Bolum("sss", "Sık sorulan sorular", ogeler:
+                    [
+                        O("QR menü için internet gerekir mi?", "Misafirin telefonunda mobil veri ya da Wi-Fi olması yeterlidir."),
+                        O("QR kod bozulursa ne olur?", "Panelden yeni QR üretip yazdırabilirsiniz; eski kod geçersiz olur."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "restoran-qr-menu", Ad = "Restoran QR menü",
+                SeoBaslik = "Restoran QR Menü | Restoranlar için Dijital Menü",
+                SeoAciklama = "Restoranınız için QR kod menü: masadan garson ve hesap çağrısı, anında fiyat güncelleme, görselli ve çok dilli dijital menü.",
+                Bolumler =
+                [
+                    Bolum("hero", "Restoranlar için QR menü", "Masadaki QR kodla menünüz misafirin telefonunda. Garson ve hesap çağrısı masadan doğrudan garson ekranına düşer.",
+                        dugmeler: [B("Demo menüyü aç", "/ornek-kafe"), B("Paneli dene", "/demo", "cizgi")], rozet: "Restoran"),
+                    Bolum("ozellikler", "Restoranınıza ne kazandırır?", ogeler:
+                    [
+                        O("Masadan garson çağrısı", "Misafir el kaldırıp beklemez; çağrı masa numarasıyla gelir."),
+                        O("Hesap isteme", "Hesap talebi garsona anında iletilir, masa devri hızlanır."),
+                        O("Görselli menü", "Yemek fotoğraflarıyla misafir ne sipariş edeceğine daha kolay karar verir."),
+                        O("Anında fiyat güncelleme", "Fiyat değişikliği tek ekrandan bütün masalara yansır."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "kafe-qr-menu", Ad = "Kafe QR menü",
+                SeoBaslik = "Kafe QR Menü | Kafeler için QR Kod Menü",
+                SeoAciklama = "Kafeniz için QR kod menü: kahve ve tatlı menünüzü telefonda açın, fiyatları anında güncelleyin, çalışma saatlerini gösterin.",
+                Bolumler =
+                [
+                    Bolum("hero", "Kafeler için QR menü", "Kahve, tatlı ve atıştırmalık menünüz masadaki QR kodla açılır. Kampanya ve yeni ürünleri dakikalar içinde ekleyin.",
+                        dugmeler: [B("Örnek kafe menüsü", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Kafe"),
+                    Bolum("ozellikler", "Kafeniz için neden QR menü?", ogeler:
+                    [
+                        O("Sezon menüsü kolay", "Yaz ve kış içeceklerini tek dokunuşla açıp kapatın."),
+                        O("Rozetler", "\"Yeni\", \"Vegan\", \"Şekersiz\" gibi etiketlerle ürünleri öne çıkarın."),
+                        O("Çalışma saatleri", "Kapalıyken menü açık kalır, çağrılar kendiliğinden kapanır."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+        ];
+    }
+
+    /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
+    public static void Yukselt(SiteIcerigi s)
+    {
+        if (s.Sayfalar is not null) return;
+        s.Sayfalar = VarsayilanSayfalar();
+        var v = Varsayilan();
+        if (s.Whatsapp.Length == 0 && s.Telefon.Length == 0) (s.Whatsapp, s.Telefon) = (v.Whatsapp, v.Telefon);
+        foreach (var b in s.UstBaglantilar.Concat(s.AltBaglantilar).Concat(s.Bolumler.SelectMany(x => x.Dugmeler)))
+            if (b.Adres.StartsWith("https://cevikpos.com/#iletisim")) b.Adres = WhatsappAdresi;
+        s.AltBaglantilar.RemoveAll(b => b.Adres.TrimEnd('/') == "https://cevikpos.com");
+        if (s.AltBaglantilar.All(b => b.Adres != "/#iletisim")) s.AltBaglantilar.Insert(0, new SiteBaglanti { Metin = "İletişim", Adres = "/#iletisim", Stil = "metin" });
+        if (s.Bolumler.All(b => b.Tur != "iletisim") && s.Bolumler.Count < AzamiBolum)
+        {
+            var yeni = new SiteBolum { Kimlik = YeniKimlik(), Tur = "iletisim", Capa = s.Bolumler.Any(b => b.Capa == "iletisim") ? "" : "iletisim", Rozet = "İletişim", Baslik = "Bize ulaşın", Aciklama = "WhatsApp'tan yazın, en kısa sürede dönelim." };
+            var cagri = s.Bolumler.FindLastIndex(b => b.Tur == "cagri");
+            s.Bolumler.Insert(cagri < 0 ? s.Bolumler.Count : cagri, yeni);
+        }
     }
 }
 
@@ -286,7 +497,7 @@ public sealed class SiteDeposu(Veritabani db)
         {
             try
             {
-                if (JsonSerializer.Deserialize<SiteIcerigi>(json, Json) is { } s) { Site.Denetle(s); return s; }
+                if (JsonSerializer.Deserialize<SiteIcerigi>(json, Json) is { } s) { Site.Yukselt(s); Site.Denetle(s); return s; }
             }
             catch (JsonException) { /* bozuk kayıt: varsayılana düş */ }
         }

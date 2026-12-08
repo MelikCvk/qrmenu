@@ -59,6 +59,15 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Yapı düğmeleri (ekle, taşı, sil) sayfayı **kaydetmeden** yeniden çizer; site yalnızca **Kaydet** ile değişir. Kaydedilmemiş değişiklikle çıkarken tarayıcı uyarır.
 - Adresler denetlenir: `/sayfa`, `#bolum`, `https://…`, `mailto:`, `tel:`; `javascript:` ve benzerleri reddedilir.
 - İçerik `SiteIcerik` tablosunda tek JSON belgesidir; "Siteyi ilk hâline döndür" varsayılana döner. Site logosu seçilmezse "Logo ve marka"daki genel logo kullanılır.
+- **İletişim bilgileri** (WhatsApp, telefon, e-posta, adres) "İletişim" bölümünde ve sağ alttaki WhatsApp düğmesinde görünür. Bir düğmenin adresine `whatsapp` yazılırsa WhatsApp sohbeti (hazır mesajla) açılır; numara yoksa `#iletisim` bölümüne gider. Site hiçbir yerde cevikpos.com'a bağlanmaz.
+- Eski kayıtlar ilk okunuşta yükseltilir: `cevikpos.com/#iletisim` bağlantıları `whatsapp` olur, İletişim bölümü ve rehber sayfaları eklenir.
+
+## Google (SEO)
+
+- Her tanıtım sayfasında: anahtar kelimeli başlık/açıklama, `canonical`, Open Graph/Twitter paylaşım etiketleri (`/og.png`, 1200×630), JSON-LD yapısal veri (Organization, WebSite, SoftwareApplication, SSS bölümlerinden FAQPage; rehberde BreadcrumbList).
+- **Rehber sayfaları** (`/rehber/{adres}`): "QR menü nedir", "Restoran QR menü", "Kafe QR menü" hazır gelir. Yönetim → Site → "Rehber sayfaları"ndan eklenir, düzenlenir (adres, Google başlığı/açıklaması, bölümler), gizlenir, silinir. Yayındakiler alt bilgiye kendiliğinden eklenir.
+- `/sitemap.xml`: ana sayfa, yayındaki rehber sayfaları ve aktif işletme menüleri (demo kopyaları ve özel alan adıyla yayında olanlar hariç). `robots.txt` site haritasını gösterir.
+- Search Console: "URL ön eki" mülkü → "HTML etiketi" yöntemi → kod Yönetim → Site → Arama motoru alanına (etiketin tamamı da yapıştırılabilir) → Doğrula → Site haritaları'na `sitemap.xml` gönder.
 
 ## Yapay zekâ çevirisi
 
@@ -71,6 +80,8 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 ## Adresler
 | Adres | Ne |
 |---|---|
+| `/rehber/{adres}` | Arama motorları için rehber sayfaları (yönetimden düzenlenir) |
+| `/sitemap.xml`, `/robots.txt`, `/og.png` | Site haritası, tarayıcı kuralları, paylaşım görseli |
 | `/yonetim` | Senin panelin: işletme ekle, anahtar üret/yenile, askıya al. İlk açılışta kurulum |
 | `/kayit?anahtar=...` | Müşterinin hesap açması |
 | `/giris`, `/panel` | Müşterinin girişi ve paneli (özet: menü adresi, garson bağlantısı) |

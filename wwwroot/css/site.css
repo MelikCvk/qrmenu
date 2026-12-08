@@ -851,6 +851,21 @@ details.alt-kutu summary { cursor: pointer; padding: 0; }
 .t-renk-mor { --turuncu: #7c3aed; --turuncu-koyu: #6d28d9; --amber: #c4b5fd; --amber-acik: #ede9fe; }
 .t-renk-siyah { --turuncu: #292524; --turuncu-koyu: #1c1917; --amber: #fbbf24; --amber-acik: #fde68a; }
 
+/* İletişim bölümü ve sabit WhatsApp düğmesi */
+.t-iletisim { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin: 8px 0 16px; }
+.t-iletisim-kart { display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: #fff; border: 1px solid var(--cizgi); border-radius: 20px; color: inherit; text-decoration: none; min-width: 0; }
+a.t-iletisim-kart:hover { border-color: var(--turuncu); }
+.t-iletisim-kart svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; fill: var(--turuncu); background: var(--amber-acik); }
+.t-iletisim-wa svg { fill: #fff; background: #25d366; }
+.t-iletisim-kart span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; color: var(--gri); }
+.t-iletisim-kart strong { color: var(--murekkep); font-size: 16px; }
+.t-wa-sabit { position: fixed; right: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 20; display: flex; align-items: center; gap: 8px; padding: 12px 18px 12px 14px; border-radius: 999px; background: #25d366; color: #fff; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px rgb(0 0 0 / .18); }
+.t-wa-sabit svg { width: 24px; height: 24px; fill: #fff; }
+.t-wa-sabit:hover { background: #1ebe5a; }
+@media (max-width: 560px) { .t-wa-sabit span { display: none; } .t-wa-sabit { padding: 14px; } }
+.t-alt-rehber { display: flex; flex-wrap: wrap; gap: 8px 18px; flex-basis: 100%; }
+@media print { .t-wa-sabit { display: none; } }
+
 /* ===== Yönetim: site içeriği düzenleyicisi ===== */
 .site-duzen { display: flex; flex-direction: column; gap: 16px; }
 .site-cubuk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--krem); border-bottom: 1px solid var(--cizgi); }
@@ -876,6 +891,7 @@ details.alt-kutu summary { cursor: pointer; padding: 0; }
 .site-bolum-ad { display: flex; flex-direction: column; min-width: 0; }
 .site-bolum-ad strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-bolum-ad small { color: var(--gri-2); font-size: 13px; }
+.site-sayfa { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--cizgi); }
 .site-gizli > summary { opacity: .55; }
 .site-bolum-araclar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .site-ogeler { display: flex; flex-direction: column; gap: 10px; padding-top: 6px; }
@@ -891,3 +907,9 @@ details.alt-kutu summary { cursor: pointer; padding: 0; }
 /* Yüklenen logolar oranını korusun (CSP satır içi stile izin vermez) */
 .logo-sigdir, .t-marka-logo { object-fit: contain; }
 .marka-onizleme { height: 56px; width: auto; max-width: 220px; }
+
+/* Dar ekranda üst menü tek satır: sayfa içi bağlantılar gizlenir, Giriş ve düğmeler kalır */
+.t-ust-baglantilar a { white-space: nowrap; }
+@media (max-width: 520px) {
+    .t-ust-baglantilar a[href^="#"]:not(.dugme), .t-ust-baglantilar a[href^="/#"]:not(.dugme) { display: none; }
+}
