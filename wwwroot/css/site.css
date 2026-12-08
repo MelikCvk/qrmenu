@@ -350,6 +350,54 @@ html:has(.sablon-klasik) { background: #e9e0cf; }
     .m-giris-arka img, .m-giris-ic, .m-giris-asagi { animation: none; }
 }
 
+
+/* ---------- Dil düğmesi ---------- */
+.m-dil { display: inline-flex; padding: 3px; gap: 2px; border-radius: 99px; background: var(--yuzey-2); }
+.m-dil a { min-width: 40px; height: 32px; padding: 0 10px; border-radius: 99px; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: var(--metin-3); text-decoration: none; }
+.m-dil a.secili { background: var(--yuzey); color: var(--metin); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.m-dil-kapak { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(0, 0, 0, .35); backdrop-filter: blur(10px); }
+.m-dil-kapak a { color: rgba(255, 255, 255, .8); }
+.m-dil-kapak a.secili { background: #fff; color: #1c1917; }
+.m-dil-ust { flex-shrink: 0; }
+
+/* ---------- Kampanyalar ---------- */
+.m-kampanyalar { display: flex; flex-direction: column; gap: 12px; }
+.m-kampanyalar h2 { font-family: var(--baslik); font-size: 19px; font-weight: 800; }
+.m-kampanya-serit { display: flex; gap: 12px; margin: 0 -20px; padding: 2px 20px 4px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 20px; scrollbar-width: none; }
+.m-kampanya-serit::-webkit-scrollbar { display: none; }
+.m-kampanya-serit:focus-visible { outline: 3px solid var(--v); outline-offset: 2px; }
+.m-kampanya {
+    position: relative; flex: 0 0 calc(100% - 28px); scroll-snap-align: start; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden;
+    isolation: isolate; display: flex; align-items: flex-end; color: #fff; background: radial-gradient(120% 120% at 100% 0%, var(--v) 0%, #1c1917 85%);
+}
+.m-kampanya img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; }
+.m-kampanya:not(.gorselsiz)::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .78) 100%); }
+.m-kampanya-metin { padding: 16px 18px; display: flex; flex-direction: column; gap: 3px; }
+.m-kampanya h3 { font-family: var(--baslik); font-size: 21px; font-weight: 800; line-height: 1.15; text-wrap: balance; }
+.m-kampanya p { font-size: 14px; opacity: .92; line-height: 1.35; }
+.m-kampanya.gorselsiz { aspect-ratio: auto; min-height: 140px; }
+.m-kampanya.gorselsiz h3 { font-size: 23px; }
+.m-kampanya-noktalar { display: flex; justify-content: center; gap: 6px; }
+.m-kampanya-noktalar span { width: 7px; height: 7px; border-radius: 99px; background: var(--ayrac); transition: width .3s, background .3s; }
+.m-kampanya-noktalar span.secili { width: 22px; background: var(--v); }
+.sablon-kart .m-kampanya-serit, .sablon-vitrin .m-kampanya-serit { margin: 0 -16px; padding: 2px 16px 4px; scroll-padding: 0 16px; }
+
+/* ---------- Porsiyon seçenekleri ve alerjenler ---------- */
+.urun-secenek { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.urun-secenek li { font-size: 12.5px; color: var(--metin-2); padding: 2px 9px; border-radius: 99px; box-shadow: inset 0 0 0 1px var(--ayrac); }
+.urun-secenek b { color: var(--fiyat); font-weight: 800; margin-left: 2px; }
+.urun-alerjen { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.urun-alerjen li { font-size: 12px; font-weight: 600; color: var(--metin-3); white-space: nowrap; }
+.urun-alerjen li.diyet { color: #15803d; }
+.sablon-gece .urun-alerjen li.diyet { color: #86efac; }
+.m-detay-ek { width: 100%; display: flex; flex-direction: column; gap: 8px; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--ayrac); }
+.m-detay-ek h3 { font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--metin-3); }
+.m-detay-secenek { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.m-detay-secenek li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 16px; border-bottom: 1px dashed var(--ayrac); }
+.m-detay-secenek li:last-child { border-bottom: 0; }
+.m-detay-secenek b { color: var(--fiyat); font-weight: 800; }
+.m-detay .urun-alerjen li { font-size: 14px; padding: 4px 10px; border-radius: 99px; background: var(--yuzey-2); color: var(--metin-2); }
+
 /* ---------- Garson ekranı ---------- */
 .garson-sayfasi { background: var(--murekkep); color: var(--krem); }
 .garson-ekran { max-width: 720px; margin: 0 auto; min-height: 100vh; }
@@ -753,3 +801,23 @@ html:has(.sablon-klasik) { background: #e9e0cf; }
 .gorunum .alan label { font-size: 14px; font-weight: 700; }
 .gorunum .alan input { height: 48px; border: 1px solid #d6d3d1; border-radius: 12px; padding: 0 14px; font: 500 16px var(--yazi); color: var(--murekkep); background: #fff; }
 .gorunum .alan input:focus { outline: 2px solid var(--turuncu); outline-offset: 1px; }
+
+/* ---------- Panel: ürün formu ekleri, kampanyalar ---------- */
+.alt-kutu { border: 1px solid #e7e0d6; border-radius: 14px; padding: 14px; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.alt-kutu legend, .alt-kutu summary { padding: 0 4px; }
+details.alt-kutu summary { cursor: pointer; padding: 0; }
+.secenek-satirlari { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.secenek-satiri { display: grid; grid-template-columns: 1fr 96px; gap: 6px; }
+.secenek-satiri input { height: 44px; border: 1px solid #d6d3d1; border-radius: 10px; padding: 0 10px; font: 500 15px var(--yazi); min-width: 0; }
+@media (max-width: 560px) { .secenek-satirlari { grid-template-columns: 1fr; } }
+.alerjen-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.alerjen-secenek { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid #e7e0d6; background: #fff; font-size: 14px; font-weight: 600; cursor: pointer; }
+.alerjen-secenek:has(input:checked) { border-color: var(--murekkep); background: #faf7f2; }
+.alerjen-secenek.diyet:has(input:checked) { border-color: #15803d; background: #f0fdf4; }
+.kampanya-listesi { display: flex; flex-direction: column; gap: 10px; }
+.kampanya-satiri { flex-direction: row; align-items: center; gap: 14px; padding: 12px 14px; }
+.kampanya-satiri img, .kampanya-bos { width: 96px; height: 54px; flex-shrink: 0; border-radius: 10px; object-fit: cover; background: linear-gradient(135deg, #fed7aa, #c2410c); }
+.kampanya-satiri-metin { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kampanya-satiri-metin a { color: inherit; text-decoration: none; }
+.kampanya-satiri-metin small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kampanya-satiri.pasif { opacity: .6; }

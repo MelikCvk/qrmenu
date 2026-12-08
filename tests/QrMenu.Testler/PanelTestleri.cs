@@ -184,4 +184,63 @@ public sealed class PanelTestleri : IDisposable
         Assert.True(Tema.KapakVar("vitrin"));
         Assert.False(Tema.KapakVar("sade"));
     }
+
+    [Fact]
+    public void Kampanya_eklenir_siralanir_baska_isletme_dokunamaz()
+    {
+        Assert.Null(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("Çay sınırsız", "Sabah", true), out var k1));
+        Assert.Null(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("Gizli", "", false), out var k2));
+        Assert.Null(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("Tatlı", "", true, "Dessert"), out var k3));
+        Assert.Equal(["Çay sınırsız", "Tatlı"], _menu.Kampanyalar(_a).Select(k => k.Baslik));
+        _panel.KampanyaTasi(_a, k3, -1); _panel.KampanyaTasi(_a, k3, -1);
+        Assert.Equal("Tatlı", _panel.Kampanyalar(_a)[0].Baslik);
+
+        Assert.NotNull(_panel.KampanyaKaydet(_b, k1, new KampanyaBilgisi("Ele geçirildi", "", true), out _));
+        Assert.False(_panel.KampanyaSil(_b, k1));
+        Assert.False(_panel.KampanyaGorseli(_b, k1, "abcdefghijklmnopqrstuvwx.jpg"));
+        Assert.Equal("Çay sınırsız", _panel.Kampanya(_a, k1)!.Baslik);
+        Assert.NotNull(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("", "", true), out _));
+        Assert.True(_panel.KampanyaSil(_a, k2));
+    }
+
+    [Fact]
+    public void Kampanya_siniri_uygulanir()
+    {
+        for (var i = 0; i < PanelDeposu.AzamiKampanya; i++)
+            Assert.Null(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi($"K{i}", "", true), out _));
+        Assert.NotNull(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("Fazla", "", true), out _));
+    }
+
+    [Fact]
+    public void Alerjen_secenek_ve_ingilizce_kaydedilir_gecersizler_temizlenir()
+    {
+        var k = KategoriVeUrun(_a, "Sıcak");
+        var bilgi = new UrunBilgisi("Latte", "Sütlü", 12000, "", "", true, k,
+            "sut,uydurma,vegan,sut", "Küçük\t12000\nBüyük\t15000", "Latte EN", "Milky");
+        Assert.Null(_panel.UrunKaydet(_a, null, bilgi, out var id));
+        var u = _panel.Urun(_a, id)!;
+        Assert.Equal("sut,vegan", u.Alerjen);
+        Assert.Equal([new Secenek("Küçük", 12000), new Secenek("Büyük", 15000)], Secenekler.Coz(u.Secenek));
+        Assert.Equal(("Latte EN", "Milky"), (u.AdEn, u.AciklamaEn));
+        var m = _menu.Menu(_a).Single().Urunler.Single();
+        Assert.Equal("sut,vegan", m.Alerjen);
+
+        var cok = string.Join("\n", Enumerable.Range(1, Secenekler.Azami + 1).Select(i => $"S{i}\t100"));
+        Assert.NotNull(_panel.UrunKaydet(_a, id, bilgi with { Secenek = cok }));
+        Assert.NotNull(_panel.UrunKaydet(_a, id, bilgi with { Secenek = "Dev\t999999999999" }));
+    }
+
+    [Fact]
+    public void Dil_ayari_ve_ceviri_yedegi()
+    {
+        Assert.Null(_panel.DilKaydet(_a, true, "Welcome!"));
+        var a = _menu.IsletmeBul(_a)!;
+        Assert.True(a.Ingilizce);
+        Assert.Equal("Welcome!", a.KarsilamaEn);
+        Assert.False(_menu.IsletmeBul(_b)!.Ingilizce);
+        Assert.Equal("Menemen", Ceviri.Sec("en", "Menemen", ""));
+        Assert.Equal("Call waiter", Ceviri.M("en", "Garson çağır"));
+        Assert.Equal("Garson çağır", Ceviri.M("tr", "Garson çağır"));
+        Assert.Equal("Özel rozet", Ceviri.M("en", "Özel rozet"));
+    }
 }

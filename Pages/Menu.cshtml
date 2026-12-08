@@ -8,14 +8,32 @@
     ViewData["Gizli"] = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug);
     ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Masa is null ? "" : " masali");
     ViewData["TemaRengi"] = Tema.TarayiciRengi(Model.Sablon, Model.Renk);
+    ViewData["Dil"] = Model.Dil;
     var tr = new System.Globalization.CultureInfo("tr-TR");
     // Rozetli ürünler (Popüler, Yeni, Şefin önerisi…) üstte vitrin olarak
     var oneCikanlar = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0).Take(8).ToList();
     var anaSayfa = Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/";
+    string Ek(MenuUrun u) => System.Text.Json.JsonSerializer.Serialize(new
+    {
+        a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
+        s = Secenekler.Coz(u.Secenek).Select(x => new[] { x.Ad, Saat.Fiyat(x.Fiyat) })
+    });
+}
+@functions {
+    // Türkçe / İngilizce düğmesi (kapakta ve kapaksız şablonda üst satırda)
+    void DilSec(string sinif)
+    {
+        if (!Model.Isletme.Ingilizce) return;
+        <nav class="m-dil @sinif" aria-label="@Model.T("Dil")">
+            <a href="@Model.DilAdresi("tr")" lang="tr" class="@(Model.Dil == "tr" ? "secili" : "")" aria-current="@(Model.Dil == "tr" ? "true" : null)">TR</a>
+            <a href="@Model.DilAdresi("en")" lang="en" class="@(Model.Dil == "en" ? "secili" : "")" aria-current="@(Model.Dil == "en" ? "true" : null)">EN</a>
+        </nav>
+    }
 }
 @if (Model.KapakVar)
 {
-    <section class="m-giris" id="giris" aria-label="Karşılama">
+    <section class="m-giris" id="giris" aria-label="@Model.T("Karşılama")">
+        @{ DilSec("m-dil-kapak"); }
         <div class="m-giris-arka@(Model.KapakGorseli is null ? " bos" : "")" aria-hidden="true">
             @if (Model.KapakGorseli is { } kapak)
             {
@@ -27,16 +45,16 @@
             {
                 <img class="m-giris-logo" src="/g/@glogo" alt="" width="88" height="88">
             }
-            <p class="m-giris-ust">Hoş geldiniz</p>
+            <p class="m-giris-ust">@Model.T("Hoş geldiniz")</p>
             <h1 class="m-giris-ad">@Model.Isletme.Ad</h1>
-            @if (Model.Isletme.Karsilama.Length > 0)
+            @if (Model.Karsilama.Length > 0)
             {
-                <p class="m-giris-yazi">@Model.Isletme.Karsilama</p>
+                <p class="m-giris-yazi">@Model.Karsilama</p>
             }
-            <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati@(Model.Masa is null ? "" : $" · Masa {Model.Masa.Ad}")</p>
-            <a class="m-giris-dugme" href="#menu">Menüyü görüntüle</a>
+            <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati@(Model.Masa is null ? "" : $" · {Model.T("Masa")} {Model.Masa.Ad}")</p>
+            <a class="m-giris-dugme" href="#menu">@Model.T("Menüyü görüntüle")</a>
         </div>
-        <a class="m-giris-asagi" href="#menu" aria-label="Menüye in">
+        <a class="m-giris-asagi" href="#menu" aria-label="@Model.T("Menüye in")">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
         </a>
     </section>
@@ -62,29 +80,63 @@
             }
             <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati</p>
         </div>
+        @if (!Model.KapakVar) { DilSec("m-dil-ust"); }
         @if (Model.Masa is not null)
         {
             <p class="m-masa">
-                <small>Masanız</small>
+                <small>@Model.T("Masanız")</small>
                 <strong>@(Model.Masa.Ad.All(char.IsDigit) ? Model.Masa.Ad : Gorunum.MasaEtiketi(Model.Masa.Ad))</strong>
             </p>
         }
     </div>
     <div class="m-ara">
-        <label for="ara" class="gorunmez">Menüde ara</label>
+        <label for="ara" class="gorunmez">@Model.T("Menüde ara")</label>
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
-        <input id="ara" type="search" placeholder="Ne yemek istersiniz?" autocomplete="off" enterkeyhint="search">
+        <input id="ara" type="search" placeholder="@Model.T("Ne yemek istersiniz?")" autocomplete="off" enterkeyhint="search">
     </div>
 </header>
 
-<nav class="menu-kategoriler" aria-label="Kategoriler">
+<nav class="menu-kategoriler" aria-label="@Model.T("Kategoriler")">
     @foreach (var k in Model.Kategoriler)
     {
-        <a href="#k-@k.Id">@k.Ad</a>
+        <a href="#k-@k.Id">@Model.Ad(k)</a>
     }
 </nav>
 
 <main class="menu-icerik">
+    @if (Model.Kampanyalar.Count > 0)
+    {
+        <section class="m-kampanyalar" id="kampanyalar" aria-labelledby="kampanya-baslik">
+            <h2 id="kampanya-baslik">@Model.T("Kampanyalar")</h2>
+            <div class="m-kampanya-serit" id="kampanya-serit" tabindex="0">
+                @foreach (var k in Model.Kampanyalar)
+                {
+                    <article class="m-kampanya@(k.Gorsel is null ? " gorselsiz" : "")">
+                        @if (k.Gorsel is not null)
+                        {
+                            <img src="/g/@k.Gorsel" alt="" width="640" height="360" loading="lazy" decoding="async">
+                        }
+                        <div class="m-kampanya-metin">
+                            <h3>@Model.Baslik(k)</h3>
+                            @if (Model.Aciklama(k).Length > 0)
+                            {
+                                <p>@Model.Aciklama(k)</p>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
+            @if (Model.Kampanyalar.Count > 1)
+            {
+                <div class="m-kampanya-noktalar" id="kampanya-noktalar" aria-hidden="true">
+                    @for (var i = 0; i < Model.Kampanyalar.Count; i++)
+                    {
+                        <span class="@(i == 0 ? "secili" : "")"></span>
+                    }
+                </div>
+            }
+        </section>
+    }
     @if (Model.Kategoriler.Count >= 2)
     {
         <section class="m-karolar" aria-label="Kategoriler">
@@ -95,7 +147,7 @@
                     {
                         <img src="/g/@kg" alt="" width="600" height="600" loading="lazy" decoding="async">
                     }
-                    <span class="m-karo-metin"><strong>@k.Ad</strong><small>@k.Urunler.Count ürün</small></span>
+                    <span class="m-karo-metin"><strong>@Model.Ad(k)</strong><small>@k.Urunler.Count @Model.T("ürün")</small></span>
                 </a>
             }
         </section>
@@ -103,7 +155,7 @@
     @if (oneCikanlar.Count >= 2)
     {
         <section class="m-vitrin" id="vitrin" aria-labelledby="vitrin-baslik">
-            <h2 id="vitrin-baslik">Öne çıkanlar</h2>
+            <h2 id="vitrin-baslik">@Model.T("Öne çıkanlar")</h2>
             <div class="m-vitrin-serit">
                 @foreach (var u in oneCikanlar)
                 {
@@ -114,10 +166,10 @@
                         }
                         else
                         {
-                            <span class="m-vitrin-bos" aria-hidden="true">@u.Ad[..1]</span>
+                            <span class="m-vitrin-bos" aria-hidden="true">@Model.Ad(u)[..1]</span>
                         }
-                        <span class="rozet">@u.Rozet</span>
-                        <span class="m-vitrin-ad">@u.Ad</span>
+                        <span class="rozet">@Model.T(u.Rozet)</span>
+                        <span class="m-vitrin-ad">@Model.Ad(u)</span>
                         <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
                     </button>
                 }
@@ -128,34 +180,53 @@
     @foreach (var k in Model.Kategoriler)
     {
         <section id="k-@k.Id" class="menu-bolum" aria-labelledby="kb-@k.Id">
-            <h2 id="kb-@k.Id">@k.Ad <span>@k.Urunler.Count</span></h2>
+            <h2 id="kb-@k.Id">@Model.Ad(k) <span>@k.Urunler.Count</span></h2>
             @foreach (var u in k.Urunler)
             {
                 <article class="urun@(u.Gorsel is null ? "" : " gorselli")" id="u-@u.Id"
-                         data-ara="@($"{u.Ad} {u.Aciklama}".ToLower(tr))"
-                         data-ad="@u.Ad" data-aciklama="@u.Aciklama" data-fiyat="@Saat.Fiyat(u.Fiyat)"
-                         data-rozet="@u.Rozet" data-not="@u.Not" data-gorsel="@(u.Gorsel is null ? "" : "/g/" + u.Gorsel)">
+                         data-ara="@($"{u.Ad} {u.Aciklama} {u.AdEn} {u.AciklamaEn}".ToLower(tr))"
+                         data-ad="@Model.Ad(u)" data-aciklama="@Model.Aciklama(u)" data-fiyat="@Saat.Fiyat(u.Fiyat)"
+                         data-rozet="@Model.T(u.Rozet)" data-not="@u.Not" data-gorsel="@(u.Gorsel is null ? "" : "/g/" + u.Gorsel)"
+                         data-ek="@Ek(u)">
                     <div class="urun-metin">
                         <div class="urun-baslik">
-                            <h3><button type="button" class="urun-ac">@u.Ad</button></h3>
+                            <h3><button type="button" class="urun-ac">@Model.Ad(u)</button></h3>
                             <span class="urun-nokta" aria-hidden="true"></span>
                             <span class="fiyat fiyat-ust" aria-hidden="true">@Saat.Fiyat(u.Fiyat)</span>
                         </div>
-                        @if (u.Aciklama.Length > 0)
+                        @if (Model.Aciklama(u).Length > 0)
                         {
-                            <p>@u.Aciklama</p>
+                            <p>@Model.Aciklama(u)</p>
+                        }
+                        @if (Secenekler.Coz(u.Secenek) is { Count: > 0 } secenekler)
+                        {
+                            <ul class="urun-secenek">
+                                @foreach (var x in secenekler)
+                                {
+                                    <li>@x.Ad <b>@Saat.Fiyat(x.Fiyat)</b></li>
+                                }
+                            </ul>
                         }
                         <div class="urun-alt">
                             <span class="fiyat fiyat-alt">@Saat.Fiyat(u.Fiyat)</span>
                             @if (u.Rozet.Length > 0)
                             {
-                                <span class="rozet">@u.Rozet</span>
+                                <span class="rozet">@Model.T(u.Rozet)</span>
                             }
                             @if (u.Not.Length > 0)
                             {
                                 <span class="urun-not">@u.Not</span>
                             }
                         </div>
+                        @if (Alerjen.Coz(u.Alerjen) is { Count: > 0 } alerjenler)
+                        {
+                            <ul class="urun-alerjen" aria-label="@Model.T("Alerjen ve içerik")">
+                                @foreach (var a in alerjenler)
+                                {
+                                    <li class="@(a.Diyet ? "diyet" : "")"><span aria-hidden="true">@a.Simge</span> @Model.AlerjenAdi(a)</li>
+                                }
+                            </ul>
+                        }
                     </div>
                     @if (u.Gorsel is not null)
                     {
@@ -165,13 +236,13 @@
             }
         </section>
     }
-    <p class="menu-bos" id="bos" hidden>Aramanıza uyan ürün yok.</p>
+    <p class="menu-bos" id="bos" hidden>@Model.T("Aramanıza uyan ürün yok.")</p>
     @if (Model.Kategoriler.Count == 0)
     {
-        <p class="menu-bos">Menü henüz hazırlanıyor.</p>
+        <p class="menu-bos">@Model.T("Menü henüz hazırlanıyor.")</p>
     }
     <footer class="menu-dipnot">
-        <span>Fiyatlara KDV dahildir.</span>
+        <span>@Model.T("Fiyatlara KDV dahildir.")</span>
         <a href="@anaSayfa">ÇevikPos QR Menü ile hazırlandı</a>
     </footer>
 </main>
@@ -179,7 +250,7 @@
 <dialog class="m-detay" id="detay" aria-labelledby="detay-ad">
     <div class="m-detay-ic">
         <img id="detay-gorsel" alt="" width="640" height="480" hidden>
-        <button type="button" class="m-detay-kapat" id="detay-kapat" aria-label="Kapat">
+        <button type="button" class="m-detay-kapat" id="detay-kapat" aria-label="@Model.T("Kapat")">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
         <div class="m-detay-metin">
@@ -190,6 +261,14 @@
                 <strong class="fiyat" id="detay-fiyat"></strong>
                 <span class="urun-not" id="detay-not"></span>
             </div>
+            <div class="m-detay-ek" id="detay-secenek-kutu" hidden>
+                <h3>@Model.T("Seçenekler")</h3>
+                <ul class="m-detay-secenek" id="detay-secenek"></ul>
+            </div>
+            <div class="m-detay-ek" id="detay-alerjen-kutu" hidden>
+                <h3>@Model.T("Alerjen ve içerik")</h3>
+                <ul class="urun-alerjen" id="detay-alerjen"></ul>
+            </div>
         </div>
     </div>
 </dialog>
@@ -197,15 +276,15 @@
 @if (Model.Masa is not null)
 {
     <div class="cagri-cubugu" id="cagri" data-isletme="@Model.Isletme.Slug" data-masa="@Model.Masa.Anahtar">
-        <p class="cagri-mesaj" id="cagri-mesaj" role="status" aria-live="polite">@(Model.Acik ? "" : "İşletme şu an kapalı; çağrı yapılamıyor.")</p>
+        <p class="cagri-mesaj" id="cagri-mesaj" role="status" aria-live="polite">@(Model.Acik ? "" : Model.T("İşletme şu an kapalı; çağrı yapılamıyor."))</p>
         <div class="cagri-dugmeler">
             <button type="button" class="dugme dugme-ana" data-tur="garson" disabled="@(!Model.Acik)">
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4" /></svg>
-                <span>Garson çağır</span>
+                <span>@Model.T("Garson çağır")</span>
             </button>
             <button type="button" class="dugme dugme-cizgi" data-tur="hesap" disabled="@(!Model.Acik)">
                 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" /></svg>
-                <span>Hesap iste</span>
+                <span>@Model.T("Hesap iste")</span>
             </button>
         </div>
     </div>

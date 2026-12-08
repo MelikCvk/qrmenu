@@ -13,6 +13,10 @@
             <label for="ad">Kategori adı</label>
             <input id="ad" type="text" asp-for="Ad" maxlength="40" required>
         </div>
+        <div class="alan">
+            <label for="aden">İngilizce adı <span class="panel-aciklama">(isteğe bağlı)</span></label>
+            <input id="aden" type="text" asp-for="AdEn" maxlength="40" placeholder="Ör. Breakfast">
+        </div>
         <div class="satir-dugmeler">
             <button type="submit" class="dugme dugme-ana">Kaydet</button>
             <button type="submit" asp-page-handler="Sil" class="dugme dugme-cizgi" formnovalidate

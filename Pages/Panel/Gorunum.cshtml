@@ -44,6 +44,16 @@
             <p class="panel-aciklama">Sade dışındaki şablonlar menüyü tam ekran bir kapakla açar. Kapak fotoğrafını aşağıdan yükleyebilirsiniz; yüklemezseniz öne çıkan ürününüzün fotoğrafı kullanılır.</p>
         </fieldset>
 
+        <fieldset class="kutu">
+            <legend>Dil</legend>
+            <label class="onay"><input type="checkbox" name="Ingilizce" value="true" checked="@Model.Ingilizce"> İngilizce menüyü aç <span class="panel-aciklama">(menüde TR / EN düğmesi çıkar)</span></label>
+            <div class="alan">
+                <label for="karsilamaen">İngilizce karşılama yazısı <small class="panel-aciklama">(isteğe bağlı)</small></label>
+                <input id="karsilamaen" name="KarsilamaEn" value="@Model.KarsilamaEn" maxlength="@PanelDeposu.KarsilamaSiniri" placeholder="Ör. Fresh from the grill, every day.">
+            </div>
+            <p class="panel-aciklama">Ürün ve kategorilerin İngilizce adlarını düzenleme sayfalarındaki "İngilizce" bölümünden girin. Çevirisi girilmemiş ürün Türkçe görünür.</p>
+        </fieldset>
+
         <div class="satir-dugmeler">
             <button type="submit" class="dugme dugme-ana">Bu görünümü kullan</button>
             <a class="dugme dugme-cizgi" href="/@Model.Isletme.Slug" target="_blank" rel="noopener">Menüyü yeni sekmede aç</a>

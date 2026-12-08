@@ -19,6 +19,9 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
     public string Renk { get; private set; } = Tema.VarsayilanRenk;
     /// <summary>Paneldeki "Görünüm" önizlemesi: ?sablon=gece&amp;renk=bordo kaydetmeden gösterir.</summary>
     public bool Onizleme { get; private set; }
+    public IReadOnlyList<Kampanya> Kampanyalar { get; private set; } = [];
+    /// <summary>"tr" ya da "en" (?dil=en; yalnızca işletme İngilizce menüyü açtıysa).</summary>
+    public string Dil { get; private set; } = "tr";
 
     public IActionResult OnGet(string isletme, string? anahtar)
     {
@@ -34,6 +37,8 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
         }
 
         Kategoriler = menu.Menu(Isletme.Id);
+        Kampanyalar = menu.Kampanyalar(Isletme.Id);
+        Dil = Isletme.Ingilizce && Request.Query["dil"] == "en" ? "en" : "tr";
         string? s = Request.Query["sablon"], r = Request.Query["renk"];
         Onizleme = Tema.SablonVar(s) || Tema.RenkVar(r);
         Sablon = Tema.SablonVar(s) ? s! : Isletme.Sablon;
@@ -53,8 +58,27 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
 
     public string CalismaSaati =>
         string.IsNullOrEmpty(Isletme.Acilis) || string.IsNullOrEmpty(Isletme.Kapanis)
-            ? (Acik ? "Açık" : "Kapalı")
-            : $"{(Acik ? "Açık" : "Kapalı")} · {Isletme.Acilis} – {Isletme.Kapanis}";
+            ? T(Acik ? "Açık" : "Kapalı")
+            : $"{T(Acik ? "Açık" : "Kapalı")} · {Isletme.Acilis} – {Isletme.Kapanis}";
+
+    /// <summary>Sabit metin çevirisi.</summary>
+    public string T(string metin) => Ceviri.M(Dil, metin);
+    public string Ad(MenuUrun u) => Ceviri.Sec(Dil, u.Ad, u.AdEn);
+    public string Aciklama(MenuUrun u) => Ceviri.Sec(Dil, u.Aciklama, u.AciklamaEn);
+    public string Ad(MenuKategori k) => Ceviri.Sec(Dil, k.Ad, k.AdEn);
+    public string Baslik(Kampanya k) => Ceviri.Sec(Dil, k.Baslik, k.BaslikEn);
+    public string Aciklama(Kampanya k) => Ceviri.Sec(Dil, k.Aciklama, k.AciklamaEn);
+    public string Karsilama => Ceviri.Sec(Dil, Isletme.Karsilama, Isletme.KarsilamaEn);
+    public string AlerjenAdi(AlerjenBilgisi a) => Dil == "en" ? a.En : a.Tr;
+
+    /// <summary>Dil düğmesinin adresi: aynı sayfa, öbür dil (önizleme parametreleri korunur).</summary>
+    public string DilAdresi(string dil)
+    {
+        var q = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Request.QueryString.Value)
+            .Where(p => p.Key is "sablon" or "renk").ToDictionary(p => p.Key, p => (string?)p.Value.ToString());
+        if (dil == "en") q["dil"] = "en";
+        return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Request.Path, q);
+    }
 
     /// <summary>Logo yoksa adın baş harfleri: "Örnek Kafe" → "ÖK".</summary>
     public string BasHarfler =>

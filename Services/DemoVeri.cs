@@ -97,6 +97,70 @@ public static class DemoVeri
         File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
     }
 
+    // Örnek Kafe'nin vitrin içeriği: İngilizce adlar, alerjenler, porsiyon seçenekleri
+    private static readonly (string Ad, string AdEn, string AciklamaEn, string Alerjen, string Secenek)[] UrunEkleri =
+    [
+        ("Serpme Kahvaltı", "Turkish Breakfast Spread", "For two: cheese selection, olives, honey & clotted cream, hot dishes.", "gluten,sut,yumurta,susam", ""),
+        ("Menemen", "Menemen", "Tomatoes, peppers and free-range eggs. Also with kashar cheese.", "yumurta,vejetaryen", "Sade\t18000\nKaşarlı\t21000"),
+        ("Kaşarlı Tost", "Cheese Toastie", "Sourdough bread, aged kashar cheese, pickles on the side.", "gluten,sut,vejetaryen", ""),
+        ("Avokadolu Yumurta", "Avocado & Eggs", "Butter-scrambled eggs, sliced avocado, chili flakes.", "yumurta,sut,vejetaryen", ""),
+        ("Türk Kahvesi", "Turkish Coffee", "Served with Turkish delight.", "vegan", "Tek\t9000\nDuble\t13000"),
+        ("Latte", "Latte", "Double shot espresso, steamed milk. Plant milk available.", "sut,vejetaryen", "Küçük\t12000\nBüyük\t15000\nYulaf sütüyle\t14000"),
+        ("Demleme Çay", "Brewed Tea", "In a traditional tulip glass.", "vegan", "Bardak\t3500\nFincan\t5500"),
+        ("Ev Yapımı Limonata", "Homemade Lemonade", "With fresh mint.", "vegan", ""),
+        ("Soğuk Çay", "Iced Tea", "Brewed tea, lemon and plenty of ice.", "vegan", ""),
+        ("San Sebastian", "Basque Cheesecake", "With flowing chocolate sauce.", "gluten,sut,yumurta,vejetaryen", ""),
+        ("Fırın Sütlaç", "Baked Rice Pudding", "Topped with crushed hazelnuts.", "sut,kuruyemis,vejetaryen", "")
+    ];
+
+    private static readonly (string Tr, string En)[] KategoriEkleri =
+        [("Kahvaltı", "Breakfast"), ("Sıcak İçecekler", "Hot Drinks"), ("Soğuk İçecekler", "Cold Drinks"), ("Tatlılar", "Desserts")];
+
+    // Başlık, açıklama, İngilizceleri, fotoğrafı alınacak ürün
+    private static readonly (string Baslik, string Aciklama, string BaslikEn, string AciklamaEn, string Urun)[] Kampanyalar =
+    [
+        ("Kahvaltıda çay sınırsız", "Hafta içi 08.00–12.00, serpme kahvaltıyla.", "Free-flow tea at breakfast", "Weekdays 8–12 am with the breakfast spread.", "Serpme Kahvaltı"),
+        ("Tatlı + kahve 250 ₺", "15.00–17.00 arası San Sebastian ya da sütlaç, yanında Türk kahvesi.", "Dessert + coffee for ₺250", "3–5 pm: cheesecake or rice pudding with Turkish coffee.", "San Sebastian"),
+        ("Limonatada 2 al 1 öde", "Her gün 14.00'e kadar, taze naneli.", "Lemonade: buy 2, pay 1", "Every day until 2 pm.", "Ev Yapımı Limonata")
+    ];
+
+    /// <summary>
+    /// Örnek Kafe'ye kampanyaları, alerjenleri, porsiyon seçeneklerini ve İngilizce menüyü BİR KEZ ekler
+    /// (canlıdaki mevcut kayıt dahil; panelden doldurulmuş alanların üzerine yazmaz).
+    /// </summary>
+    public static void IcerikGuncelle(Veritabani db, VeriYollari yollar)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-icerik.v1");
+        if (File.Exists(isaret)) return;
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+        using var islem = b.BeginTransaction();
+        Veritabani.Calistir(b, "UPDATE Isletme SET Ingilizce = 1, KarsilamaEn = CASE WHEN KarsilamaEn = '' THEN $k ELSE KarsilamaEn END WHERE Id = $i",
+            ("$k", "Freshly brewed tea, warm bakes straight from the oven."), ("$i", id));
+        foreach (var (tr, en) in KategoriEkleri)
+            Veritabani.Calistir(b, "UPDATE Kategori SET AdEn = $e WHERE IsletmeId = $i AND Ad = $a AND AdEn = ''", ("$e", en), ("$i", id), ("$a", tr));
+        foreach (var u in UrunEkleri)
+            Veritabani.Calistir(b, """
+                UPDATE Urun SET AdEn = $ae, AciklamaEn = $ce,
+                    Alerjen = CASE WHEN Alerjen = '' THEN $al ELSE Alerjen END,
+                    Secenek = CASE WHEN Secenek = '' THEN $se ELSE Secenek END
+                WHERE Ad = $a AND AdEn = '' AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)
+                """, ("$ae", u.AdEn), ("$ce", u.AciklamaEn), ("$al", u.Alerjen), ("$se", u.Secenek), ("$a", u.Ad), ("$i", id));
+        // "Vejetaryen" artık alerjen/içerik etiketi; kısa notta tekrar etmesin
+        Veritabani.Calistir(b, "UPDATE Urun SET Not_ = '' WHERE Not_ = 'Vejetaryen' AND Alerjen LIKE '%vejetaryen%' AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)", ("$i", id));
+        if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Kampanya WHERE IsletmeId = $i", ("$i", id))) == 0)
+        {
+            var sira = 0;
+            foreach (var k in Kampanyalar)
+                Veritabani.Calistir(b, """
+                    INSERT INTO Kampanya (IsletmeId, Baslik, Aciklama, BaslikEn, AciklamaEn, Gorsel, Sira)
+                    VALUES ($i, $b, $a, $be, $ae, (SELECT u.Gorsel FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i AND u.Ad = $u LIMIT 1), $s)
+                    """, ("$i", id), ("$b", k.Baslik), ("$a", k.Aciklama), ("$be", k.BaslikEn), ("$ae", k.AciklamaEn), ("$u", k.Urun), ("$s", ++sira));
+        }
+        islem.Commit();
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+    }
+
     // Ürün adı → Assets/ornek içindeki fotoğraf
     private static readonly Dictionary<string, string> Illustrasyonlar = new()
     {

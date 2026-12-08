@@ -1,0 +1,53 @@
+@page "/panel/kampanyalar"
+@model QrMenu.Pages.Panel.KampanyalarModel
+@{ ViewData["Baslik"] = "Kampanyalar"; }
+<div class="baslik-satiri">
+    <div>
+        <h1>Kampanyalar</h1>
+        <p class="panel-aciklama">Menünün en üstünde kayan afişler: "Salı günleri tatlılar %20", "Kahvaltıda çay sınırsız" gibi. Sırayı oklarla değiştirin.</p>
+    </div>
+    @if (Model.Liste.Count < PanelDeposu.AzamiKampanya)
+    {
+        <a class="dugme dugme-kucuk dugme-ana" href="/panel/kampanya">+ Kampanya ekle</a>
+    }
+</div>
+<partial name="_PanelMesaj" model="Model" />
+
+@if (Model.Liste.Count == 0)
+{
+    <p class="kutu bos-durum">Henüz kampanya yok. İlk kampanyanızı ekleyin; fotoğraflı afişler misafirin dikkatini en çok çeken yerdir.</p>
+}
+else
+{
+    <form method="post" class="kampanya-listesi">
+        @for (var i = 0; i < Model.Liste.Count; i++)
+        {
+            var k = Model.Liste[i];
+            <div class="kutu kampanya-satiri@(k.Aktif ? "" : " pasif")">
+                @if (k.Gorsel is not null)
+                {
+                    <img src="/g/@k.Gorsel" alt="" width="96" height="54" loading="lazy">
+                }
+                else
+                {
+                    <span class="kampanya-bos" aria-hidden="true"></span>
+                }
+                <div class="kampanya-satiri-metin">
+                    <a href="/panel/kampanya/@k.Id"><strong>@k.Baslik</strong></a>
+                    <small class="panel-aciklama">@(k.Aktif ? "Yayında" : "Gizli") @(k.Aciklama.Length > 0 ? "· " + k.Aciklama : "")</small>
+                </div>
+                <div class="simge-dugmeler">
+                    <button type="submit" class="simge-dugme" formaction="?handler=Tasi&id=@k.Id&yon=-1" aria-label="@k.Baslik yukarı" disabled="@(i == 0)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+                    </button>
+                    <button type="submit" class="simge-dugme" formaction="?handler=Tasi&id=@k.Id&yon=1" aria-label="@k.Baslik aşağı" disabled="@(i == Model.Liste.Count - 1)">
+                        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
+                    <a class="simge-dugme" href="/panel/kampanya/@k.Id" aria-label="@k.Baslik düzenle">
+                        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+                    </a>
+                </div>
+            </div>
+        }
+    </form>
+}

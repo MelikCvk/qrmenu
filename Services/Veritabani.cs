@@ -74,6 +74,7 @@ public sealed class Veritabani
         if (surum < 5) Adim(b, 5, V5);
         if (surum < 6) Adim(b, 6, V6);
         if (surum < 7) Adim(b, 7, V7);
+        if (surum < 8) Adim(b, 8, V8);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -189,6 +190,29 @@ public sealed class Veritabani
     private const string V7 = """
         ALTER TABLE Isletme ADD COLUMN Kapak TEXT NULL;
         ALTER TABLE Isletme ADD COLUMN Karsilama TEXT NOT NULL DEFAULT '';
+        """;
+
+    /// <summary>Kampanyalar, alerjen / porsiyon seçenekleri ve İngilizce menü.</summary>
+    private const string V8 = """
+        CREATE TABLE Kampanya (
+            Id         INTEGER PRIMARY KEY,
+            IsletmeId  INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Baslik     TEXT    NOT NULL,
+            Aciklama   TEXT    NOT NULL DEFAULT '',
+            BaslikEn   TEXT    NOT NULL DEFAULT '',
+            AciklamaEn TEXT    NOT NULL DEFAULT '',
+            Gorsel     TEXT    NULL,
+            Aktif      INTEGER NOT NULL DEFAULT 1,
+            Sira       INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IX_Kampanya_Isletme ON Kampanya (IsletmeId, Sira);
+        ALTER TABLE Urun ADD COLUMN Alerjen TEXT NOT NULL DEFAULT '';     -- "gluten,sut,vejetaryen"
+        ALTER TABLE Urun ADD COLUMN Secenek TEXT NOT NULL DEFAULT '';     -- satır başına "Ad<TAB>kuruş"
+        ALTER TABLE Urun ADD COLUMN AdEn TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Urun ADD COLUMN AciklamaEn TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Kategori ADD COLUMN AdEn TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN Ingilizce INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE Isletme ADD COLUMN KarsilamaEn TEXT NOT NULL DEFAULT '';
         """;
 
     internal static object? Calistir(SqliteConnection b, string sql, params (string ad, object? deger)[] p)

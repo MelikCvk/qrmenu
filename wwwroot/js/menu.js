@@ -1,6 +1,8 @@
 // QR Menü — misafir sayfası: arama, kategori vurgusu, garson / hesap çağrısı.
 (() => {
     "use strict";
+    const en = document.documentElement.lang === "en";
+    const t = (tr, ing) => (en ? ing : tr);
 
     // ---------- Arama ----------
     const ara = document.getElementById("ara");
@@ -22,8 +24,7 @@
             if (bos) bos.hidden = gorunen > 0;
             const vitrin = document.getElementById("vitrin");
             if (vitrin) vitrin.hidden = q.length > 0;
-            const karolar = document.querySelector(".m-karolar");
-            if (karolar) karolar.hidden = q.length > 0;
+            document.querySelectorAll(".m-karolar, .m-kampanyalar").forEach((b) => { b.hidden = q.length > 0; });
         });
     }
 
@@ -58,6 +59,19 @@
             if (d.gorsel) { resim.src = d.gorsel; resim.hidden = false; }
             else { resim.removeAttribute("src"); resim.hidden = true; }
             detay.classList.toggle("gorselsiz", !d.gorsel);
+            let ek = { a: [], s: [] };
+            try { ek = JSON.parse(d.ek || "{}"); } catch { /* bozuk veri: ek bilgi gösterme */ }
+            const liste = (kutuId, ulId, ogeler, yaz) => {
+                const ul = $(ulId);
+                ul.replaceChildren(...(ogeler || []).map((o) => { const li = document.createElement("li"); yaz(li, o); return li; }));
+                $(kutuId).hidden = !(ogeler && ogeler.length);
+            };
+            liste("detay-secenek-kutu", "detay-secenek", ek.s, (li, o) => {
+                const ad = document.createElement("span"); ad.textContent = o[0];
+                const f = document.createElement("b"); f.textContent = o[1];
+                li.append(ad, f);
+            });
+            liste("detay-alerjen-kutu", "detay-alerjen", ek.a, (li, o) => { li.textContent = o; });
             detay.showModal();
             detay.scrollTop = 0;
         };
@@ -74,13 +88,42 @@
         detay.addEventListener("click", (e) => { if (e.target === detay) detay.close(); });
     }
 
+    // ---------- Kampanya kaydırıcısı: 5 sn'de bir kayar, dokununca durur ----------
+    const serit = document.getElementById("kampanya-serit");
+    const noktalar = document.querySelectorAll("#kampanya-noktalar span");
+    if (serit && noktalar.length > 1) {
+        const kartlar = [...serit.children];
+        let sira = 0, durdu = false;
+        const isaretle = (i) => noktalar.forEach((n, j) => n.classList.toggle("secili", i === j));
+        serit.addEventListener("scroll", () => {
+            const i = Math.round(serit.scrollLeft / (kartlar[0].offsetWidth + 12));
+            if (i !== sira) { sira = Math.min(i, kartlar.length - 1); isaretle(sira); }
+        }, { passive: true });
+        ["pointerdown", "focusin"].forEach((o) => serit.addEventListener(o, () => { durdu = true; }));
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            setInterval(() => {
+                if (durdu || document.hidden) return;
+                const r = serit.getBoundingClientRect();
+                if (r.bottom < 0 || r.top > innerHeight) return; // ekranda değilken kaydırma
+                const yeni = (sira + 1) % kartlar.length;
+                serit.scrollTo({ left: kartlar[yeni].offsetLeft - kartlar[0].offsetLeft, behavior: "smooth" });
+            }, 5000);
+        }
+    }
+
     // ---------- Kaydırırken geçerli kategoriyi vurgula ----------
     const baglantilar = [...document.querySelectorAll(".menu-kategoriler a")];
     if (baglantilar.length && "IntersectionObserver" in window) {
         const sec = (id) => baglantilar.forEach((a) => {
             const s = a.getAttribute("href") === "#" + id;
             a.classList.toggle("secili", s);
-            if (s) a.scrollIntoView({ block: "nearest", inline: "nearest" });
+            // Yalnızca kategori şeridini yatay kaydır (scrollIntoView sayfayı da kaydırıyordu)
+            if (s) {
+                const serit = a.parentElement;
+                const sol = a.offsetLeft - serit.offsetLeft, sag = sol + a.offsetWidth;
+                if (sol < serit.scrollLeft || sag > serit.scrollLeft + serit.clientWidth)
+                    serit.scrollTo({ left: sol - 16, behavior: "smooth" });
+            }
         });
         const gozcu = new IntersectionObserver((girdiler) => {
             girdiler.filter((g) => g.isIntersecting).forEach((g) => sec(g.target.id));
@@ -97,10 +140,10 @@
     const masa = cubuk.dataset.masa;
     const mesaj = document.getElementById("cagri-mesaj");
     const SORMA_ARALIGI = 5000;
-    const etiket = { garson: "Garson çağır", hesap: "Hesap iste" };
+    const etiket = { garson: t("Garson çağır", "Call waiter"), hesap: t("Hesap iste", "Request bill") };
     const acikMetin = {
-        garson: { bekliyor: "Çağrınız iletildi", yolda: "Garson geliyor" },
-        hesap: { bekliyor: "Hesap isteğiniz iletildi", yolda: "Hesabınız geliyor" }
+        garson: { bekliyor: t("Çağrınız iletildi", "Call sent"), yolda: t("Garson geliyor", "Waiter is coming") },
+        hesap: { bekliyor: t("Hesap isteğiniz iletildi", "Bill requested"), yolda: t("Hesabınız geliyor", "Your bill is coming") }
     };
     const dugmeler = {};
     cubuk.querySelectorAll("button[data-tur]").forEach((d) => { dugmeler[d.dataset.tur] = d; });
@@ -129,7 +172,7 @@
         delete takip[tur];
         goster(tur, null);
         if (durum === "tamam") mesajYaz("", null);
-        else if (durum === "zamanasimi") mesajYaz("Çağrı yanıtsız kaldı. Tekrar deneyebilirsiniz.", "uyari");
+        else if (durum === "zamanasimi") mesajYaz(t("Çağrı yanıtsız kaldı. Tekrar deneyebilirsiniz.", "No one answered. Please try again."), "uyari");
     }
 
     async function sor(tur, id) {
@@ -166,12 +209,12 @@
             const veri = await y.json().catch(() => ({}));
             if (y.ok) {
                 izle(tur, veri);
-                mesajYaz(tur === "garson" ? "Garson bilgilendirildi." : "Hesap isteğiniz iletildi.", "iyi");
+                mesajYaz(tur === "garson" ? t("Garson bilgilendirildi.", "The waiter has been notified.") : t("Hesap isteğiniz iletildi.", "Your bill request was sent."), "iyi");
             } else {
-                mesajYaz(veri.hata || "Çağrı iletilemedi. Lütfen tekrar deneyin.", "uyari");
+                mesajYaz(en ? "The call could not be sent. Please try again in a minute." : (veri.hata || "Çağrı iletilemedi. Lütfen tekrar deneyin."), "uyari");
             }
         } catch {
-            mesajYaz("İnternet bağlantınızı kontrol edip tekrar deneyin.", "uyari");
+            mesajYaz(t("İnternet bağlantınızı kontrol edip tekrar deneyin.", "Check your connection and try again."), "uyari");
         } finally {
             d.disabled = false;
         }

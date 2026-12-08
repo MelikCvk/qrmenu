@@ -65,7 +65,7 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         using (var b = db.Ac())
         using (var k = b.CreateCommand())
         {
-            k.CommandText = "SELECT Logo FROM Isletme WHERE Logo IS NOT NULL UNION SELECT Kapak FROM Isletme WHERE Kapak IS NOT NULL UNION SELECT Gorsel FROM Urun WHERE Gorsel IS NOT NULL";
+            k.CommandText = "SELECT Logo FROM Isletme WHERE Logo IS NOT NULL UNION SELECT Kapak FROM Isletme WHERE Kapak IS NOT NULL UNION SELECT Gorsel FROM Kampanya WHERE Gorsel IS NOT NULL UNION SELECT Gorsel FROM Urun WHERE Gorsel IS NOT NULL";
             using var r = k.ExecuteReader();
             while (r.Read()) kullanilan.Add(r.GetString(0));
         }

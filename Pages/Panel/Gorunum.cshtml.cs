@@ -10,17 +10,19 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
     [BindProperty] public string Sablon { get; set; } = Tema.VarsayilanSablon;
     [BindProperty] public string Renk { get; set; } = Tema.VarsayilanRenk;
     [BindProperty] public string? Karsilama { get; set; }
+    [BindProperty] public bool Ingilizce { get; set; }
+    [BindProperty] public string? KarsilamaEn { get; set; }
 
     public void OnGet()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
-        (Sablon, Renk, Karsilama) = (Isletme.Sablon, Isletme.Renk, Isletme.Karsilama);
+        (Sablon, Renk, Karsilama, Ingilizce, KarsilamaEn) = (Isletme.Sablon, Isletme.Renk, Isletme.Karsilama, Isletme.Ingilizce, Isletme.KarsilamaEn);
     }
 
     public IActionResult OnPost()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
-        Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama);
+        Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama) ?? panel.DilKaydet(IsletmeId, Ingilizce, KarsilamaEn);
         if (Hata is not null) return Page();
         var s = Tema.Sablonlar.First(x => x.Kod == Sablon).Ad;
         var r = Tema.Renkler.First(x => x.Kod == Renk).Ad;

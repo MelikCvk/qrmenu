@@ -47,6 +47,11 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Sade dışındaki şablonlar tam ekran açılış kapağıyla açılır (kapak fotoğrafı + karşılama yazısı, panelden). Kapak fotoğrafı yoksa öne çıkan ürünün fotoğrafı kullanılır; Vitrin'de kategori karolarında her kategorinin ilk fotoğraflı ürünü görünür.
 - Kartlar kaydırınca belirir; cihazda "hareketi azalt" açıksa animasyon yapılmaz.
 
+## Kampanya, alerjen, porsiyon, dil
+- Panel → Kampanyalar: en fazla 10 afiş (başlık, açıklama, fotoğraf, İngilizcesi). Menünün üstünde 5 sn'de bir kayar; dokununca durur.
+- Ürün formu: porsiyon/boy seçenekleri (en fazla 6, ör. Küçük 120 / Büyük 150), 14 alerjen + Vejetaryen/Vegan/Acılı etiketleri.
+- Görünüm → Dil: "İngilizce menüyü aç" ile menüde TR / EN düğmesi çıkar (`?dil=en`). Ürün, kategori ve kampanyaların İngilizce adları düzenleme sayfalarından girilir; çevirisi olmayan Türkçe görünür. Düğmeler ve sabit yazılar otomatik İngilizce olur.
+
 ## Adresler
 | Adres | Ne |
 |---|---|

@@ -3,9 +3,12 @@ using Microsoft.Data.Sqlite;
 
 namespace QrMenu.Services;
 
-public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, string? Gorsel = null);
-public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler);
-public sealed record UrunBilgisi(string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, long KategoriId);
+public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, string? Gorsel = null,
+    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "");
+public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler, string AdEn = "");
+public sealed record UrunBilgisi(string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, long KategoriId,
+    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "");
+public sealed record KampanyaBilgisi(string Baslik, string Aciklama, bool Aktif, string BaslikEn = "", string AciklamaEn = "");
 
 /// <summary>
 /// İşletme panelinin yazma işlemleri. HER sorgu işletme kimliğiyle sınırlıdır:
@@ -16,6 +19,7 @@ public sealed class PanelDeposu(Veritabani db)
     public const int AzamiKategori = 50;
     public const int AzamiUrun = 500;
     public const int AzamiMasa = 200;
+    public const int AzamiKampanya = 10;
     public const long AzamiFiyat = 1_000_000_00; // 1 milyon TL (kuruş)
 
     // ================= Menü =================
@@ -24,10 +28,10 @@ public sealed class PanelDeposu(Veritabani db)
     public IReadOnlyList<PanelKategori> Menu(long isletmeId)
     {
         using var b = db.Ac();
-        var kategoriler = new List<(long Id, string Ad)>();
-        using (var k = Komut(b, "SELECT Id, Ad FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId)))
+        var kategoriler = new List<(long Id, string Ad, string AdEn)>();
+        using (var k = Komut(b, "SELECT Id, Ad, AdEn FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId)))
         using (var r = k.ExecuteReader())
-            while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1)));
+            while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1), r.GetString(2)));
 
         var urunler = new List<PanelUrun>();
         using (var k = Komut(b, """
@@ -40,7 +44,7 @@ public sealed class PanelDeposu(Veritabani db)
                 urunler.Add(new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4),
                     r.GetString(5), r.GetString(6), r.GetInt64(7) == 1));
 
-        return kategoriler.Select(c => new PanelKategori(c.Id, c.Ad, urunler.Where(u => u.KategoriId == c.Id).ToList())).ToList();
+        return kategoriler.Select(c => new PanelKategori(c.Id, c.Ad, urunler.Where(u => u.KategoriId == c.Id).ToList(), c.AdEn)).ToList();
     }
 
     public string? KategoriEkle(long isletmeId, string? ad)
@@ -56,12 +60,13 @@ public sealed class PanelDeposu(Veritabani db)
         return null;
     }
 
-    public string? KategoriAdDegistir(long isletmeId, long kategoriId, string? ad)
+    public string? KategoriAdDegistir(long isletmeId, long kategoriId, string? ad, string? adEn = null)
     {
         if (MetinHatasi(ad, "Kategori adı", 1, 40, out var temiz) is { } h) return h;
+        if (MetinHatasi(adEn, "İngilizce ad", 0, 40, out var temizEn) is { } h2) return h2;
         using var b = db.Ac();
-        return Etkilenen(b, "UPDATE Kategori SET Ad = $a WHERE Id = $k AND IsletmeId = $i RETURNING Id",
-            ("$a", temiz), ("$k", kategoriId), ("$i", isletmeId)) ? null : "Kategori bulunamadı.";
+        return Etkilenen(b, "UPDATE Kategori SET Ad = $a, AdEn = $e WHERE Id = $k AND IsletmeId = $i RETURNING Id",
+            ("$a", temiz), ("$e", temizEn), ("$k", kategoriId), ("$i", isletmeId)) ? null : "Kategori bulunamadı.";
     }
 
     /// <summary>Kategoriyi içindeki ürünlerle birlikte siler.</summary>
@@ -78,13 +83,14 @@ public sealed class PanelDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = Komut(b, """
-            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.Gorsel
+            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.Gorsel, u.Alerjen, u.Secenek, u.AdEn, u.AciklamaEn
             FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
             WHERE u.Id = $u AND c.IsletmeId = $i
             """, ("$u", urunId), ("$i", isletmeId));
         using var r = k.ExecuteReader();
         return r.Read()
-            ? new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetString(5), r.GetString(6), r.GetInt64(7) == 1, r.IsDBNull(8) ? null : r.GetString(8))
+            ? new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetString(5), r.GetString(6), r.GetInt64(7) == 1, r.IsDBNull(8) ? null : r.GetString(8),
+                r.GetString(9), r.GetString(10), r.GetString(11), r.GetString(12))
             : null;
     }
 
@@ -99,6 +105,17 @@ public sealed class PanelDeposu(Veritabani db)
         if (MetinHatasi(u.Rozet, "Rozet", 0, 20, out var rozet) is { } h3) return h3;
         if (MetinHatasi(u.Not, "Kısa not", 0, 30, out var not) is { } h4) return h4;
         if (u.Fiyat is < 0 or > AzamiFiyat) return "Fiyat 0 ile 1.000.000 TL arasında olmalı.";
+        if (MetinHatasi(u.AdEn, "İngilizce ad", 0, 60, out var adEn) is { } h5) return h5;
+        if (MetinHatasi(u.AciklamaEn, "İngilizce açıklama", 0, 300, out var aciklamaEn) is { } h6) return h6;
+        var alerjen = Alerjen.Temizle(u.Alerjen.Split(','));
+        var secenekler = Secenekler.Coz(u.Secenek);
+        if (secenekler.Count > Secenekler.Azami) return $"En fazla {Secenekler.Azami} seçenek eklenebilir.";
+        foreach (var s in secenekler)
+        {
+            if (s.Ad.Trim().Length is < 1 or > 20) return "Seçenek adı 1–20 karakter olmalı.";
+            if (s.Fiyat is < 0 or > AzamiFiyat) return "Seçenek fiyatı 0 ile 1.000.000 TL arasında olmalı.";
+        }
+        var secenek = Secenekler.Yaz(secenekler.Select(s => s with { Ad = s.Ad.Trim() }));
 
         using var b = db.Ac();
         // Hedef kategori de bu işletmenin olmalı
@@ -110,20 +127,23 @@ public sealed class PanelDeposu(Veritabani db)
             if (Sayi(b, "SELECT COUNT(*) FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i", isletmeId) >= AzamiUrun)
                 return $"En fazla {AzamiUrun} ürün eklenebilir.";
             kaydedilen = (long)Calistir(b, """
-                INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Gorunur, Sira)
-                VALUES ($k, $a, $c, $f, $r, $n, $g, COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1)
+                INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Gorunur, Alerjen, Secenek, AdEn, AciklamaEn, Sira)
+                VALUES ($k, $a, $c, $f, $r, $n, $g, $al, $se, $ae, $ce, COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1)
                 RETURNING Id
-                """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not), ("$g", u.Gorunur ? 1 : 0));
+                """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not), ("$g", u.Gorunur ? 1 : 0),
+                ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn));
             return null;
         }
 
         return Etkilenen(b, """
             UPDATE Urun SET KategoriId = $k, Ad = $a, Aciklama = $c, Fiyat = $f, Rozet = $r, Not_ = $n, Gorunur = $g,
+                Alerjen = $al, Secenek = $se, AdEn = $ae, AciklamaEn = $ce,
                 Sira = CASE WHEN KategoriId = $k THEN Sira ELSE COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1 END
             WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)
             RETURNING Id
             """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not),
-            ("$g", u.Gorunur ? 1 : 0), ("$u", urunId), ("$i", isletmeId)) ? null : "Ürün bulunamadı.";
+            ("$g", u.Gorunur ? 1 : 0), ("$u", urunId), ("$i", isletmeId),
+            ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn)) ? null : "Ürün bulunamadı.";
     }
 
     /// <summary>Ürün fotoğrafını değiştirir (null: kaldırır). Eski dosyayı temizlik siler.</summary>
@@ -139,6 +159,70 @@ public sealed class PanelDeposu(Veritabani db)
         if (!Tema.SablonVar(sablon) || !Tema.RenkVar(renk)) return "Geçersiz şablon ya da renk.";
         using var b = db.Ac();
         Calistir(b, "UPDATE Isletme SET Sablon = $s, Renk = $r WHERE Id = $i", ("$s", sablon), ("$r", renk), ("$i", isletmeId));
+        return null;
+    }
+
+    // ================= Kampanyalar =================
+
+    public IReadOnlyList<Kampanya> Kampanyalar(long isletmeId)
+    {
+        using var b = db.Ac();
+        using var k = Komut(b, "SELECT Id, Baslik, Aciklama, Gorsel, Aktif, BaslikEn, AciklamaEn FROM Kampanya WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId));
+        using var r = k.ExecuteReader();
+        var sonuc = new List<Kampanya>();
+        while (r.Read())
+            sonuc.Add(new Kampanya(r.GetInt64(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3), r.GetInt64(4) == 1, r.GetString(5), r.GetString(6)));
+        return sonuc;
+    }
+
+    public Kampanya? Kampanya(long isletmeId, long id) => Kampanyalar(isletmeId).FirstOrDefault(k => k.Id == id);
+
+    public string? KampanyaKaydet(long isletmeId, long? id, KampanyaBilgisi k, out long kaydedilen)
+    {
+        kaydedilen = id ?? 0;
+        if (MetinHatasi(k.Baslik, "Başlık", 1, 50, out var baslik) is { } h1) return h1;
+        if (MetinHatasi(k.Aciklama, "Açıklama", 0, 140, out var aciklama) is { } h2) return h2;
+        if (MetinHatasi(k.BaslikEn, "İngilizce başlık", 0, 50, out var baslikEn) is { } h3) return h3;
+        if (MetinHatasi(k.AciklamaEn, "İngilizce açıklama", 0, 140, out var aciklamaEn) is { } h4) return h4;
+        using var b = db.Ac();
+        if (id is null)
+        {
+            if (Sayi(b, "SELECT COUNT(*) FROM Kampanya WHERE IsletmeId = $i", isletmeId) >= AzamiKampanya)
+                return $"En fazla {AzamiKampanya} kampanya eklenebilir.";
+            kaydedilen = (long)Calistir(b, """
+                INSERT INTO Kampanya (IsletmeId, Baslik, Aciklama, BaslikEn, AciklamaEn, Aktif, Sira)
+                VALUES ($i, $b, $a, $be, $ae, $ak, COALESCE((SELECT MAX(Sira) FROM Kampanya WHERE IsletmeId = $i), 0) + 1)
+                RETURNING Id
+                """, ("$i", isletmeId), ("$b", baslik), ("$a", aciklama), ("$be", baslikEn), ("$ae", aciklamaEn), ("$ak", k.Aktif ? 1 : 0))!;
+            return null;
+        }
+        return Etkilenen(b, """
+            UPDATE Kampanya SET Baslik = $b, Aciklama = $a, BaslikEn = $be, AciklamaEn = $ae, Aktif = $ak
+            WHERE Id = $k AND IsletmeId = $i RETURNING Id
+            """, ("$b", baslik), ("$a", aciklama), ("$be", baslikEn), ("$ae", aciklamaEn), ("$ak", k.Aktif ? 1 : 0), ("$k", id), ("$i", isletmeId))
+            ? null : "Kampanya bulunamadı.";
+    }
+
+    public bool KampanyaGorseli(long isletmeId, long id, string? dosya)
+    {
+        using var b = db.Ac();
+        return Etkilenen(b, "UPDATE Kampanya SET Gorsel = $d WHERE Id = $k AND IsletmeId = $i RETURNING Id", ("$d", dosya), ("$k", id), ("$i", isletmeId));
+    }
+
+    public bool KampanyaSil(long isletmeId, long id)
+    {
+        using var b = db.Ac();
+        return Etkilenen(b, "DELETE FROM Kampanya WHERE Id = $k AND IsletmeId = $i RETURNING Id", ("$k", id), ("$i", isletmeId));
+    }
+
+    public void KampanyaTasi(long isletmeId, long id, int yon) => Tasi("Kampanya", "IsletmeId = $i", id, yon, ("$i", isletmeId));
+
+    /// <summary>İngilizce menü düğmesi ve kapaktaki İngilizce karşılama yazısı.</summary>
+    public string? DilKaydet(long isletmeId, bool ingilizce, string? karsilamaEn)
+    {
+        if (MetinHatasi(karsilamaEn, "İngilizce karşılama yazısı", 0, KarsilamaSiniri, out var temiz) is { } h) return h;
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Ingilizce = $e, KarsilamaEn = $k WHERE Id = $i", ("$e", ingilizce ? 1 : 0), ("$k", temiz), ("$i", isletmeId));
         return null;
     }
 

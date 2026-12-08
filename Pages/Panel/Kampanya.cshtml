@@ -1,0 +1,63 @@
+@page "/panel/kampanya/{id:long?}"
+@model QrMenu.Pages.Panel.KampanyaModel
+@{ ViewData["Baslik"] = Model.Yeni ? "Yeni kampanya" : Model.Baslik; }
+<p><a href="/panel/kampanyalar">← Kampanyalar</a></p>
+<div class="kutu orta-kutu">
+    <h1>@(Model.Yeni ? "Yeni kampanya" : "Kampanyayı düzenle")</h1>
+    <partial name="_PanelMesaj" model="Model" />
+    <form method="post" class="form" enctype="multipart/form-data">
+        <div class="alan">
+            <label for="baslik">Başlık</label>
+            <input id="baslik" type="text" asp-for="Baslik" maxlength="50" required placeholder="Ör. Kahvaltıda çay sınırsız">
+        </div>
+        <div class="alan">
+            <label for="aciklama">Kısa açıklama <span class="panel-aciklama">(isteğe bağlı)</span></label>
+            <input id="aciklama" type="text" asp-for="Aciklama" maxlength="140" placeholder="Ör. Hafta içi 08.00–12.00, serpme kahvaltıyla">
+        </div>
+        <div class="alan">
+            <span class="alan-baslik">Fotoğraf <span class="panel-aciklama">(önerilir)</span></span>
+            @if (Model.Demo)
+            {
+                <p class="panel-aciklama">Demoda fotoğraf yükleme kapalı.</p>
+            }
+            else
+            {
+                <div class="gorsel-sec">
+                    <img id="kampanya-onizleme" class="gorsel-onizleme" src="@(Model.Gorsel is null ? null : "/g/" + Model.Gorsel)" alt="" width="96" height="96" hidden="@(Model.Gorsel is null)">
+                    <div class="gorsel-sec-metin">
+                        <label class="dugme dugme-kucuk dugme-cizgi" for="gorsel">@(Model.Gorsel is null ? "Fotoğraf seç" : "Fotoğrafı değiştir")</label>
+                        <input id="gorsel" name="gorsel" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="gorunmez" data-gorsel="1200" data-onizleme="kampanya-onizleme">
+                        <small class="panel-aciklama">Yatay fotoğraf en iyisi; afiş 16:9 oranında görünür. Yazı fotoğrafın altına yerleşir.</small>
+                        @if (Model.Gorsel is not null)
+                        {
+                            <label class="onay"><input type="checkbox" name="gorselKaldir" value="true"> Fotoğrafı kaldır</label>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+        <details class="alan alt-kutu" open="@(Model.BaslikEn.Length > 0)">
+            <summary class="alan-baslik">İngilizce <span class="panel-aciklama">(isteğe bağlı)</span></summary>
+            <div class="alan">
+                <label for="basliken">İngilizce başlık</label>
+                <input id="basliken" type="text" asp-for="BaslikEn" maxlength="50" placeholder="Ör. Free-flow tea at breakfast">
+            </div>
+            <div class="alan">
+                <label for="aciklamaen">İngilizce açıklama</label>
+                <input id="aciklamaen" type="text" asp-for="AciklamaEn" maxlength="140">
+            </div>
+        </details>
+        <label class="onay"><input type="checkbox" asp-for="Aktif"> Menüde göster</label>
+        <div class="satir-dugmeler">
+            <button type="submit" class="dugme dugme-ana">Kaydet</button>
+            @if (!Model.Yeni)
+            {
+                <button type="submit" asp-page-handler="Sil" class="dugme dugme-cizgi" formnovalidate data-onay="“@Model.Baslik” silinsin mi?">Kampanyayı sil</button>
+            }
+        </div>
+    </form>
+</div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

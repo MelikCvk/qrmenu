@@ -40,6 +40,42 @@
                 <input id="not" type="text" asp-for="Not" maxlength="30" placeholder="2 kişilik, 15 dk, 330 ml">
             </div>
         </div>
+        <fieldset class="alan alt-kutu">
+            <legend class="alan-baslik">Porsiyon / boy seçenekleri <span class="panel-aciklama">(isteğe bağlı)</span></legend>
+            <p class="panel-aciklama">Ör. Küçük 120, Büyük 150. Boş bırakırsanız yalnızca yukarıdaki fiyat görünür.</p>
+            <div class="secenek-satirlari">
+                @for (var i = 0; i < Secenekler.Azami; i++)
+                {
+                    <div class="secenek-satiri">
+                        <input type="text" name="SecenekAd" value="@(i < Model.SecenekAd.Count ? Model.SecenekAd[i] : "")" maxlength="20" placeholder="@(i == 0 ? "Küçük" : i == 1 ? "Büyük" : "Seçenek")" aria-label="Seçenek @(i + 1) adı">
+                        <input type="text" name="SecenekFiyat" value="@(i < Model.SecenekFiyat.Count ? Model.SecenekFiyat[i] : "")" inputmode="decimal" maxlength="15" placeholder="₺" aria-label="Seçenek @(i + 1) fiyatı">
+                    </div>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="alan alt-kutu">
+            <legend class="alan-baslik">Alerjen ve içerik <span class="panel-aciklama">(isteğe bağlı)</span></legend>
+            <div class="alerjen-izgara">
+                @foreach (var a in Alerjen.Liste)
+                {
+                    <label class="alerjen-secenek@(a.Diyet ? " diyet" : "")">
+                        <input type="checkbox" name="Alerjenler" value="@a.Kod" checked="@Model.Alerjenler.Contains(a.Kod)">
+                        <span aria-hidden="true">@a.Simge</span> @a.Tr
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <details class="alan alt-kutu" open="@(Model.Ingilizce || Model.AdEn.Length > 0)">
+            <summary class="alan-baslik">İngilizce <span class="panel-aciklama">(@(Model.Ingilizce ? "İngilizce menü açık" : "Görünüm → Dil'den açılır"))</span></summary>
+            <div class="alan">
+                <label for="aden">İngilizce ad</label>
+                <input id="aden" type="text" asp-for="AdEn" maxlength="60" placeholder="Ör. Turkish Breakfast">
+            </div>
+            <div class="alan">
+                <label for="aciklamaen">İngilizce açıklama</label>
+                <textarea id="aciklamaen" asp-for="AciklamaEn" maxlength="300" placeholder="Boş bırakırsanız Türkçesi görünür"></textarea>
+            </div>
+        </details>
         <div class="alan">
             <span class="alan-baslik">Fotoğraf <span class="panel-aciklama">(isteğe bağlı)</span></span>
             @if (Model.Demo)

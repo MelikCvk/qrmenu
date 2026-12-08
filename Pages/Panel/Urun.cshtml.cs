@@ -4,7 +4,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Panel;
 
 /// <summary>Ürün ekleme (/panel/urun?kategori=5) ve düzenleme (/panel/urun/12).</summary>
-public class UrunModel(PanelDeposu panel, GorselDeposu gorseller) : PanelSayfasi
+public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu menu) : PanelSayfasi
 {
     public IReadOnlyList<PanelKategori> Kategoriler { get; private set; } = [];
     public bool Yeni { get; private set; }
@@ -17,9 +17,37 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller) : PanelSayfasi
     [BindProperty] public bool Gorunur { get; set; } = true;
     [BindProperty] public long KategoriId { get; set; }
     public string? Gorsel { get; private set; }
+    [BindProperty] public string AdEn { get; set; } = "";
+    [BindProperty] public string AciklamaEn { get; set; } = "";
+    [BindProperty] public List<string> Alerjenler { get; set; } = [];
+    [BindProperty] public List<string> SecenekAd { get; set; } = [];
+    [BindProperty] public List<string> SecenekFiyat { get; set; } = [];
+    public bool Ingilizce { get; private set; }
+
+    private void Hazirla() => Ingilizce = menu.IsletmeBul(IsletmeId)?.Ingilizce ?? false;
+
+    /// <summary>Formdaki seçenek satırları → saklama biçimi. Boş satırlar atlanır.</summary>
+    private string? SecenekleriOku(out string kayit)
+    {
+        kayit = "";
+        var liste = new List<Secenek>();
+        for (var i = 0; i < Math.Max(SecenekAd.Count, SecenekFiyat.Count); i++)
+        {
+            var ad = i < SecenekAd.Count ? (SecenekAd[i] ?? "").Trim() : "";
+            var f = i < SecenekFiyat.Count ? (SecenekFiyat[i] ?? "").Trim() : "";
+            if (ad.Length == 0 && f.Length == 0) continue;
+            if (ad.Length == 0) return "Seçeneğin adını yazın (ör. Büyük).";
+            if (PanelDeposu.FiyatOku(f) is not { } kurus) return $"“{ad}” seçeneğinin fiyatını rakamla yazın.";
+            if (ad.Contains('\t') || ad.Contains('\n')) return "Seçenek adı geçersiz.";
+            liste.Add(new Secenek(ad, kurus));
+        }
+        kayit = Secenekler.Yaz(liste);
+        return null;
+    }
 
     public IActionResult OnGet(long? id, long? kategori)
     {
+        Hazirla();
         Kategoriler = panel.Menu(IsletmeId);
         if (Kategoriler.Count == 0) { MesajVer("Ürün eklemeden önce bir kategori ekleyin."); return Redirect("/panel/menu"); }
         Yeni = id is null;
@@ -27,6 +55,11 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller) : PanelSayfasi
         {
             if (panel.Urun(IsletmeId, urunId) is not { } u) return NotFound();
             (Ad, Aciklama, Fiyat, Rozet, Not, Gorunur, KategoriId, Gorsel) = (u.Ad, u.Aciklama, PanelDeposu.FiyatYaz(u.Fiyat), u.Rozet, u.Not, u.Gorunur, u.KategoriId, u.Gorsel);
+            (AdEn, AciklamaEn) = (u.AdEn, u.AciklamaEn);
+            Alerjenler = u.Alerjen.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+            var s = Secenekler.Coz(u.Secenek);
+            SecenekAd = s.Select(x => x.Ad).ToList();
+            SecenekFiyat = s.Select(x => PanelDeposu.FiyatYaz(x.Fiyat)).ToList();
         }
         else
         {
@@ -38,9 +71,11 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller) : PanelSayfasi
     public async Task<IActionResult> OnPostAsync(long? id, string? sonra, IFormFile? gorsel, bool gorselKaldir)
     {
         Yeni = id is null;
+        Hazirla();
         Kategoriler = panel.Menu(IsletmeId);
         if (id is { } mevcut) Gorsel = panel.Urun(IsletmeId, mevcut)?.Gorsel;
         if (PanelDeposu.FiyatOku(Fiyat) is not { } kurus) { Hata = "Fiyatı rakamla yazın (ör. 125 ya da 125,50)."; return Page(); }
+        if (SecenekleriOku(out var secenek) is { } sh) { Hata = sh; return Page(); }
 
         // Fotoğrafı önce denetle: geçersizse ürün de kaydedilmesin, kullanıcı formu düzeltsin
         string? yeniGorsel = null;
@@ -50,7 +85,8 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller) : PanelSayfasi
             if (Hata is not null) return Page();
         }
 
-        Hata = panel.UrunKaydet(IsletmeId, id, new UrunBilgisi(Ad, Aciklama, kurus, Rozet, Not, Gorunur, KategoriId), out var urunId);
+        Hata = panel.UrunKaydet(IsletmeId, id, new UrunBilgisi(Ad, Aciklama, kurus, Rozet, Not, Gorunur, KategoriId,
+            string.Join(",", Alerjenler), secenek, AdEn, AciklamaEn), out var urunId);
         if (Hata is not null) return Page();
         if (yeniGorsel is not null) panel.UrunGorseli(IsletmeId, urunId, yeniGorsel);
         else if (gorselKaldir) panel.UrunGorseli(IsletmeId, urunId, null);

@@ -54,29 +54,34 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
             using var islem = b.BeginTransaction();
 
             var id = (long)Veritabani.Calistir(b, """
-                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis, Logo, Sablon, Renk, Kapak, Karsilama)
-                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b, Logo, Sablon, Renk, Kapak, Karsilama FROM Isletme WHERE Id = $sablon
+                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn)
+                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn FROM Isletme WHERE Id = $sablon
                 RETURNING Id
                 """, ("$s", slug), ("$g", Anahtar.Uret(24)), ("$o", simdi), ("$b", bitis), ("$sablon", sablon))!;
 
             // Kategoriler ve ürünler: eski → yeni kategori kimliği eşlemesiyle
-            var kategoriler = new List<(long Id, string Ad, long Sira)>();
+            var kategoriler = new List<(long Id, string Ad, long Sira, string AdEn)>();
             using (var k = b.CreateCommand())
             {
-                k.CommandText = "SELECT Id, Ad, Sira FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id";
+                k.CommandText = "SELECT Id, Ad, Sira, AdEn FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id";
                 k.Parameters.AddWithValue("$i", sablon);
                 using var r = k.ExecuteReader();
-                while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1), r.GetInt64(2)));
+                while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1), r.GetInt64(2), r.GetString(3)));
             }
-            foreach (var (eski, ad, sira) in kategoriler)
+            foreach (var (eski, ad, sira, adEn) in kategoriler)
             {
-                var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira) VALUES ($i, $a, $s) RETURNING Id",
-                    ("$i", id), ("$a", ad), ("$s", sira))!;
+                var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira, AdEn) VALUES ($i, $a, $s, $e) RETURNING Id",
+                    ("$i", id), ("$a", ad), ("$s", sira), ("$e", adEn))!;
                 Veritabani.Calistir(b, """
-                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel)
-                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
+                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn)
+                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
                     """, ("$yeni", yeni), ("$eski", eski));
             }
+
+            Veritabani.Calistir(b, """
+                INSERT INTO Kampanya (IsletmeId, Baslik, Aciklama, BaslikEn, AciklamaEn, Gorsel, Aktif, Sira)
+                SELECT $i, Baslik, Aciklama, BaslikEn, AciklamaEn, Gorsel, Aktif, Sira FROM Kampanya WHERE IsletmeId = $sablon
+                """, ("$i", id), ("$sablon", sablon));
 
             // Masalar: her kopyanın QR kodu kendine özgü
             var masalar = new List<(string Ad, long Sira)>();
