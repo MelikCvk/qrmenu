@@ -1,3 +1,4 @@
+@inject QrMenu.Services.MarkaAyari Marka
 @using System.Security.Claims
 @{
     var yonetimde = Context.Request.Path.StartsWithSegments("/yonetim");
@@ -13,14 +14,14 @@
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#1c1917">
     <title>@ViewData["Baslik"] · QR Menü</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="/site-ikonu">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
 </head>
 <body class="panel-sayfasi">
     <header class="panel-ust">
         <a class="panel-marka" href="@(yonetimde ? "/yonetim" : "/panel")">
-            <img src="/favicon.svg" alt="" width="32" height="32">
-            <span>QR Menü @(yonetimde ? "· Yönetim" : "")</span>
+            <img src="/site-ikonu" alt="" width="32" height="32" style="object-fit:contain">
+            <span>@Marka.Oku().MarkaAdi @(yonetimde ? "· Yönetim" : "")</span>
         </a>
         @if (girisli)
         {
@@ -28,6 +29,7 @@
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
                 @if (yonetimde)
                 {
+                    <a href="/yonetim/marka">Logo ve marka</a>
                     <a href="/yonetim/yapayzeka">Yapay zekâ</a>
                     <a href="/yonetim/sifre">Şifre</a>
                 }

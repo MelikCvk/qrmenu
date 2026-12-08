@@ -40,6 +40,7 @@ builder.Services.AddSingleton<DemoPanel>();
 builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddSingleton<GorselDeposu>();
 builder.Services.AddSingleton<YapayZekaAyari>();
+builder.Services.AddSingleton<MarkaAyari>();
 builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<ClaudeCevirmen>>())
 {
     // Yalnızca geliştirmede: uçtan uca denemeler için sahte Claude sunucusu
@@ -100,6 +101,7 @@ DemoVeri.GorselleriEkle(db, yollar, app.Services.GetRequiredService<GorselDeposu
 DemoVeri.GorunumuGuncelle(db, yollar);
 DemoVeri.IcerikGuncelle(db, yollar);
 app.Services.GetRequiredService<HesapDeposu>(); // kurulum kodu dosyası hemen oluşsun
+app.Services.GetRequiredService<MarkaAyari>(); // güncelleme sayfası (bakim.htm) güncel ayarlarla yazılsın
 
 if (!app.Environment.IsDevelopment())
 {
@@ -159,6 +161,14 @@ app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>
 {
     if (gorseller.Bul(ad) is not var (yol, tur)) return Results.NotFound();
     http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+    return Results.File(yol, tur);
+});
+
+// Sekme ve panel ikonu: yönetimde yüklenen logo, yoksa varsayılan işaret
+app.MapGet("/site-ikonu", (MarkaAyari marka, HttpContext http) =>
+{
+    if (marka.Logo() is not var (yol, tur)) return Results.Redirect("/favicon.svg");
+    http.Response.Headers.CacheControl = "public, max-age=300";
     return Results.File(yol, tur);
 });
 
