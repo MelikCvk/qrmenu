@@ -27,6 +27,20 @@ public sealed class SiteTestleri : IDisposable
     }
 
     [Fact]
+    public void Veri_sorumlusu_bos_kaydedilirse_varsayilan_kullanilir()
+    {
+        Assert.Equal(SiteIcerigi.VarsayilanVeriSorumlusu, _site.Oku().VeriSorumlusu);
+        var s = _site.Kopya();
+        s.VeriSorumlusu = "  ";
+        Assert.Null(_site.Kaydet(s));
+        Assert.Equal("Melik Çevik", _site.Oku().VeriSorumlusu);
+        s = _site.Kopya();
+        s.VeriSorumlusu = "Ayşe Yılmaz";
+        Assert.Null(_site.Kaydet(s));
+        Assert.Equal("Ayşe Yılmaz", _site.Oku().VeriSorumlusu);
+    }
+
+    [Fact]
     public void Kaydedilen_icerik_okunur_kopya_bagimsizdir_sifirla_doner()
     {
         var s = _site.Kopya();
