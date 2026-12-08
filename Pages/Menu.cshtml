@@ -287,6 +287,11 @@
                 <span>@Model.T("Hesap iste")</span>
             </button>
         </div>
+        @if (Model.Isletme.Slug == DemoVeri.Slug || DemoPanel.DemoMu(Model.Isletme.Slug))
+        {
+            @* Demo: çağrının nereye düştüğünü misafir de görebilsin *@
+            <a class="cagri-demo" href="/garson/@Model.Isletme.Slug#@Model.Isletme.GarsonAnahtari" target="_blank" rel="noopener">@Model.T("Demo: çağrıyı garson ekranında görün →")</a>
+        }
     </div>
 }
 

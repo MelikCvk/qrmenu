@@ -173,6 +173,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 }
 .cagri-mesaj { font-size: 14px; font-weight: 700; text-align: center; color: var(--metin-2); }
 .cagri-mesaj:empty { display: none; }
+.cagri-demo { display: block; text-align: center; font-size: 13px; font-weight: 700; color: var(--metin-2); text-decoration: underline; }
 .cagri-mesaj.iyi { color: #15803d; }
 .cagri-mesaj.uyari { color: #b91c1c; }
 .cagri-dugmeler { display: flex; gap: 10px; }
@@ -612,6 +613,7 @@ html:has(.sablon-klasik) { background: #e9e0cf; }
 .t-qr img { width: 112px; height: 112px; border-radius: 10px; image-rendering: pixelated; flex-shrink: 0; }
 .t-qr strong { font-size: 15px; font-weight: 800; }
 .t-qr p { font-size: 14px; color: var(--gri); margin-top: 4px; }
+.t-qr-garson { margin-top: 8px; }
 
 /* Sahne: telefon + garson tableti */
 .sahne { position: relative; display: grid; justify-items: center; gap: 20px; transition: opacity .45s; }

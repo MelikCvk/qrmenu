@@ -96,6 +96,7 @@ public static class Ceviri
         ["Fiyatlara KDV dahildir."] = "Prices include VAT.",
         ["Garson çağır"] = "Call waiter",
         ["Hesap iste"] = "Request bill",
+        ["Demo: çağrıyı garson ekranında görün →"] = "Demo: see the call on the waiter screen →",
         ["İşletme şu an kapalı; çağrı yapılamıyor."] = "We are closed right now; calls are unavailable.",
         ["Kapat"] = "Close",
         ["Alerjen ve içerik"] = "Allergens & diet",

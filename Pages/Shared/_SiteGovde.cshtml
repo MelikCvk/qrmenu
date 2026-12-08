@@ -73,7 +73,8 @@
                             <img src="@Model.MasaQr" alt="Örnek Kafe demo masası QR kodu" width="112" height="112">
                             <div>
                                 <strong>Kendi telefonunuzla deneyin</strong>
-                                <p>Kamerayla okutun: @Model.Demo!.Ad, @Gorunum.MasaEtiketi(Model.MasaAdi) menüsü açılır. Garson çağırmayı da deneyebilirsiniz.</p>
+                                <p>1. Garson ekranını bu bilgisayarda açın. 2. QR'ı telefonla okutun, @Model.Demo!.Ad @Gorunum.MasaEtiketi(Model.MasaAdi) menüsünde “Garson çağır”a basın: çağrı anında ekrana düşer.</p>
+                                <a class="dugme dugme-kucuk dugme-cizgi t-qr-garson" href="/garson/@Model.Demo.Slug#@Model.Demo.GarsonAnahtari" target="_blank" rel="noopener">Garson ekranını aç</a>
                             </div>
                         </div>
                     }
