@@ -41,6 +41,7 @@ builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddSingleton<GorselDeposu>();
 builder.Services.AddSingleton<YapayZekaAyari>();
 builder.Services.AddSingleton<MarkaAyari>();
+builder.Services.AddSingleton<SiteDeposu>();
 builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<ClaudeCevirmen>>())
 {
     // Yalnızca geliştirmede: uçtan uca denemeler için sahte Claude sunucusu
@@ -48,7 +49,11 @@ builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequired
 });
 builder.Services.AddSingleton<CeviriServisi>();
 // Fotoğraflar tarayıcıda küçültülüp gelir; büyük yüklemeyi baştan kes
-builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 2_000_000);
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
+{
+    o.MultipartBodyLengthLimit = 2_000_000;
+    o.ValueCountLimit = 4096; // site düzenleyicisi tek formda çok alan gönderir
+});
 builder.Services.AddHostedService<DemoTemizleyici>();
 
 // Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın

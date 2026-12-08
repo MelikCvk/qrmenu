@@ -75,6 +75,7 @@ public sealed class Veritabani
         if (surum < 6) Adim(b, 6, V6);
         if (surum < 7) Adim(b, 7, V7);
         if (surum < 8) Adim(b, 8, V8);
+        if (surum < 9) Adim(b, 9, V9);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -193,6 +194,14 @@ public sealed class Veritabani
         """;
 
     /// <summary>Kampanyalar, alerjen / porsiyon seçenekleri ve İngilizce menü.</summary>
+    // Tanıtım sitesinin yönetimden düzenlenen içeriği (tek JSON belgesi)
+    private const string V9 = """
+        CREATE TABLE SiteIcerik (
+            Ad   TEXT PRIMARY KEY,
+            Json TEXT NOT NULL
+        );
+        """;
+
     private const string V8 = """
         CREATE TABLE Kampanya (
             Id         INTEGER PRIMARY KEY,

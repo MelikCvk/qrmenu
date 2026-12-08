@@ -1,0 +1,208 @@
+@page
+@model QrMenu.Pages.Yonetim.SiteModel
+@{
+    ViewData["Baslik"] = "Site içeriği";
+    var s = Model.Icerik;
+
+    void Secenekler(IEnumerable<(string Kod, string Ad)> liste, string secili)
+    {
+        foreach (var (kod, ad) in liste)
+        {
+            <!option value="@kod" selected="@(kod == secili)">@ad</!option>
+        }
+    }
+
+    // Üst menü, alt bilgi ve bölüm düğmeleri için aynı satır
+    void Baglantilar(List<SiteBaglanti> liste, string onEk, string silIslem)
+    {
+        for (var i = 0; i < liste.Count; i++)
+        {
+            var b = liste[i];
+            <div class="site-baglanti">
+                <input name="@($"{onEk}[{i}].Metin")" value="@b.Metin" maxlength="40" placeholder="Yazı (ör. Bilgi al)" aria-label="Bağlantı yazısı">
+                <input name="@($"{onEk}[{i}].Adres")" value="@b.Adres" maxlength="300" placeholder="/demo, #nasil, https://…" aria-label="Adres">
+                <select name="@($"{onEk}[{i}].Stil")" aria-label="Görünüm">@{ Secenekler(Site.Stiller, b.Stil); }</select>
+                <button type="submit" name="islem" value="@($"{silIslem}:{i}")" class="baglanti-dugme" aria-label="Bağlantıyı sil">Sil</button>
+            </div>
+        }
+    }
+}
+<form method="post" enctype="multipart/form-data" class="site-duzen" id="site-formu" data-kirli="@(Model.Kirli ? "1" : "0")">
+    <div class="site-cubuk">
+        <div>
+            <h1>Site içeriği</h1>
+            <p class="panel-aciklama">Ana sayfadaki her şey: logo, menü, bölümler, düğmeler. <strong>Kaydet</strong>'e basana kadar site değişmez.</p>
+        </div>
+        <div class="satir-dugmeler">
+            <button type="submit" name="islem" value="kaydet" class="dugme dugme-ana">Kaydet</button>
+            <a class="dugme dugme-cizgi" href="/" target="_blank" rel="noopener">Siteyi aç</a>
+        </div>
+    </div>
+
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    else if (Model.Kirli) { <p class="uyari-kutu bilgi" role="status">Kaydedilmemiş değişiklikler var. Yayına almak için <strong>Kaydet</strong>'e basın.</p> }
+    else if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+
+    <fieldset class="kutu">
+        <legend>Marka ve görünüm</legend>
+        <div class="izgara-2">
+            <div class="alan"><label for="marka">Marka adı</label><input id="marka" name="Icerik.MarkaAd" value="@s.MarkaAd" maxlength="40" required></div>
+            <div class="alan"><label for="markaalt">Yanındaki küçük yazı</label><input id="markaalt" name="Icerik.MarkaAlt" value="@s.MarkaAlt" maxlength="30"></div>
+            <div class="alan"><label for="renk">Ana renk</label><select id="renk" name="Icerik.Renk">@{ Secenekler(Site.Renkler, s.Renk); }</select></div>
+            <div class="alan">
+                <span class="site-etiket">Logo</span>
+                <input type="hidden" name="Icerik.Logo" value="@s.Logo">
+                <div class="gorsel-sec">
+                    <img id="logo-onizleme" class="gorsel-onizleme" src="@(s.Logo is null ? "/site-ikonu" : "/g/" + s.Logo)" alt="" width="56" height="56">
+                    <small class="panel-aciklama">Seçmezseniz “Logo ve marka”daki genel logo kullanılır.</small>
+                    <div>
+                        <label class="dugme dugme-kucuk dugme-cizgi" for="logoDosya">Logo seç</label>
+                        <input id="logoDosya" name="logoDosya" type="file" accept="image/png,image/jpeg,image/webp" class="gorunmez" data-gorsel="256" data-saydam="1" data-onizleme="logo-onizleme">
+                        @if (s.Logo is not null) { <button type="submit" name="islem" value="logo-kaldir" class="baglanti-dugme">Logoyu kaldır</button> }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="kutu">
+        <legend>Arama motoru</legend>
+        <div class="alan"><label for="seob">Sayfa başlığı (tarayıcı sekmesi)</label><input id="seob" name="Icerik.SeoBaslik" value="@s.SeoBaslik" maxlength="70"></div>
+        <div class="alan"><label for="seoa">Google'da görünen açıklama</label><textarea id="seoa" name="Icerik.SeoAciklama" maxlength="160" rows="2">@s.SeoAciklama</textarea></div>
+    </fieldset>
+
+    <fieldset class="kutu">
+        <legend>Üst menü</legend>
+        <p class="panel-aciklama">Bir bölüme götürmek için adrese <code>#</code> ile bölümün bağlantı adını yazın (ör. <code>#nasil</code>).</p>
+        @{ Baglantilar(s.UstBaglantilar, "Icerik.UstBaglantilar", "ust-sil"); }
+        @if (s.UstBaglantilar.Count < Site.AzamiBaglanti) { <div><button type="submit" name="islem" value="ust-ekle" class="dugme dugme-kucuk dugme-cizgi">+ Bağlantı ekle</button></div> }
+    </fieldset>
+
+    <h2 class="site-ara-baslik">Bölümler <span class="panel-aciklama">· @s.Bolumler.Count / @Site.AzamiBolum · sitede yukarıdan aşağı bu sırayla görünür</span></h2>
+
+    @for (var i = 0; i < s.Bolumler.Count; i++)
+    {
+        var b = s.Bolumler[i];
+        var t = Site.Tur(b.Tur);
+        var on = $"Icerik.Bolumler[{i}]";
+        <details class="kutu site-bolum @(b.Gorunur ? "" : "site-gizli")" id="@b.Kimlik" open="@(b.Kimlik == Model.Acik || Model.Acik == "*")">
+            <summary>
+                <span class="site-bolum-no">@(i + 1)</span>
+                <span class="site-bolum-ad"><strong>@(b.Baslik.Length > 0 ? b.Baslik : "(başlıksız)")</strong><small>@t.Ad@(b.Gorunur ? "" : " · gizli")</small></span>
+            </summary>
+            <input type="hidden" name="@($"{on}.Kimlik")" value="@b.Kimlik">
+            <input type="hidden" name="@($"{on}.Tur")" value="@b.Tur">
+            <input type="hidden" name="@($"{on}.Gorsel")" value="@b.Gorsel">
+
+            <div class="site-bolum-araclar">
+                <label class="onay"><input type="checkbox" name="@($"{on}.Gorunur")" value="true" checked="@b.Gorunur"> Sitede göster</label>
+                <input type="hidden" name="@($"{on}.Gorunur")" value="false">
+                <span class="satir-dugmeler">
+                    <button type="submit" name="islem" value="yukari:@i" class="dugme dugme-kucuk dugme-cizgi" disabled="@(i == 0)" aria-label="Yukarı taşı">↑</button>
+                    <button type="submit" name="islem" value="asagi:@i" class="dugme dugme-kucuk dugme-cizgi" disabled="@(i == s.Bolumler.Count - 1)" aria-label="Aşağı taşı">↓</button>
+                    <button type="submit" name="islem" value="sil:@i" class="dugme dugme-kucuk dugme-cizgi" data-onay="Bu bölüm silinsin mi? (Kaydet'e basana kadar sitede kalır)">Bölümü sil</button>
+                </span>
+            </div>
+
+            <div class="izgara-2">
+                <div class="alan"><label for="rozet-@i">Üst küçük yazı (rozet)</label><input id="rozet-@i" name="@($"{on}.Rozet")" value="@b.Rozet" maxlength="40" placeholder="Ör. Restoran · Kafe · Otel"></div>
+                <div class="alan"><label for="capa-@i">Bağlantı adı <small class="panel-aciklama">(menüden #ile gelmek için)</small></label><input id="capa-@i" name="@($"{on}.Capa")" value="@b.Capa" maxlength="30" pattern="[a-z0-9\-]*" placeholder="ör. nasil"></div>
+            </div>
+            <div class="alan"><label for="baslik-@i">Başlık</label><input id="baslik-@i" name="@($"{on}.Baslik")" value="@b.Baslik" maxlength="120"></div>
+            <div class="alan"><label for="aciklama-@i">Metin <small class="panel-aciklama">(her satır ayrı paragraf)</small></label><textarea id="aciklama-@i" name="@($"{on}.Aciklama")" maxlength="800" rows="3">@b.Aciklama</textarea></div>
+
+            @if (t.Kod == "hero")
+            {
+                <label class="onay"><input type="checkbox" name="@($"{on}.Demo")" value="true" checked="@b.Demo"> Yanında canlı demo telefonu ve QR kodu göster</label>
+                <input type="hidden" name="@($"{on}.Demo")" value="false">
+            }
+            else
+            {
+                <input type="hidden" name="@($"{on}.Demo")" value="false">
+            }
+
+            @if (t.Gorsel)
+            {
+                <div class="izgara-2">
+                    <div class="alan">
+                        <span class="site-etiket">Görsel</span>
+                        <div class="gorsel-sec">
+                            <img id="gorsel-onizleme-@b.Kimlik" class="gorsel-onizleme" src="@(b.Gorsel is null ? null : "/g/" + b.Gorsel)" alt="" width="96" height="96" hidden="@(b.Gorsel is null)">
+                            <div>
+                                <label class="dugme dugme-kucuk dugme-cizgi" for="gorsel-@b.Kimlik">@(b.Gorsel is null ? "Fotoğraf seç" : "Fotoğrafı değiştir")</label>
+                                <input id="gorsel-@b.Kimlik" name="gorsel_@b.Kimlik" type="file" accept="image/png,image/jpeg,image/webp" class="gorunmez" data-gorsel="1400" data-onizleme="gorsel-onizleme-@b.Kimlik">
+                                @if (b.Gorsel is not null) { <button type="submit" name="islem" value="gorsel-kaldir:@i" class="baglanti-dugme">Kaldır</button> }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="alan"><label for="yon-@i">Görselin yeri</label><select id="yon-@i" name="@($"{on}.Yon")">@{ Secenekler([("sag", "Sağda"), ("sol", "Solda")], b.Yon); }</select></div>
+                </div>
+            }
+            else
+            {
+                <input type="hidden" name="@($"{on}.Yon")" value="@b.Yon">
+            }
+
+            @if (t.Ogeler)
+            {
+                <div class="site-ogeler">
+                    <span class="site-etiket">@(t.OgeAdi)lar <small class="panel-aciklama">(@b.Ogeler.Count / @Site.AzamiOge)</small></span>
+                    @for (var j = 0; j < b.Ogeler.Count; j++)
+                    {
+                        var o = b.Ogeler[j];
+                        <div class="site-oge">
+                            <span class="site-oge-no">@(j + 1)</span>
+                            <div class="site-oge-alanlar">
+                                <input name="@($"{on}.Ogeler[{j}].Baslik")" value="@o.Baslik" maxlength="100" placeholder="@(t.Kod == "sss" ? "Soru" : "Başlık")" aria-label="@t.OgeAdi başlığı">
+                                <textarea name="@($"{on}.Ogeler[{j}].Metin")" maxlength="500" rows="2" placeholder="@(t.Kod == "sss" ? "Cevap" : "Metin")" aria-label="@t.OgeAdi metni">@o.Metin</textarea>
+                            </div>
+                            <span class="site-oge-araclar">
+                                <button type="submit" name="islem" value="oge-yukari:@i:@j" class="baglanti-dugme" disabled="@(j == 0)" aria-label="Yukarı taşı">↑</button>
+                                <button type="submit" name="islem" value="oge-sil:@i:@j" class="baglanti-dugme">Sil</button>
+                            </span>
+                        </div>
+                    }
+                    @if (b.Ogeler.Count < Site.AzamiOge) { <div><button type="submit" name="islem" value="oge-ekle:@i" class="dugme dugme-kucuk dugme-cizgi">+ @t.OgeAdi ekle</button></div> }
+                </div>
+            }
+
+            <div class="site-ogeler">
+                <span class="site-etiket">Düğmeler <small class="panel-aciklama">(@b.Dugmeler.Count / @Site.AzamiDugme)</small></span>
+                @{ Baglantilar(b.Dugmeler, $"{on}.Dugmeler", $"dugme-sil:{i}"); }
+                @if (b.Dugmeler.Count < Site.AzamiDugme) { <div><button type="submit" name="islem" value="dugme-ekle:@i" class="dugme dugme-kucuk dugme-cizgi">+ Düğme ekle</button></div> }
+            </div>
+        </details>
+    }
+
+    @if (s.Bolumler.Count < Site.AzamiBolum)
+    {
+        <div class="kutu site-ekle">
+            <div class="alan">
+                <label for="yeniTur">Yeni bölüm ekle</label>
+                <select id="yeniTur" name="yeniTur">
+                    @foreach (var t in Site.Turler) { <option value="@t.Kod">@t.Ad: @t.Aciklama</option> }
+                </select>
+            </div>
+            <button type="submit" name="islem" value="bolum-ekle" class="dugme dugme-cizgi">+ Bölümü ekle</button>
+        </div>
+    }
+
+    <fieldset class="kutu">
+        <legend>Alt bilgi</legend>
+        <div class="alan"><label for="altmetin">Yazı</label><input id="altmetin" name="Icerik.AltMetin" value="@s.AltMetin" maxlength="80"></div>
+        @{ Baglantilar(s.AltBaglantilar, "Icerik.AltBaglantilar", "alt-sil"); }
+        @if (s.AltBaglantilar.Count < Site.AzamiBaglanti) { <div><button type="submit" name="islem" value="alt-ekle" class="dugme dugme-kucuk dugme-cizgi">+ Bağlantı ekle</button></div> }
+    </fieldset>
+
+    <div class="satir-dugmeler">
+        <button type="submit" name="islem" value="kaydet" class="dugme dugme-ana">Kaydet ve yayına al</button>
+    </div>
+</form>
+
+<form method="post" asp-page-handler="Sifirla" class="site-sifirla">
+    <button type="submit" class="baglanti-dugme" data-onay="Bütün site içeriği ilk hâline dönsün mü? Bu geri alınamaz.">Siteyi ilk hâline döndür</button>
+</form>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

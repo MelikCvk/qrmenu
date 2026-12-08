@@ -69,6 +69,8 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
             using var r = k.ExecuteReader();
             while (r.Read()) kullanilan.Add(r.GetString(0));
         }
+        // Tanıtım sitesindeki logo ve bölüm görselleri JSON içinde durur
+        foreach (var ad in SiteDeposu.Gorseller(db)) kullanilan.Add(ad);
 
         var sinir = zaman.GetUtcNow().UtcDateTime - YetimBeklemesi;
         var silinen = 0;
@@ -106,6 +108,8 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         const string harfler = "abcdefghijklmnopqrstuvwxyz0123456789";
         return string.Create(24, 0, (s, _) => { for (var i = 0; i < s.Length; i++) s[i] = harfler[RandomNumberGenerator.GetInt32(harfler.Length)]; });
     }
+
+    public static bool GecerliAd(string? ad) => ad is not null && AdDeseni().IsMatch(ad);
 
     [GeneratedRegex(@"^[a-z0-9]{24}\.(?:jpg|png|webp)$")]
     private static partial Regex AdDeseni();

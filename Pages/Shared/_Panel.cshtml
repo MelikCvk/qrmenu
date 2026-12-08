@@ -20,7 +20,7 @@
 <body class="panel-sayfasi">
     <header class="panel-ust">
         <a class="panel-marka" href="@(yonetimde ? "/yonetim" : "/panel")">
-            <img src="/site-ikonu" alt="" width="32" height="32" style="object-fit:contain">
+            <img class="logo-sigdir" src="/site-ikonu" alt="" width="32" height="32">
             <span>@Marka.Oku().MarkaAdi @(yonetimde ? "· Yönetim" : "")</span>
         </a>
         @if (girisli)
@@ -29,6 +29,7 @@
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
                 @if (yonetimde)
                 {
+                    <a href="/yonetim/site">Site</a>
                     <a href="/yonetim/marka">Logo ve marka</a>
                     <a href="/yonetim/yapayzeka">Yapay zekâ</a>
                     <a href="/yonetim/sifre">Şifre</a>

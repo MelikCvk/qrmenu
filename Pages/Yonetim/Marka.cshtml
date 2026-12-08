@@ -10,7 +10,7 @@
     <form method="post" enctype="multipart/form-data" class="form">
         <div class="alan">
             <label>Logo</label>
-            <p><img src="/site-ikonu?v=@Model.Surum" alt="" style="height:56px;max-width:220px;object-fit:contain"> <small>@(Model.LogoVar ? "Yüklediğiniz logo" : "Varsayılan işaret")</small></p>
+            <p><img src="/site-ikonu?v=@Model.Surum" alt="" class="logo-sigdir marka-onizleme"> <small>@(Model.LogoVar ? "Yüklediğiniz logo" : "Varsayılan işaret")</small></p>
             <input id="logo" type="file" name="Logo" accept="image/png,image/jpeg,image/webp">
             <small>PNG (şeffaf arka planlı), JPG ya da WebP; en fazla 1 MB.</small>
         </div>

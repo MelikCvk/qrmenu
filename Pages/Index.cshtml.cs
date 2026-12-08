@@ -8,8 +8,10 @@ namespace QrMenu.Pages;
 /// yanındaki QR, ziyaretçinin kendi telefonuyla aynı demo masayı denemesi içindir.
 /// Demo işletme yoksa (silinmiş / askıda) demo bölümü sessizce gizlenir.
 /// </summary>
-public class IndexModel(MenuDeposu menu) : PageModel
+public class IndexModel(MenuDeposu menu, SiteDeposu site) : PageModel
 {
+    public SiteIcerigi Icerik { get; private set; } = null!;
+
     public Isletme? Demo { get; private set; }
     public IReadOnlyList<MenuKategori> Kategoriler { get; private set; } = [];
     public string MasaAdi { get; private set; } = "";
@@ -18,6 +20,9 @@ public class IndexModel(MenuDeposu menu) : PageModel
 
     public void OnGet()
     {
+        Icerik = site.Oku();
+        // Canlandırma yoksa demo menüsünü hiç sorgulama
+        if (!Icerik.Bolumler.Any(b => b.Gorunur && b.Demo) && !Icerik.Bolumler.Any(b => b.Dugmeler.Any(d => d.Adres == $"/{DemoVeri.Slug}"))) return;
         Demo = menu.AktifIsletme(DemoVeri.Slug);
         if (Demo is null) return;
 
@@ -33,4 +38,7 @@ public class IndexModel(MenuDeposu menu) : PageModel
 
     public string BasHarfler => Demo is null ? "" :
         string.Concat(Demo.Ad.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpper(s[0], new System.Globalization.CultureInfo("tr-TR"))));
+
+    /// <summary>Örnek Kafe'ye giden düğme, garson çağırmanın da denenebilmesi için demo masasına açılır.</summary>
+    public string Adres(string adres) => adres == $"/{DemoVeri.Slug}" && MasaAdresi is not null ? MasaAdresi : adres;
 }

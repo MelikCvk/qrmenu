@@ -1,0 +1,121 @@
+@model QrMenu.Pages.IndexModel
+@* Ana sayfadaki canlı telefon + garson ekranı canlandırması (tanitim.js). Yalnızca bir kez çizilir. *@
+    <div class="sahne" id="sahne" aria-hidden="true">
+        <div class="telefon">
+            <div class="telefon-ekran tema sablon-kart renk-turuncu" id="tel-ekran">
+                <div class="tel-durum"><span>9:41</span><span class="tel-centik"></span><span>●●● ▮</span></div>
+                <div class="tel-kaydir" id="tel-kaydir">
+                    <div class="m-kapak">
+                        <div class="m-kapak-satir">
+                            @if (Model.Demo.Logo is { } logo)
+                            {
+                                <img class="m-logo m-logo-resim" src="/g/@logo" alt="" width="44" height="44">
+                            }
+                            else
+                            {
+                                <div class="m-logo">@Model.BasHarfler</div>
+                            }
+                            <div class="m-kimlik">
+                                <p class="tel-baslik">@Model.Demo.Ad</p>
+                                <p class="m-durum acik"><span class="m-nokta"></span>Açık</p>
+                            </div>
+                            @if (Model.MasaAdi.Length > 0)
+                            {
+                                <p class="m-masa"><small>Masanız</small><strong>@Model.MasaAdi</strong></p>
+                            }
+                        </div>
+                        <div class="m-ara"><span>Ne yemek istersiniz?</span></div>
+                    </div>
+                    <div class="menu-kategoriler" id="tel-kategoriler">
+                        @foreach (var k in Model.Kategoriler)
+                        {
+                            <a tabindex="-1" data-hedef="tk-@k.Id">@k.Ad</a>
+                        }
+                    </div>
+                    <div class="menu-icerik">
+                        @{ var vitrin = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0 && u.Gorsel is not null).Take(4).ToList(); }
+                        @if (vitrin.Count >= 2)
+                        {
+                            <div class="m-vitrin">
+                                <p class="tel-bolum-baslik">Öne çıkanlar</p>
+                                <div class="m-vitrin-serit">
+                                    @foreach (var u in vitrin)
+                                    {
+                                        <div class="m-vitrin-kart">
+                                            <img src="/g/@u.Gorsel" alt="" width="110" height="110">
+                                            <span class="rozet">@u.Rozet</span>
+                                            <span class="m-vitrin-ad">@u.Ad</span>
+                                            <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        @foreach (var k in Model.Kategoriler)
+                        {
+                            <div class="menu-bolum" id="tk-@k.Id">
+                                <p class="tel-bolum-baslik">@k.Ad</p>
+                                @foreach (var u in k.Urunler)
+                                {
+                                    <div class="urun">
+                                        <div class="urun-metin">
+                                            <p class="tel-urun-ad">@u.Ad</p>
+                                            @if (u.Aciklama.Length > 0)
+                                            {
+                                                <p>@u.Aciklama</p>
+                                            }
+                                            <div class="urun-alt">
+                                                <span class="fiyat">@Saat.Fiyat(u.Fiyat)</span>
+                                                @if (u.Rozet.Length > 0)
+                                                {
+                                                    <span class="rozet">@u.Rozet</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        @if (u.Gorsel is not null)
+                                        {
+                                            <img class="urun-gorsel" src="/g/@u.Gorsel" alt="" width="72" height="72">
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="tel-cagri">
+                    <p class="cagri-mesaj" id="tel-mesaj"></p>
+                    <div class="cagri-dugmeler">
+                        <button type="button" tabindex="-1" class="dugme dugme-ana" id="tel-garson">Garson çağır</button>
+                        <button type="button" tabindex="-1" class="dugme dugme-cizgi">Hesap iste</button>
+                    </div>
+                </div>
+                <span class="parmak" id="tel-parmak"></span>
+            </div>
+        </div>
+
+        <div class="tablet">
+            <div class="tablet-ust">
+                <strong>Garson ekranı</strong>
+                <span class="garson-durum bagli"><span class="nokta"></span>Canlı</span>
+            </div>
+            <div class="tablet-icerik" id="tablet-icerik">
+                <p class="garson-bos" id="tablet-bos">Bekleyen çağrı yok</p>
+                <div class="kart bekliyor garson" id="tablet-kart" hidden>
+                    <div class="kart-ust">
+                        <div class="kart-masa">@(Model.MasaAdi.Length > 0 ? Model.MasaAdi : "7")</div>
+                        <div class="kart-tur"><small>MASA</small><strong>Garson</strong></div>
+                        <div class="kart-sure"><strong>şimdi</strong><small id="tablet-durum">bekliyor</small></div>
+                    </div>
+                    <button type="button" tabindex="-1" id="tablet-dugme">Gidiyorum</button>
+                </div>
+            </div>
+            <span class="parmak" id="tablet-parmak"></span>
+        </div>
+
+        <ol class="sahne-adimlar" id="sahne-adimlar">
+            <li>Menüye göz atar</li>
+            <li>Kategori seçer</li>
+            <li>Garson çağırır</li>
+            <li>Garson görür</li>
+        </ol>
+    </div>

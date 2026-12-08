@@ -17,6 +17,16 @@
         e.target.setAttribute("aria-busy", "true");
     });
 
+    // Site içeriği: kaydedilmemiş değişiklikle sayfadan çıkılırsa uyar
+    const siteFormu = document.getElementById("site-formu");
+    if (siteFormu) {
+        let kirli = siteFormu.dataset.kirli === "1";
+        siteFormu.addEventListener("input", () => { kirli = true; });
+        siteFormu.addEventListener("change", () => { kirli = true; });
+        siteFormu.addEventListener("submit", () => { kirli = false; });
+        window.addEventListener("beforeunload", (e) => { if (kirli) { e.preventDefault(); e.returnValue = ""; } });
+    }
+
     // Fiyat değiştirip kaydetmeden sayfadan çıkılırsa uyar
     const form = document.getElementById("menu-formu");
     if (form) {
