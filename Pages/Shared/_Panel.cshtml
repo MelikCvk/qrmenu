@@ -31,7 +31,7 @@
                 @if (yonetimde)
                 {
                     <a href="/yonetim/site">Site</a>
-                    <a href="/yonetim/marka">Logo ve marka</a>
+                    <a href="/yonetim/marka"><span class="sekme-uzun">Logo ve marka</span><span class="sekme-kisa" aria-hidden="true">Marka</span></a>
                     <a href="/yonetim/yapayzeka">Yapay zekâ</a>
                     <a href="/yonetim/sifre">Şifre</a>
                 }
@@ -63,12 +63,12 @@
         var yol = Context.Request.Path.Value ?? "";
         string Secili(string onek, bool tam = false) => (tam ? yol == onek : yol.StartsWith(onek)) ? "secili" : "";
         <nav class="panel-sekmeler" aria-label="Panel">
-            <a class="@Secili("/panel", true)" href="/panel">Özet</a>
-            <a class="@(Secili("/panel/menu") + Secili("/panel/urun") + Secili("/panel/kategori"))" href="/panel/menu">Menü ve fiyatlar</a>
-            <a class="@Secili("/panel/masalar")" href="/panel/masalar">Masalar ve QR</a>
-            <a class="@Secili("/panel/kampanya")" href="/panel/kampanyalar">Kampanyalar</a>
-            <a class="@Secili("/panel/gorunum")" href="/panel/gorunum">Görünüm</a>
-            <a class="@Secili("/panel/ayarlar")" href="/panel/ayarlar">İşletme bilgileri</a>
+            <a class="@Secili("/panel", true)" href="/panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" /></svg><span class="sekme-uzun">Özet</span><span class="sekme-kisa" aria-hidden="true">Özet</span></a>
+            <a class="@(Secili("/panel/menu") + Secili("/panel/urun") + Secili("/panel/kategori"))" href="/panel/menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3" /></svg><span class="sekme-uzun">Menü ve fiyatlar</span><span class="sekme-kisa" aria-hidden="true">Menü</span></a>
+            <a class="@Secili("/panel/masalar")" href="/panel/masalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 20h2M20 14v2" /></svg><span class="sekme-uzun">Masalar ve QR</span><span class="sekme-kisa" aria-hidden="true">Masalar</span></a>
+            <a class="@Secili("/panel/kampanya")" href="/panel/kampanyalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 5V5L7 10zM18 9a4 4 0 0 1 0 6" /></svg><span class="sekme-uzun">Kampanyalar</span><span class="sekme-kisa" aria-hidden="true">Kampanya</span></a>
+            <a class="@Secili("/panel/gorunum")" href="/panel/gorunum"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1 0 2-.8 2-2 0-1.5 1-2 2.5-2H18a3 3 0 0 0 3-3c0-6-4-11-9-11zM7.5 11h.01M10 7.5h.01M14.5 7.5h.01" /></svg><span class="sekme-uzun">Görünüm</span><span class="sekme-kisa" aria-hidden="true">Görünüm</span></a>
+            <a class="@Secili("/panel/ayarlar")" href="/panel/ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6" /></svg><span class="sekme-uzun">İşletme bilgileri</span><span class="sekme-kisa" aria-hidden="true">Bilgiler</span></a>
         </nav>
     }
     <main class="panel-icerik">
