@@ -10,6 +10,8 @@ name: qrmenu.cevikpos.com yayını
 on:
   push:
     branches: [main]
+    # Yedek iş akışları değişince site yeniden yayınlanmaz
+    paths-ignore: ['.github/workflows/yedek.yml', '.github/workflows/geri-yukle.yml']
   workflow_dispatch:
 
 concurrency:
