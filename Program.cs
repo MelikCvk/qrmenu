@@ -55,6 +55,7 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
     o.ValueCountLimit = 4096; // site düzenleyicisi tek formda çok alan gönderir
 });
 builder.Services.AddHostedService<DemoTemizleyici>();
+builder.Services.AddHostedService<SicakTutma>(); // siteler uykuya düşmesin (ilk açılış gecikmesi)
 
 // Oturum çerezleri uygulama yeniden başlasa da geçerli kalsın
 builder.Services.AddDataProtection()
