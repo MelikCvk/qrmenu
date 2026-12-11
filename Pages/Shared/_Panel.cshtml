@@ -17,8 +17,10 @@
     <title>@ViewData["Baslik"] · QR Menü</title>
     <link rel="icon" href="/site-ikonu">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <partial name="_UygulamaBas" />
 </head>
 <body class="panel-sayfasi">
+    <partial name="_UygulamaPerde" />
     <header class="panel-ust">
         <a class="panel-marka" href="@(yonetimde ? "/yonetim" : "/panel")">
             <img class="logo-sigdir" src="/site-ikonu" alt="" width="32" height="32">
@@ -28,6 +30,7 @@
         {
             <nav class="panel-nav" aria-label="Hesap">
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
+                <button type="button" class="baglanti-dugme" data-uygulama-yukle hidden>Uygulamayı yükle</button>
                 @if (yonetimde)
                 {
                     <a href="/yonetim/site">Site</a>

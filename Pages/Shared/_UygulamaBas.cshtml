@@ -1,0 +1,20 @@
+@* Ana ekrana eklenebilen uygulama: bildirim, simgeler, iPhone/iPad açılış görselleri, perde betiği. *@
+@inject QrMenu.Services.MarkaAyari Marka
+@{
+    var u = ViewData["Uygulama"] as QrMenu.Services.UygulamaBilgisi ?? QrMenu.Services.Uygulama.Bul(Context.Request.Path, Marka.Oku().MarkaAdi);
+}
+@if (u is not null)
+{
+    <link rel="manifest" href="@u.ManifestAdresi">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="@u.KisaAd">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon" href="/uygulama/@(u.Gorsel)-apple.png">
+    @foreach (var (medya, adres) in QrMenu.Services.Uygulama.AcilisGorselleri(u.Gorsel))
+    {
+        <link rel="apple-touch-startup-image" media="@medya" href="@adres">
+    }
+    <link rel="stylesheet" href="~/uygulama/uygulama.css" asp-append-version="true">
+    <script src="~/uygulama/uygulama.js" asp-append-version="true" data-uygulama="@u.Kod"></script>
+}

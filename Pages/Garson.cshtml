@@ -1,10 +1,12 @@
 @page "/garson/{isletme}"
 @model GarsonModel
+@inject QrMenu.Services.AlanAdlari Alanlar
 @{
     var isletme = Model.Isletme;
     ViewData["Baslik"] = $"Garson ekranı · {isletme.Ad}";
     ViewData["Gizli"] = true;
     ViewData["GovdeSinifi"] = "garson-sayfasi";
+    ViewData["Uygulama"] = QrMenu.Services.Uygulama.Garson(isletme.Slug, isletme.Ad, Alanlar.Slug(HttpContext.Request.Host.Host) is not null);
 }
 <div class="garson-ekran" id="garson" data-isletme="@isletme.Slug">
     <header class="garson-ust">
@@ -35,6 +37,7 @@
             <h2>Vardiyaya başla</h2>
             <p>Yeni çağrıda ses çalması ve ekranın kararmaması için bir kez dokunun.</p>
             <button type="button" class="dugme dugme-ana" id="basla">Bildirimleri başlat</button>
+            <button type="button" class="dugme dugme-cizgi-acik" data-uygulama-yukle hidden>Bu cihaza uygulama olarak ekle</button>
             <p class="garson-hata" id="anahtar-hata" hidden>Bu bağlantıda garson anahtarı yok ya da geçersiz. İşletme panelindeki garson bağlantısını açın.</p>
         </div>
     </div>

@@ -72,7 +72,9 @@ public static class Oturum
 
     public static Task YoneticiGirisi(HttpContext http, string kullaniciAdi, string damga) =>
         http.SignInAsync(Yonetim, new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim(ClaimTypes.Name, kullaniciAdi), new Claim("damga", damga)], Yonetim)));
+            [new Claim(ClaimTypes.Name, kullaniciAdi), new Claim("damga", damga)], Yonetim)),
+            // Ana ekrana eklenen uygulama kapatılıp açılınca oturum düşmesin (süre yine 8 saat, kullandıkça uzar)
+            new AuthenticationProperties { IsPersistent = true });
 
     /// <param name="demoBitis">Demo panelse kopyanın silineceği zaman (UTC ms); oturum tarayıcı kapanınca biter.</param>
     public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null, bool ornek = false)

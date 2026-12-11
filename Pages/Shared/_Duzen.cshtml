@@ -16,8 +16,10 @@
     @await RenderSectionAsync("Bas", required: false)
     <link rel="icon" href="/site-ikonu">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    <partial name="_UygulamaBas" />
 </head>
 <body class="@ViewData["GovdeSinifi"]">
+    <partial name="_UygulamaPerde" />
     @RenderBody()
     @await RenderSectionAsync("Betik", required: false)
 </body>

@@ -206,6 +206,23 @@ app.MapGet("/sitemap.xml", (SiteDeposu site, Veritabani db, HttpContext http) =>
     return Results.Text(xml.ToString(), "application/xml; charset=utf-8");
 });
 
+// Ana ekrana eklenen uygulamaların bildirimleri (manifest). Garson ekranı işletmeye özeldir; anahtar
+// yalnızca doğruysa açılış adresine eklenir (iPhone'da tarayıcının kayıtları uygulamaya geçmez).
+app.MapGet("/api/uygulama/{kod}.webmanifest", (string kod, string? i, string? k, MarkaAyari marka, MenuDeposu menu, AlanAdlari alanlar, HttpContext http) =>
+{
+    UygulamaBilgisi? u = kod switch
+    {
+        "panel" => Uygulama.Panel(marka.Oku().MarkaAdi),
+        "yonetim" => Uygulama.Yonetim(marka.Oku().MarkaAdi),
+        "garson" when i is not null && menu.AktifIsletme(i) is { } isletme =>
+            Uygulama.Garson(isletme.Slug, isletme.Ad, alanlar.Slug(http.Request.Host.Host) is not null),
+        _ => null,
+    };
+    if (u is null) return Results.NotFound();
+    var anahtar = u.Kod == "garson" && Anahtar.EsitMi(menu.AktifIsletme(i!)?.GarsonAnahtari, k) ? k : null;
+    return Results.Text(Uygulama.Manifest(u, anahtar), "application/manifest+json; charset=utf-8");
+});
+
 // Bazı tarayıcılar ve Google, sayfada belirtilmese de /favicon.ico ister
 app.MapGet("/favicon.ico", () => Results.Redirect("/site-ikonu", permanent: true));
 

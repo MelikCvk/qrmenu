@@ -7,14 +7,21 @@
     const SORMA_ARALIGI = 3000;
     const DEPO = `garson:${isletme}`;
 
-    // Anahtar adresin # kısmında gelir; ekranda görünmesin diye adresten silinir, bu cihazda saklanır
+    // Anahtar adresin # kısmında gelir; ekranda görünmesin diye adresten silinir, bu cihazda saklanır.
+    // iPhone/iPad Safari'de silinmez: "Ana Ekrana Ekle" o anki adresi alır ve uygulama tarayıcının
+    // kayıtlarını göremez, anahtar adreste kalmalı.
+    const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const uygulamada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
     let anahtar = decodeURIComponent(location.hash.slice(1));
     if (anahtar) {
         localStorage.setItem(DEPO, anahtar);
-        history.replaceState(null, "", location.pathname);
+        if (!ios || uygulamada) history.replaceState(null, "", location.pathname);
     } else {
         anahtar = localStorage.getItem(DEPO) || "";
     }
+    // Android'de ana ekrana eklenen garson ekranı da anahtarla açılsın
+    const bildirim = document.querySelector('link[rel="manifest"]');
+    if (bildirim && anahtar) bildirim.href += "&k=" + encodeURIComponent(anahtar);
 
     const el = (id) => document.getElementById(id);
     const perde = el("perde"), basla = el("basla"), sesDugmesi = el("ses");
