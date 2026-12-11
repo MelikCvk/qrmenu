@@ -115,7 +115,18 @@ public sealed class MarkaAyari
         var m = Oku();
         string? logo = null;
         if (Logo() is { } l) logo = $"data:{l.Tur};base64,{Convert.ToBase64String(File.ReadAllBytes(l.Yol))}";
+        logo ??= VarsayilanLogo();
         return BakimSayfasiUret(m, logo);
+    }
+
+    /// <summary>Logo yüklenmemişse sitedeki işaret (wwwroot/favicon.svg), ana sayfadaki /site-ikonu gibi.</summary>
+    private string? VarsayilanLogo()
+    {
+        var kok = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(_yollar.Kok));
+        if (kok is null) return null;
+        var yol = Path.Combine(kok, "wwwroot", "favicon.svg");
+        try { return File.Exists(yol) ? $"data:image/svg+xml;base64,{Convert.ToBase64String(File.ReadAllBytes(yol))}" : null; }
+        catch (IOException) { return null; }
     }
 
     public void BakimSayfasiniYaz()
@@ -136,34 +147,86 @@ public sealed class MarkaAyari
         var marka = WebUtility.HtmlEncode(m.MarkaAdi);
         var baslik = WebUtility.HtmlEncode(m.BakimBaslik);
         var metin = WebUtility.HtmlEncode(m.BakimMetin);
-        var isaret = logo is null ? VarsayilanIsaret : $"<img src=\"{logo}\" alt=\"{marka}\">";
-        return $$"""
+        var isaret = logo is null ? VarsayilanIsaret : $"<img src=\"{logo}\" alt=\"\">";
+        return $$$"""
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1c1917">
-<meta http-equiv="refresh" content="10">
-<title>{{baslik}} · {{marka}}</title>
+<meta name="theme-color" content="#fffbf5">
+<meta http-equiv="refresh" content="30">
+<title>{{{baslik}}} · {{{marka}}}</title>
 <style>
-html,body{height:100%;margin:0}
-body{display:grid;place-items:center;padding:24px;box-sizing:border-box;text-align:center;color:#1c1917;background:#fffbf5;
-font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:30rem}
-svg{width:56px;height:56px;margin-bottom:24px}
-img{max-height:64px;max-width:240px;width:auto;height:auto;object-fit:contain;margin-bottom:24px}
-h1{margin:0;font-size:clamp(1.6rem,1.1rem + 2.4vw,2.4rem);line-height:1.2;letter-spacing:-.02em}
-p{margin:12px 0 0;color:#57534e;font-size:1.05rem;line-height:1.6}
+*,*::before,*::after{box-sizing:border-box}
+:root{--krem:#fffbf5;--murekkep:#1c1917;--gri:#57534e;--gri-2:#78716c;--cizgi:#f0eae2;--cizgi-2:#e7e5e4;--amber:#fbbf24;--amber-acik:#fde68a;--turuncu:#ea580c;--turuncu-koyu:#c2410c;--yesil:#16a34a;
+--yazi:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+html,body{min-height:100%;margin:0;background:var(--krem)}
+body{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;
+padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow-x:hidden;text-align:center;
+color:var(--murekkep);font-family:var(--yazi);line-height:1.5;-webkit-font-smoothing:antialiased}
+.arka{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.arka i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
+.arka i:nth-child(1){width:420px;height:420px;left:-140px;top:-160px;background:#fde68a}
+.arka i:nth-child(2){width:380px;height:380px;right:-150px;bottom:-140px;background:#fed7aa}
+main{width:100%;max-width:32rem}
+.marka{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em;text-align:left}
+.marka img,.marka svg{width:40px;height:40px;flex:none;border-radius:11px;object-fit:contain}
+.marka small{display:block;font-size:12px;font-weight:700;color:var(--gri-2);letter-spacing:0}
+.rozet{display:inline-flex;align-items:center;gap:8px;margin-top:26px;padding:6px 13px 6px 10px;border-radius:999px;background:#fff;border:1px solid var(--cizgi-2);
+font-size:12.5px;font-weight:800;color:var(--turuncu-koyu);text-transform:uppercase;letter-spacing:.08em}
+.rozet i{width:8px;height:8px;border-radius:50%;background:var(--turuncu);animation:nabiz 2s infinite}
+@keyframes nabiz{0%{box-shadow:0 0 0 0 rgba(234,88,12,.45)}70%,100%{box-shadow:0 0 0 8px rgba(234,88,12,0)}}
+.sahne{position:relative;width:250px;margin:30px auto 0}
+.kart{position:relative;padding:18px 18px 16px;border-radius:22px;background:#fff;border:1px solid var(--cizgi);box-shadow:0 30px 60px -28px rgba(120,53,15,.35);text-align:left}
+.kart-ust{display:flex;align-items:center;gap:10px;padding:0 44px 12px 0;border-bottom:1px dashed var(--cizgi-2)}
+.kart-ust b{font-size:15px;font-weight:800}
+.kart-ust span{margin-left:auto;padding:3px 9px;border-radius:999px;background:#fdf0e7;color:var(--turuncu-koyu);font-size:11px;font-weight:800}
+.urun{display:flex;align-items:center;gap:10px;margin-top:12px}
+.urun em{width:34px;height:34px;flex:none;border-radius:10px;background:linear-gradient(135deg,#fde68a,#fdba74)}
+.urun div{flex:1}
+.cizgi{display:block;height:9px;border-radius:5px;background:linear-gradient(90deg,#f5f0ea 0%,#ece5dc 40%,#f5f0ea 80%);background-size:200% 100%;animation:parla 1.6s linear infinite}
+.cizgi+.cizgi{margin-top:6px;width:60%;height:7px}
+.fiyat{flex:none;font-size:12.5px;font-weight:800;color:var(--turuncu-koyu)}
+.urun:nth-of-type(3) .cizgi{animation-delay:.2s}.urun:nth-of-type(4) .cizgi{animation-delay:.4s}
+@keyframes parla{from{background-position:100% 0}to{background-position:-100% 0}}
+.qr{position:absolute;right:-26px;top:-24px;width:68px;height:68px;padding:8px;border-radius:16px;background:var(--murekkep);box-shadow:0 14px 30px -12px rgba(28,25,23,.5);overflow:hidden;transform:rotate(8deg)}
+.qr svg{display:block;width:100%;height:100%}
+.qr::after{content:"";position:absolute;left:6px;right:6px;top:8px;height:2px;border-radius:2px;background:var(--amber);box-shadow:0 0 10px 2px rgba(251,191,36,.7);animation:tara 1.8s ease-in-out infinite alternate}
+@keyframes tara{to{top:58px}}
+h1{margin:34px 0 0;font-size:clamp(1.75rem,1.2rem + 2.4vw,2.6rem);line-height:1.12;letter-spacing:-.03em;font-weight:800;text-wrap:balance}
+.alt{margin:12px auto 0;max-width:26rem;color:var(--gri);font-size:1.05rem;line-height:1.6}
+.cubuk{position:relative;width:180px;height:4px;margin:26px auto 0;border-radius:4px;background:var(--cizgi);overflow:hidden}
+.cubuk i{position:absolute;inset:0 auto 0 0;width:40%;border-radius:4px;background:linear-gradient(90deg,var(--amber),var(--turuncu));animation:kay 1.5s ease-in-out infinite}
+@keyframes kay{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+footer{margin-top:34px;font-size:12.5px;font-weight:600;color:var(--gri-2)}
+footer b{color:var(--murekkep);font-weight:800}
+@media (prefers-reduced-motion:reduce){.rozet i,.cizgi,.qr::after{animation:none}.cubuk i{animation:none;width:100%}}
 </style>
 </head>
 <body>
+<div class="arka" aria-hidden="true"><i></i><i></i></div>
 <main>
-{{isaret}}
-<h1>{{baslik}}</h1>
-<p>{{metin}}</p>
+<div class="marka">{{{isaret}}}<span>{{{marka}}}<small>ÇevikPos</small></span></div>
+<div><span class="rozet"><i></i>Güncelleniyor</span></div>
+<div class="sahne" aria-hidden="true">
+<div class="kart">
+<div class="kart-ust"><b>Menü</b><span>Yenileniyor</span></div>
+<div class="urun"><em></em><div><i class="cizgi"></i><i class="cizgi"></i></div><span class="fiyat">₺</span></div>
+<div class="urun"><em></em><div><i class="cizgi"></i><i class="cizgi"></i></div><span class="fiyat">₺</span></div>
+<div class="urun"><em></em><div><i class="cizgi"></i><i class="cizgi"></i></div><span class="fiyat">₺</span></div>
+</div>
+<div class="qr"><svg viewBox="0 0 21 21" shape-rendering="crispEdges"><path fill="#fff" d="M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z"/><path fill="#1c1917" d="M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z"/><path fill="#fff" d="M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM8 0h2v2H8zM11 1h2v3h-2zM8 3h2v3H8zM9 8h3v2H9zM0 8h2v2H0zM3 9h3v2H3zM14 8h2v3h-2zM17 9h4v2h-4zM8 11h2v3H8zM12 12h3v2h-3zM16 13h2v2h-2zM19 12h2v4h-2zM8 15h3v2H8zM12 16h2v3h-2zM15 17h3v2h-3zM9 19h2v2H9zM19 18h2v3h-2z"/></svg></div>
+</div>
+<h1>{{{baslik}}}</h1>
+<p class="alt">{{{metin}}}</p>
+<div class="cubuk" aria-hidden="true"><i></i></div>
 </main>
+<footer>Geliştiren <b>ÇevikPos</b></footer>
+<script>
+(function(){var n=0;function d(){fetch(location.pathname+(location.search?location.search+"&":"?")+"_b="+Date.now(),{method:"HEAD",cache:"no-store"}).then(function(r){if(r.status!==503){location.reload()}else{t()}}).catch(t)}function t(){n++;setTimeout(d,n<10?3000:6000)}t()})();
+</script>
 </body>
 </html>
 """;
