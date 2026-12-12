@@ -28,7 +28,22 @@ public static class Tema
         new("pastane", "Pastane", "Pudra pembe, kemer pencereli kapak, el yazısı başlıklar. Pastane, tatlıcı ve butik kafeler için."),
         new("akdeniz", "Akdeniz", "Kireç beyazı ve lacivert çini bantları, klasik serif başlıklar. Balık, meze ve Ege mutfağı için."),
         new("neon", "Neon", "Gece moru zemin, parlayan neon tabela yazısı, ışıklı kartlar. Kokteyl bar, burger ve gece mekânları için."),
-        new("kahvalti", "Kahvaltı", "Şeftali tonları, güneş motifi, yuvarlak formlar ve sıcak yazı. Kahvaltı ve brunch mekânları için.")
+        new("kahvalti", "Kahvaltı", "Şeftali tonları, güneş motifi, yuvarlak formlar ve sıcak yazı. Kahvaltı ve brunch mekânları için."),
+        new("ocakbasi", "Ocakbaşı", "Kömür karası zemin, köz turuncusu ışık, fotoğraflı kategori kartları. Kebapçı, ocakbaşı ve ızgara için."),
+        new("bahce", "Bahçe", "Koyu yaprak yeşili ve altın, krem kartlar, botanik süslemeler. Bahçe restoranı, çay bahçesi ve kafe için."),
+        new("meyhane", "Meyhane", "Gece mavisi, pirinç vurgular, iki sütunlu meze defteri. Meyhane, balık ve meze restoranları için."),
+        new("kahveci", "Kahvehane", "Kavrulmuş kahve tonları, bakır süslemeli çerçeveler, iri serif başlıklar. Tarihi kahveci ve nargile kafe için."),
+        new("sinema", "Sinematik", "Siyah perde, sinema şeridi kapak, tam genişlik fotoğraflı ürünler. Anlatısı güçlü restoranlar için."),
+        new("atolye", "Atölye", "Kâğıt beyazı, iri numaralar, keskin ızgara ve grotesk yazı. Üçüncü dalga kahveci ve modern mutfak için."),
+        new("bistro", "Bistro", "Krem zemin, siyah beyaz tente çizgileri, zarif Didone başlıklar. Bistro, brasserie ve şarap evi için."),
+        new("lounge", "Lounge", "Derin mürdüm, gül altını ışık, buzlu cam kartlar. Lounge, nargile ve kokteyl mekânları için."),
+        new("sokak", "Sokak", "Beton gri, etiket ve bant detayları, iri blok yazılar. Dürümcü, sokak lezzetleri ve pub için."),
+        new("saray", "Saray", "Bordo ve altın, geometrik bordürler, klasik büyük harf başlıklar. Osmanlı mutfağı ve tarihi kebapçı için."),
+        new("gunbatimi", "Gün Batımı", "Mercan ve gece mavisi geçişler, dalga ayraçlar, el yazısı başlıklar. Sahil, balıkçı ve beach bar için."),
+        new("kasap", "Kasap", "Kasap kâğıdı zemin, kırmızı mühür etiketler, kalın slab başlıklar. Burgerci, steakhouse ve kasap restoran için."),
+        new("cayocagi", "Çay Ocağı", "Krem zemin, demli çay kırmızısı, ince belli bardak motifleri. Çay ocağı, simitçi ve börekçi için."),
+        new("otel", "Otel", "Fildişi zemin, lacivert ve ince çizgiler, zarif Garamond. Otel oda servisi ve fine dining için."),
+        new("trattoria", "Trattoria", "Krem kâğıt, fesleğen yeşili ve domates kırmızısı, fotoğraflı kategoriler. Pizza, makarna ve İtalyan mutfağı için.")
     ];
 
     public static readonly IReadOnlyList<RenkBilgisi> Renkler =
@@ -65,6 +80,21 @@ public static class Tema
         "akdeniz" => "#fbfaf6",
         "neon" => "#0d0b16",
         "kahvalti" => "#fff3e8",
+        "ocakbasi" => "#14110f",
+        "bahce" => "#173327",
+        "meyhane" => "#0f1d2b",
+        "kahveci" => "#2a1a12",
+        "sinema" => "#0a0a0a",
+        "atolye" => "#f2f2ef",
+        "bistro" => "#f7f2ea",
+        "lounge" => "#151017",
+        "sokak" => "#d9d6cf",
+        "saray" => "#3a0d18",
+        "gunbatimi" => "#fff6ef",
+        "kasap" => "#e9dcc4",
+        "cayocagi" => "#f6ede1",
+        "otel" => "#faf8f3",
+        "trattoria" => "#fbf6ec",
         _ => Renkler.FirstOrDefault(r => r.Kod == renk)?.Ornek ?? "#ffffff"
     };
 
@@ -86,6 +116,21 @@ public static class Tema
         "akdeniz" => Dosyalar("marcellus", "400-normal"),
         "neon" => Dosyalar("unbounded", "600-normal"),
         "kahvalti" => Dosyalar("fredoka", "600-normal"),
+        "ocakbasi" => Dosyalar("oswald", "600-normal"),
+        "bahce" => Dosyalar("lora", "600-normal"),
+        "meyhane" => Dosyalar("josefin-sans", "600-normal"),
+        "kahveci" => Dosyalar("abril-fatface", "400-normal"),
+        "sinema" => Dosyalar("bebas-neue", "400-normal"),
+        "atolye" => Dosyalar("syne", "700-normal"),
+        "bistro" => Dosyalar("bodoni-moda", "700-normal"),
+        "lounge" => Dosyalar("tenor-sans", "400-normal"),
+        "sokak" => Dosyalar("bungee", "400-normal"),
+        "saray" => Dosyalar("cinzel", "600-normal"),
+        "gunbatimi" => Dosyalar("pacifico", "400-normal"),
+        "kasap" => Dosyalar("zilla-slab", "700-normal"),
+        "cayocagi" => Dosyalar("yeseva-one", "400-normal"),
+        "otel" => Dosyalar("eb-garamond", "500-normal"),
+        "trattoria" => Dosyalar("fraunces", "700-normal"),
         _ => []
     };
 
