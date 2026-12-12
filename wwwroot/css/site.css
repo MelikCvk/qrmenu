@@ -2872,6 +2872,26 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
     position: relative; z-index: 1; width: 300px; height: 620px; padding: 12px; border-radius: 48px;
     background: var(--murekkep); box-shadow: 0 30px 60px -20px rgba(28, 25, 23, .45), inset 0 0 0 2px var(--koyu-3);
 }
+/* Ana sayfa telefonu: menü şablonlarından bağımsız, sabit eski "Kart" görünümü */
+.sablon-demo {
+    --zemin: #f7f5f2; --yuzey-2: #efece7; --fiyat: var(--v);
+    --kapak-zemin: var(--v); --kapak-metin: #ffffff; --kapak-metin-2: rgba(255, 255, 255, .82);
+}
+.sablon-demo .m-kapak { padding-bottom: 20px; border-radius: 0 0 24px 24px; }
+.sablon-demo .m-logo { background: rgba(255, 255, 255, .18); color: #fff; }
+.sablon-demo .m-logo-resim { box-shadow: none; }
+.sablon-demo .m-masa { background: rgba(255, 255, 255, .18); color: #fff; }
+.sablon-demo .m-durum.acik .m-nokta { background: #86efac; }
+.sablon-demo .m-ara { background: #fff; color: var(--metin-3); }
+.sablon-demo .menu-kategoriler { padding: 12px 16px; gap: 8px; border-bottom: 0; }
+.sablon-demo .menu-kategoriler a { padding: 8px 15px; border-radius: 99px; background: var(--yuzey); color: var(--metin-2); box-shadow: inset 0 0 0 1px var(--ayrac); }
+.sablon-demo .menu-kategoriler a.secili { background: var(--v); color: var(--v-ustu); box-shadow: none; }
+.sablon-demo .menu-icerik { padding: 4px 16px 40px; }
+.sablon-demo .m-vitrin { display: flex; }
+.sablon-demo .m-vitrin-serit { margin: 0 -16px; padding: 2px 16px 6px; scroll-padding: 0 16px; }
+.sablon-demo .menu-bolum { gap: 10px; }
+.sablon-demo .urun { align-items: center; padding: 12px; border: 0; border-radius: 18px; background: var(--yuzey); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); }
+.sablon-demo .urun-gorsel { width: 92px; height: 92px; border-radius: 14px; }
 .telefon-ekran { position: relative; width: 100%; height: 100%; border-radius: 37px; overflow: hidden; background: var(--zemin, var(--krem)); }
 .tel-durum {
     position: absolute; top: 0; left: 0; right: 0; z-index: 8; height: 34px; padding: 0 22px;
