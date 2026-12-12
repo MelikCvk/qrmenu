@@ -86,6 +86,28 @@
         if (girdi.dataset.gonder === "1") girdi.form.requestSubmit();
     }));
 
+    // Görünüm: şablonlar tek seferde değil, 6'şar gelir; seçili şablon hep görünür
+    const izgara = document.getElementById("sablon-izgara");
+    const daha = document.getElementById("sablon-daha");
+    if (izgara && daha) {
+        const adim = 6;
+        const secenekler = [...izgara.querySelectorAll(".sablon-secenek")];
+        let gorunen = adim;
+        const guncelle = () => {
+            secenekler.forEach((s, i) => { s.hidden = i >= gorunen && !s.querySelector("input").checked; });
+            const kalan = secenekler.filter((s) => s.hidden).length;
+            daha.hidden = kalan === 0;
+            daha.textContent = `Daha fazla şablon göster (${kalan})`;
+        };
+        daha.addEventListener("click", () => {
+            const ilkYeni = secenekler.find((s) => s.hidden);
+            gorunen += adim;
+            guncelle();
+            ilkYeni?.querySelector("input").focus({ preventScroll: true });
+        });
+        guncelle();
+    }
+
     // Görünüm: seçim değiştikçe telefondaki önizlemeyi yenile
     const gorunum = document.getElementById("gorunum-formu");
     const onizleme = document.getElementById("onizleme");

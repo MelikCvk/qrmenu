@@ -3036,6 +3036,15 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-secenek strong { font-size: 15px; margin-top: 6px; }
 .sablon-secenek small { font-size: 12px; color: #78716c; line-height: 1.35; }
 .sablon-kucuk { display: block; width: 100%; height: auto; aspect-ratio: 332 / 320; border-radius: 10px; background: #f4f2ee; }
+.sablon-secenek[hidden] { display: none; }
+.sablon-daha { width: 100%; margin-top: 14px; }
+@media (max-width: 520px) {
+    /* Telefonda iki sütun: liste yarı boyda */
+    .sablon-izgara { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .sablon-secenek { padding: 8px; border-radius: 14px; }
+    .sablon-secenek strong { font-size: 14px; margin-top: 4px; }
+    .sablon-secenek small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; }
+}
 .sablon-secenek:has(input:checked) .sablon-kucuk { box-shadow: 0 0 0 2px var(--murekkep); }
 .renk-izgara { display: flex; flex-wrap: wrap; gap: 10px; }
 .renk-secenek { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 99px; background: #fff; border: 2px solid var(--cizgi); font-size: 14px; font-weight: 700; }

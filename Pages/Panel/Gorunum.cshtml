@@ -8,7 +8,7 @@
     <div class="gorunum-secim">
         <fieldset class="kutu">
             <legend>Şablon</legend>
-            <div class="sablon-izgara">
+            <div class="sablon-izgara" id="sablon-izgara">
                 @foreach (var s in Tema.Sablonlar)
                 {
                     <label class="sablon-secenek">
@@ -19,6 +19,8 @@
                     </label>
                 }
             </div>
+            @* Betik çalışınca ilk şablonlar görünür, kalanlar bu düğmeyle 6'şar gelir *@
+            <button type="button" class="dugme dugme-cizgi sablon-daha" id="sablon-daha" hidden>Daha fazla şablon göster</button>
         </fieldset>
 
         <fieldset class="kutu">
