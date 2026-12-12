@@ -146,6 +146,66 @@ public sealed class PanelDeposu(Veritabani db)
             ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn)) ? null : "Ürün bulunamadı.";
     }
 
+    /// <summary>
+    /// Yapıştırılan listeyi tek seferde ekler (bkz. <see cref="TopluMenu"/>). Kategori yoksa açılır; aynı kategoride aynı adlı
+    /// ürün varsa fiyatı ve porsiyonları güncellenir. Bir satır bile hatalıysa hiçbir şey kaydedilmez.
+    /// </summary>
+    public (List<string> Hatalar, int Eklenen, int Guncellenen, int YeniKategori) TopluEkle(long isletmeId, string? metin)
+    {
+        var (urunler, hatalar) = TopluMenu.Coz(metin);
+        if (hatalar.Count > 0) return (hatalar, 0, 0, 0);
+        if (urunler.Count == 0) return (["Listede ürün yok. Örnekteki gibi önce \"# Kategori\", altına \"Ürün adı fiyat\" yazın."], 0, 0, 0);
+
+        var tr = new CultureInfo("tr-TR");
+        string Anahtar(string s) => s.Trim().ToLower(tr);
+        using var b = db.Ac();
+        using var islem = b.BeginTransaction();
+
+        var kategoriler = new Dictionary<string, long>();
+        using (var k = Komut(b, "SELECT Id, Ad FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId)))
+        using (var r = k.ExecuteReader())
+            while (r.Read()) kategoriler.TryAdd(Anahtar(r.GetString(1)), r.GetInt64(0));
+        var yeniKategoriler = urunler.Select(u => u.Kategori).DistinctBy(Anahtar).Where(a => !kategoriler.ContainsKey(Anahtar(a))).ToList();
+        if (kategoriler.Count + yeniKategoriler.Count > AzamiKategori)
+            return ([$"En fazla {AzamiKategori} kategori olabilir (şu an {kategoriler.Count}, listede {yeniKategoriler.Count} yeni)."], 0, 0, 0);
+
+        var mevcut = new Dictionary<(long, string), long>();
+        using (var k = Komut(b, "SELECT u.Id, u.KategoriId, u.Ad FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i", ("$i", isletmeId)))
+        using (var r = k.ExecuteReader())
+            while (r.Read()) mevcut.TryAdd((r.GetInt64(1), Anahtar(r.GetString(2))), r.GetInt64(0));
+        var urunSayisi = mevcut.Count;
+
+        foreach (var ad in yeniKategoriler)
+            kategoriler[Anahtar(ad)] = (long)Calistir(b, """
+                INSERT INTO Kategori (IsletmeId, Ad, Sira)
+                VALUES ($i, $a, COALESCE((SELECT MAX(Sira) FROM Kategori WHERE IsletmeId = $i), 0) + 1)
+                RETURNING Id
+                """, ("$i", isletmeId), ("$a", ad))!;
+
+        int eklenen = 0, guncellenen = 0;
+        foreach (var u in urunler)
+        {
+            var kat = kategoriler[Anahtar(u.Kategori)];
+            var secenek = Secenekler.Yaz(u.Secenekler);
+            if (mevcut.TryGetValue((kat, Anahtar(u.Ad)), out var id))
+            {
+                Calistir(b, "UPDATE Urun SET Fiyat = $f, Secenek = $s, Aciklama = CASE WHEN $c = '' THEN Aciklama ELSE $c END WHERE Id = $u",
+                    ("$f", u.Fiyat), ("$s", secenek), ("$c", u.Aciklama), ("$u", id));
+                guncellenen++;
+                continue;
+            }
+            if (++urunSayisi > AzamiUrun) return ([$"En fazla {AzamiUrun} ürün olabilir."], 0, 0, 0); // islem Commit edilmeden kapanır: geri alınır
+            mevcut[(kat, Anahtar(u.Ad))] = (long)Calistir(b, """
+                INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Gorunur, Alerjen, Secenek, AdEn, AciklamaEn, Sira)
+                VALUES ($k, $a, $c, $f, '', '', 1, '', $s, '', '', COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1)
+                RETURNING Id
+                """, ("$k", kat), ("$a", u.Ad), ("$c", u.Aciklama), ("$f", u.Fiyat), ("$s", secenek))!;
+            eklenen++;
+        }
+        islem.Commit();
+        return ([], eklenen, guncellenen, yeniKategoriler.Count);
+    }
+
     /// <summary>Ürün fotoğrafını değiştirir (null: kaldırır). Eski dosyayı temizlik siler.</summary>
     public bool UrunGorseli(long isletmeId, long urunId, string? dosya)
     {

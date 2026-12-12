@@ -26,12 +26,13 @@
             <input id="yeniKategori" name="yeniKategori" type="text" maxlength="40" placeholder="Ör. Ana Yemekler" required>
         </div>
         <button type="submit" class="dugme dugme-ana">Kategori ekle</button>
+        <a class="dugme dugme-cizgi" href="/panel/toplu-ekle">Toplu ekle</a>
     </form>
 </section>
 
 @if (Model.Kategoriler.Count == 0)
 {
-    <p class="kutu bos-durum">Henüz kategori yok. Önce bir kategori ekleyin (ör. Kahvaltı, Sıcak İçecekler), sonra içine ürün ekleyin.</p>
+    <p class="kutu bos-durum">Henüz kategori yok. Önce bir kategori ekleyin (ör. Kahvaltı, Sıcak İçecekler), sonra içine ürün ekleyin. Menünüz elinizde liste olarak varsa <a href="/panel/toplu-ekle">toplu ekleyin</a>.</p>
 }
 else
 {

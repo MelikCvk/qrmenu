@@ -1,0 +1,39 @@
+@page "/panel/toplu-ekle"
+@model QrMenu.Pages.Panel.TopluModel
+@{
+    ViewData["Baslik"] = "Toplu ekle";
+}
+<p><a href="/panel/menu">← Menü ve fiyatlar</a></p>
+<div class="kutu orta-kutu">
+    <h1>Toplu ekle</h1>
+    <p class="panel-aciklama">Menünüzü liste olarak yapıştırın; kategoriler, ürünler ve porsiyon fiyatları tek seferde eklenir.</p>
+    <partial name="_PanelMesaj" model="Model" />
+    @if (Model.Hatalar.Count > 0)
+    {
+        <ul class="toplu-hatalar">
+            @foreach (var h in Model.Hatalar)
+            {
+                <li>@h</li>
+            }
+        </ul>
+    }
+    <form method="post" class="form">
+        <div class="alan">
+            <label for="liste">Menü listesi</label>
+            <textarea id="liste" asp-for="Liste" class="toplu-liste" rows="14" maxlength="60000" placeholder="@TopluModel.Ornek" spellcheck="false" required></textarea>
+        </div>
+        <button type="submit" class="dugme dugme-ana">Listeyi ekle</button>
+    </form>
+    <details class="alt-kutu toplu-yardim" open>
+        <summary class="alan-baslik">Nasıl yazılır?</summary>
+        <ul class="panel-aciklama">
+            <li><strong># Kategori adı</strong>: kategori satırı. Yoksa açılır, varsa ürünler içine eklenir.</li>
+            <li><strong>Ürün adı 120</strong>: tek fiyatlı ürün.</li>
+            <li><strong>Ürün | Küçük 100 | Büyük 150</strong>: porsiyon seçenekli ürün (en fazla 6).</li>
+            <li><strong>Ürün | 120 | açıklama</strong>: fiyatsız yazı açıklama olur.</li>
+            <li>Aynı kategoride aynı adlı ürün varsa yenisi eklenmez, <strong>fiyatı güncellenir</strong>.</li>
+            <li>Bir satır bile hatalıysa hiçbir şey eklenmez; hatalı satırlar numarasıyla gösterilir.</li>
+        </ul>
+        <pre class="toplu-ornek">@TopluModel.Ornek</pre>
+    </details>
+</div>

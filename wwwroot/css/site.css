@@ -1016,3 +1016,10 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
 .kurulum-adimlari li.bitti span { background: #dcfce7; color: #166534; }
 .kurulum-adimlari li.simdi span { background: #fef3c7; color: #92400e; }
 .kurulum-adimlari li.bekliyor { color: var(--gri); font-weight: 500; }
+
+/* Toplu ekle */
+.toplu-liste { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; min-height: 260px; white-space: pre; overflow-x: auto; }
+.toplu-hatalar { margin: 0 0 12px; padding: 10px 14px 10px 30px; border-radius: 10px; background: #fdf0ee; color: #8a2a1c; font-size: 14px; line-height: 1.5; }
+.toplu-yardim { margin-top: 16px; }
+.toplu-yardim ul { padding-left: 18px; line-height: 1.6; }
+.toplu-ornek { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(0,0,0,.04); font-size: 13px; line-height: 1.5; overflow-x: auto; white-space: pre; }

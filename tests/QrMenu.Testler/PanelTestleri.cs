@@ -61,6 +61,27 @@ public sealed class PanelTestleri : IDisposable
     public void Gecersiz_fiyat(string metin) => Assert.Null(PanelDeposu.FiyatOku(metin));
 
     [Fact]
+    public void Toplu_ekle_kategori_acar_urun_ekler_ayni_adliyi_gunceller_hata_varsa_hicbirini_eklemez()
+    {
+        KategoriVeUrun(_a, "Tatlılar", ("Sütlaç", 10000));
+        var (h, eklenen, guncellenen, yeni) = _panel.TopluEkle(_a, "# Pilavlar\nSade Pilav | Yarım 100 | 1 Porsiyon 130\n# tatlılar\nSütlaç 120\nKazandibi 130");
+        Assert.Empty(h);
+        Assert.Equal((2, 1, 1), (eklenen, guncellenen, yeni));
+        var menu = _panel.Menu(_a);
+        Assert.Equal(["Tatlılar", "Pilavlar"], menu.Select(k => k.Ad));
+        Assert.Equal(12000, menu[0].Urunler.Single(u => u.Ad == "Sütlaç").Fiyat);
+        var pilav = _panel.Urun(_a, menu[1].Urunler.Single().Id)!;
+        Assert.Equal(10000, pilav.Fiyat);
+        Assert.Equal(2, Secenekler.Coz(pilav.Secenek).Count);
+        Assert.Empty(_panel.Menu(_b)); // başka işletmeye dokunmaz
+
+        var (h2, e2, _, _) = _panel.TopluEkle(_a, "# Yeni Kategori\nAyran 30\nFiyatsız Ürün");
+        Assert.Single(h2);
+        Assert.Equal(0, e2);
+        Assert.Equal(2, _panel.Menu(_a).Count);
+    }
+
+    [Fact]
     public void Isletme_baska_isletmenin_verisine_dokunamaz()
     {
         var kA = KategoriVeUrun(_a, "Tatlılar", ("Künefe", 20000));
@@ -244,5 +265,41 @@ public sealed class PanelTestleri : IDisposable
         Assert.Equal("Call waiter", Ceviri.M("en", "Garson çağır"));
         Assert.Equal("Garson çağır", Ceviri.M("tr", "Garson çağır"));
         Assert.Equal("Özel rozet", Ceviri.M("en", "Özel rozet"));
+    }
+}
+
+public class TopluMenuTestleri
+{
+    [Fact]
+    public void ListeCozulur_KategoriUrunSecenekAciklama()
+    {
+        var (u, h) = TopluMenu.Coz("""
+            # Pilavlar
+            Sade Pilav | Yarım 100 | 1 Porsiyon 130 | 1,5 Porsiyon 160 | Duble 200
+            Bol Tavuklu Pilav: 200 ₺
+            Tatlılar:
+            Sütlaç - 120 TL
+            • Ayran | 30 | 300 ml
+            Kola 1 Lt 120
+            """);
+        Assert.Empty(h);
+        Assert.Equal(5, u.Count);
+        Assert.Equal(("Pilavlar", "Sade Pilav", 10000L), (u[0].Kategori, u[0].Ad, u[0].Fiyat));
+        Assert.Equal(["Yarım", "1 Porsiyon", "1,5 Porsiyon", "Duble"], u[0].Secenekler.Select(s => s.Ad));
+        Assert.Equal(16000, u[0].Secenekler[2].Fiyat);
+        Assert.Equal(("Bol Tavuklu Pilav", 20000L), (u[1].Ad, u[1].Fiyat));
+        Assert.Equal(("Tatlılar", "Sütlaç", 12000L), (u[2].Kategori, u[2].Ad, u[2].Fiyat));
+        Assert.Equal(("Ayran", 3000L, "300 ml"), (u[3].Ad, u[3].Fiyat, u[3].Aciklama));
+        Assert.Equal(("Kola 1 Lt", 12000L), (u[4].Ad, u[4].Fiyat));
+    }
+
+    [Fact]
+    public void HataliSatirlar_NumarasiylaBildirilir()
+    {
+        var (_, h) = TopluMenu.Coz("Çorba 50\n# Yemek\nKavurma\nA | 1 10 | 2 20 | 3 30 | 4 40 | 5 50 | 6 60 | 7 70");
+        Assert.Equal(3, h.Count);
+        Assert.StartsWith("1. satır", h[0]);
+        Assert.StartsWith("3. satır", h[1]);
+        Assert.StartsWith("4. satır", h[2]);
     }
 }
