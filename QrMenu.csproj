@@ -25,6 +25,7 @@
   <!-- Örnek Kafe illüstrasyonları: ilk açılışta App_Data/gorseller'e aktarılır -->
   <ItemGroup>
     <None Update="Assets\ornek\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Assets\paketler\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

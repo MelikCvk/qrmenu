@@ -303,3 +303,43 @@ public class TopluMenuTestleri
         Assert.StartsWith("4. satır", h[2]);
     }
 }
+
+public sealed class IcerikPaketiTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), "qrmenu-test-" + Guid.NewGuid().ToString("N"));
+    public void Dispose() { try { Directory.Delete(_klasor, true); } catch (IOException) { } }
+
+    [Fact]
+    public void Paket_bir_kez_uygulanir_fotografli_urune_dokunmaz()
+    {
+        var zaman = new FakeTimeProvider(new DateTimeOffset(2026, 12, 7, 9, 0, 0, TimeSpan.Zero));
+        var yollar = new VeriYollari(Path.Combine(_klasor, "veri"));
+        var db = new Veritabani(yollar); db.Hazirla();
+        var hesap = new HesapDeposu(db, yollar, zaman, NullLogger<HesapDeposu>.Instance);
+        var panel = new PanelDeposu(db);
+        var gorsel = new GorselDeposu(yollar, db, zaman, NullLogger<GorselDeposu>.Instance);
+        var (id, anahtar) = hesap.IsletmeEkle("Mardizon", "mardizonmenu", out _)!.Value;
+        hesap.KayitOl(anahtar, "Ad Soyad", "m@example.com", "guclu-sifre-123");
+        Assert.Empty(panel.TopluEkle(id, "# Pilavlar\nSade Pilav 130\nTavuklu Pilav 170").Hatalar);
+        var sade = panel.Menu(id)[0].Urunler[0].Id;
+        Assert.True(panel.UrunGorseli(id, sade, "eski.jpg"));
+
+        var kok = Path.Combine(_klasor, "paketler", "mardizon");
+        Directory.CreateDirectory(kok);
+        var jpg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1 };
+        File.WriteAllBytes(Path.Combine(kok, "a.jpg"), jpg);
+        File.WriteAllText(Path.Combine(kok, "menu.txt"), "# Pilavlar\nSade Pilav | 130 | Nohutlu\nTavuklu Pilav | 170 | Tavuklu");
+        File.WriteAllText(Path.Combine(kok, "paket.json"), """{"slug":"mardizonmenu","liste":"menu.txt","gorseller":{"Sade Pilav":"a.jpg","Tavuklu Pilav":"a.jpg"}}""");
+
+        IcerikPaketi.Uygula(db, yollar, panel, gorsel, Path.Combine(_klasor, "paketler"), NullLogger.Instance);
+        var urunler = panel.Menu(id)[0].Urunler;
+        Assert.Equal(["Nohutlu", "Tavuklu"], urunler.Select(u => u.Aciklama));
+        Assert.Equal("eski.jpg", panel.Urun(id, sade)!.Gorsel);
+        Assert.NotNull(panel.Urun(id, urunler[1].Id)!.Gorsel);
+
+        // ikinci açılışta tekrar uygulanmaz
+        panel.UrunKaydet(id, sade, new UrunBilgisi("Sade Pilav", "Değişti", 13000, "", "", true, panel.Menu(id)[0].Id));
+        IcerikPaketi.Uygula(db, yollar, panel, gorsel, Path.Combine(_klasor, "paketler"), NullLogger.Instance);
+        Assert.Equal("Değişti", panel.Urun(id, sade)!.Aciklama);
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "slug": "mardizonmenu",
+  "logo": "logo.png",
+  "liste": "menu.txt",
+  "gorseller": {
+    "Pilav Üstü Ciğer": "pilav-ustu-ciger.jpg",
+    "Ciğer": "ciger.jpg",
+    "Salata": "salata.jpg",
+    "Sütlaç": "sutlac.jpg",
+    "Tavuk Sote": "tavuk-sote.jpg",
+    "Kuru Fasulye": "kuru-fasulye.jpg",
+    "Tavuklu Pilav": "nohutlu-tavuklu.jpg"
+  }
+}
