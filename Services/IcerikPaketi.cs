@@ -10,7 +10,7 @@ namespace QrMenu.Services;
 public static class IcerikPaketi
 {
     private sealed record Paket(string Slug, string? Logo, string? Liste, Dictionary<string, string>? Gorseller,
-        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null, Dictionary<string, string[]>? KampanyalarEn = null);
+        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null, Dictionary<string, string[]>? KampanyalarEn = null, string? Kapak = null);
 
     public static void Uygula(Veritabani db, VeriYollari yollar, PanelDeposu panel, GorselDeposu gorseller, string kok, ILogger log)
     {
@@ -39,6 +39,7 @@ public static class IcerikPaketi
 
                 string? Aktar(string f) => File.Exists(Path.Combine(klasor, f)) ? gorseller.IceAktar(File.ReadAllBytes(Path.Combine(klasor, f))) : null;
                 if (p.Logo is { } logo && Aktar(logo) is { } logoAd) panel.LogoKaydet(id, logoAd);
+                if (p.Kapak is { } kapak && Aktar(kapak) is { } kapakAd) panel.KapakKaydet(id, kapakAd);
 
                 var foto = 0;
                 foreach (var (urun, f) in p.Gorseller ?? [])

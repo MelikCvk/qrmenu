@@ -1,0 +1,17 @@
+{
+  "slug": "mardizonmenu",
+  "logo": "logo.png",
+  "kapak": "kapak.jpg",
+  "gorseller": {
+    "Karışık Pilav": "karisik-pilav.jpg",
+    "Tavuklu Ciğerli Pilav": "tavuklu-cigerli-pilav.jpg",
+    "Ciğerli Salatalı Pilav": "cigerli-salatali-pilav.jpg",
+    "Pilav Üstü Ciğer": "pilav-ustu-ciger.jpg",
+    "Pilav Üstü Salata": "pilav-ustu-salata.jpg",
+    "Pilav Üstü Sote": "pilav-ustu-sote.jpg",
+    "Pilav Üstü Köri": "pilav-ustu-kori.jpg",
+    "Ciğer": "ciger.jpg",
+    "Cacık": "cacik.jpg",
+    "Salata": "salata.jpg"
+  }
+}

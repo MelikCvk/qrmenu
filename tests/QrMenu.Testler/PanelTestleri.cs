@@ -329,7 +329,7 @@ public sealed class IcerikPaketiTestleri : IDisposable
         var jpg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1 };
         File.WriteAllBytes(Path.Combine(kok, "a.jpg"), jpg);
         File.WriteAllText(Path.Combine(kok, "menu.txt"), "# Pilavlar\nSade Pilav | 130 | Nohutlu\nTavuklu Pilav | 170 | Tavuklu");
-        File.WriteAllText(Path.Combine(kok, "paket.json"), """{"slug":"mardizonmenu","liste":"menu.txt","gorseller":{"Sade Pilav":"a.jpg","Tavuklu Pilav":"a.jpg"},"kategorilerEn":{"Pilavlar":"Rice Dishes"},"urunlerEn":{"Sade Pilav":["Plain Rice","With chickpeas"]}}""");
+        File.WriteAllText(Path.Combine(kok, "paket.json"), """{"slug":"mardizonmenu","liste":"menu.txt","kapak":"a.jpg","gorseller":{"Sade Pilav":"a.jpg","Tavuklu Pilav":"a.jpg"},"kategorilerEn":{"Pilavlar":"Rice Dishes"},"urunlerEn":{"Sade Pilav":["Plain Rice","With chickpeas"]}}""");
 
         IcerikPaketi.Uygula(db, yollar, panel, gorsel, Path.Combine(_klasor, "paketler"), NullLogger.Instance);
         var urunler = panel.Menu(id)[0].Urunler;
@@ -338,6 +338,7 @@ public sealed class IcerikPaketiTestleri : IDisposable
         Assert.NotNull(panel.Urun(id, urunler[1].Id)!.Gorsel);
         Assert.Equal(("Plain Rice", "With chickpeas"), (panel.Urun(id, sade)!.AdEn, panel.Urun(id, sade)!.AciklamaEn));
         Assert.Equal("Rice Dishes", panel.Menu(id)[0].AdEn);
+        Assert.NotNull(new MenuDeposu(db).AktifIsletme("mardizonmenu")!.Kapak);
 
         // ikinci açılışta tekrar uygulanmaz
         panel.UrunKaydet(id, sade, new UrunBilgisi("Sade Pilav", "Değişti", 13000, "", "", true, panel.Menu(id)[0].Id));
