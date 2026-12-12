@@ -62,7 +62,10 @@ public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : Pa
                 return Page();
             }
         }
-        Hata = "Plesk'e hiçbir adresten ulaşılamadı. Plesk'e tarayıcıda hangi adresle giriyorsanız (ör. https://sunucu-adi:8443) onu yazıp tekrar deneyin. Denenenler: "
+        if (denenen.Count == 0)
+            Hata = "Şifresiz (http) adres yalnızca Plesk bu sunucudaysa kullanılabilir. Plesk'in güvenli adresini yazın (ör. https://panel-adi:8443).";
+        else
+            Hata = "Plesk'e hiçbir adresten ulaşılamadı. Plesk'e tarayıcıda hangi adresle giriyorsanız (ör. https://sunucu-adi:8443) onu yazıp tekrar deneyin. Denenenler: "
             + string.Join(" · ", denenen);
         OnGetKoru();
         return Page();

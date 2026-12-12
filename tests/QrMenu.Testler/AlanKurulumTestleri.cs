@@ -248,11 +248,28 @@ public sealed class AlanKurulumTestleri : IDisposable
     [InlineData("https://127.0.0.1:8443/", "https://127.0.0.1:8443")]
     [InlineData("panel.ornek.com", "https://panel.ornek.com:8443")]
     [InlineData("https://panel.ornek.com:9443", "https://panel.ornek.com:9443")]
-    [InlineData("http://127.0.0.1:8880", null)]
+    [InlineData("http://127.0.0.1:8880", "http://127.0.0.1:8880")]
+    [InlineData("http://104.247.162.18:8880/", "http://104.247.162.18:8880")]
+    [InlineData("ftp://1.2.3.4", null)]
     [InlineData("https://x.com/yol", null)]
     [InlineData("", null)]
     public void Plesk_adresi_normallestirilir(string girilen, string? beklenen) =>
         Assert.Equal(beklenen, PleskIstemcisi.AdresNormalle(girilen));
+
+    [Fact]
+    public void Sunucu_ipsi_girilince_once_guvenli_kapi_denenir()
+    {
+        var l = PleskIstemcisi.DenenecekAdresler("http://104.247.162.18:8880");
+        Assert.Equal("https://127.0.0.1:8443", l[0]);
+        Assert.Contains("https://104.247.162.18:8443", l);
+        Assert.Contains("http://127.0.0.1:8880", l);
+        // bu test makinesinin IP'si değil: şifresiz kapı o adreste denenmez
+        Assert.DoesNotContain("http://104.247.162.18:8880", l);
+        Assert.True(l.IndexOf("http://127.0.0.1:8880") > l.IndexOf("https://104.247.162.18:8443"));
+
+        Assert.Equal(["https://panel.ornek.com:8443"], PleskIstemcisi.DenenecekAdresler("https://panel.ornek.com:8443"));
+        Assert.Empty(PleskIstemcisi.DenenecekAdresler("http://panel.ornek.com:8880"));
+    }
 
     [Fact]
     public void Yalnizca_yerel_adreste_sertifika_hatasi_yok_sayilir()

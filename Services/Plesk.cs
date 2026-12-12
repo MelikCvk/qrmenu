@@ -111,28 +111,45 @@ public sealed class PleskIstemcisi : IPlesk
         catch (System.Net.NetworkInformation.NetworkInformationException) { return []; }
     }
 
-    /// <summary>Girilen adrese ulaşılamazsa sırayla denenecek adresler: girilen, localhost, 127.0.0.1, sunucunun kendi IP'leri.</summary>
+    /// <summary>
+    /// Sırayla denenecek adresler. Girilen adres bir IP ya da localhost ise (Plesk bu sunucuda) önce güvenli kapı (8443)
+    /// 127.0.0.1, localhost, girilen IP ve sunucunun kendi IP'leriyle denenir; şifresiz kapı (http, 8880) en sona kalır
+    /// ve yalnızca bu sunucunun kendi adresinde kullanılır (şifre ağa açık gitmesin).
+    /// Alan adıyla girilen (ör. https://panel.ornek.com:8443) dışarıdaki Plesk'te yalnızca o adres denenir.
+    /// </summary>
     public static List<string> DenenecekAdresler(string adres)
     {
         var u = new Uri(adres);
-        var liste = new List<string> { adres };
-        if (!YerelMi(u.Host)) return liste; // dışarıdaki bir Plesk: yalnızca girilen adres
-        liste.Add($"https://localhost:{u.Port}");
-        liste.Add($"https://127.0.0.1:{u.Port}");
-        foreach (var ip in SunucuIpleri())
-            liste.Add(ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"https://[{ip}]:{u.Port}" : $"https://{ip}:{u.Port}");
+        var host = u.Host.Trim('[', ']');
+        var ipMi = IPAddress.TryParse(host, out _);
+        if (!ipMi && !YerelMi(host)) return u.Scheme == Uri.UriSchemeHttps ? [adres] : [];
+
+        static string Ad(string h) => IPAddress.TryParse(h, out var i) && i.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{h}]" : h;
+        var hostlar = new List<string> { "127.0.0.1", "localhost" };
+        if (ipMi) hostlar.Add(host);
+        hostlar.AddRange(SunucuIpleri().Select(i => i.ToString()));
+        hostlar = hostlar.Distinct().ToList();
+
+        var guvenliPort = u.Scheme == Uri.UriSchemeHttps ? u.Port : 8443;
+        var liste = new List<string>();
+        if (u.Scheme == Uri.UriSchemeHttps) liste.Add(adres);
+        liste.AddRange(hostlar.Select(h => $"https://{Ad(h)}:{guvenliPort}"));
+        var acikPort = u.Scheme == Uri.UriSchemeHttp ? u.Port : 8880;
+        liste.AddRange(hostlar.Where(BuSunucuMu).Select(h => $"http://{Ad(h)}:{acikPort}"));
         return liste.Distinct().ToList();
     }
 
-    /// <summary>"127.0.0.1" → "https://127.0.0.1:8443"; geçersizse null.</summary>
+    /// <summary>"127.0.0.1" → "https://127.0.0.1:8443", "http://1.2.3.4:8880" olduğu gibi; geçersizse null.</summary>
     public static string? AdresNormalle(string? girilen)
     {
         var s = (girilen ?? "").Trim().TrimEnd('/');
         if (s.Length == 0) return null;
         if (!s.Contains("://")) s = "https://" + s;
-        if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps || u.AbsolutePath != "/" || u.Query.Length > 0) return null;
-        var port = s.IndexOf(':', 8) > 0 ? u.Port : 8443;
-        return $"https://{u.Host}:{port}";
+        if (!Uri.TryCreate(s, UriKind.Absolute, out var u) || (u.Scheme != Uri.UriSchemeHttps && u.Scheme != Uri.UriSchemeHttp)
+            || u.AbsolutePath != "/" || u.Query.Length > 0) return null;
+        var https = u.Scheme == Uri.UriSchemeHttps;
+        var port = s.IndexOf(':', https ? 8 : 7) > 0 ? u.Port : https ? 8443 : 8880;
+        return $"{u.Scheme}://{u.Host}:{port}";
     }
 
     private static string? AnahtarIpi(string host)
@@ -158,6 +175,8 @@ public sealed class PleskIstemcisi : IPlesk
         using var yanit = await Gonder(istek, iptal);
         if (yanit.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             throw new PleskHatasi("Plesk kullanıcı adı ya da şifre yanlış (Plesk'e 'admin' olarak girdiğiniz bilgiler gerekir).");
+        if (yanit.StatusCode == HttpStatusCode.NotFound) // bu kapıda Plesk değil başka bir şey cevap veriyor: sıradaki adres denensin
+            throw new PleskHatasi($"Plesk'e ulaşılamadı: {adres} (bu adreste Plesk API yok).", null, ulasilamadi: true);
         await HataVarsaAt(yanit, iptal);
         var govde = await yanit.Content.ReadFromJsonAsync<JsonElement>(iptal);
         return govde.TryGetProperty("key", out var k) && k.GetString() is { Length: > 0 } anahtar
