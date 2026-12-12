@@ -12,14 +12,17 @@ public static class Tema
     public const string VarsayilanSablon = "sade";
     public const string VarsayilanRenk = "turuncu";
 
+    /// <summary>
+    /// Kodlar veritabanında saklandığı için değişmez (eski kayıtlar bozulmasın); ad, açıklama ve tasarım değişebilir.
+    /// </summary>
     public static readonly IReadOnlyList<SablonBilgisi> Sablonlar =
     [
-        new("vitrin", "Vitrin", "Tam ekran kapak, fotoğraflı kategori karoları. En gösterişlisi."),
-        new("klasik", "Klasik", "Menü kâğıdı havası: krem zemin, noktalı fiyat çizgisi, zarif yazı."),
-        new("gece", "Gece", "Koyu zemin, kapak fotoğrafı, zarif başlıklar. Restoran ve bar için."),
-        new("kart", "Kart", "Kapak, renkli kartlar ve öne çıkanlar şeridi. Kafeler için."),
-        new("galeri", "Galeri", "Kapak ve iki sütunlu fotoğraf ızgarası. Fotoğrafı bol menüler için."),
-        new("sade", "Sade", "Kapaksız, beyaz zemin, çizgili liste. En hızlı ve en sade.")
+        new("vitrin", "Büyük Fotoğraf", "Tam ekran kapak, kategori karoları, ürün adı fotoğrafın üstünde. Fotoğrafı bol menüler için."),
+        new("klasik", "Lokanta", "Geleneksel lokanta: kâğıt zemin, çerçeveli başlıklar, noktalı fiyat ve porsiyon çizgileri."),
+        new("gece", "Lüks", "Koyu zemin, metalik vurgu, ortalanmış ince serif yazı. Restoran, steakhouse ve bar için."),
+        new("kart", "Fast Food", "Canlı sarı zemin, kalın yazılar, konturlu kartlar ve etiket fiyatlar. Burger, döner, pide için."),
+        new("galeri", "Izgara", "Modern iki sütunlu ızgara, numaralı karolar, keskin çizgiler. Bölünmüş kapak."),
+        new("sade", "Kafe", "Kapaksız, minimal ve en hızlısı: yulaf zemin, sade liste, sağda fiyat. Kafe ve kahveciler için.")
     ];
 
     public static readonly IReadOnlyList<RenkBilgisi> Renkler =
@@ -32,7 +35,7 @@ public static class Tema
         new("mono", "Siyah", "#1c1917")
     ];
 
-    /// <summary>Tam ekran açılış kapağı gösterilen şablonlar (Sade hızlı açılsın diye kapaksız).</summary>
+    /// <summary>Tam ekran açılış kapağı gösterilen şablonlar (Kafe hızlı açılsın diye kapaksız).</summary>
     public static bool KapakVar(string sablon) => sablon != "sade";
 
     public static bool SablonVar(string? kod) => Sablonlar.Any(s => s.Kod == kod);
@@ -42,12 +45,14 @@ public static class Tema
     public static string Sablon(string? kod) => SablonVar(kod) ? kod! : VarsayilanSablon;
     public static string Renk(string? kod) => RenkVar(kod) ? kod! : VarsayilanRenk;
 
-    /// <summary>Tarayıcı çubuğu rengi: gece şablonunda koyu, diğerlerinde vurgu rengi ya da beyaz.</summary>
+    /// <summary>Tarayıcı çubuğu rengi: şablonun zemin rengi (kapaklı koyu şablonlarda koyu).</summary>
     public static string TarayiciRengi(string sablon, string renk) => sablon switch
     {
         "gece" or "vitrin" => "#12100e",
-        "klasik" => "#f6f0e4",
-        "kart" => Renkler.First(r => r.Kod == renk).Ornek,
-        _ => "#ffffff"
+        "klasik" => "#f4ecd8",
+        "kart" => "#ffd23f",
+        "galeri" => "#efefec",
+        "sade" => "#f5f0e8",
+        _ => Renkler.FirstOrDefault(r => r.Kod == renk)?.Ornek ?? "#ffffff"
     };
 }
