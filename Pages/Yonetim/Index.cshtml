@@ -22,7 +22,7 @@
         @if (Model.AltAlanKoku is { } kok)
         {
             <div class="alan">
-                <label class="onay"><input type="checkbox" name="AltAlanVer" value="true" checked="@Model.AltAlanVer"> Alt alan adı ver: <strong><span id="slug-alt">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</span>.@kok</strong></label>
+                <label class="onay"><input type="checkbox" name="AltAlanVer" value="true" checked="@Model.AltAlanVer"><input type="hidden" name="AltAlanVer" value="false"> Alt alan adı ver: <strong><span id="slug-alt">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</span>.@kok</strong></label>
                 <small>Plesk, DNS ve SSL kendiliğinden kurulur; birkaç dakikada yayında olur.</small>
             </div>
             <div class="alan">
