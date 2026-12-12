@@ -44,7 +44,11 @@ public sealed class PleskAyari(VeriYollari yollar, IDataProtectionProvider korum
 public sealed record PleskKomutSonucu(bool Basarili, string Cikti);
 
 /// <summary>Yöneticiye gösterilecek Türkçe açıklamalı Plesk hatası.</summary>
-public sealed class PleskHatasi(string mesaj, Exception? ic = null) : Exception(mesaj, ic);
+public sealed class PleskHatasi(string mesaj, Exception? ic = null, bool ulasilamadi = false) : Exception(mesaj, ic)
+{
+    /// <summary>Plesk'e hiç bağlanılamadı (adres/port/güvenlik duvarı); başka adres denenebilir.</summary>
+    public bool Ulasilamadi { get; } = ulasilamadi;
+}
 
 public interface IPlesk
 {
@@ -71,16 +75,54 @@ public sealed class PleskIstemcisi : IPlesk
     /// <summary>Plesk kendi sunucusunda (127.0.0.1) çoğu zaman kendinden imzalı sertifikayla açılır; yalnızca orada sertifika hatası yok sayılır.</summary>
     private static SocketsHttpHandler Isleyici() => new()
     {
+        ConnectTimeout = TimeSpan.FromSeconds(10), // ulaşılamayan adreste dakikalarca bekletmesin
         SslOptions = new SslClientAuthenticationOptions
         {
             RemoteCertificateValidationCallback = (gonderen, _, _, hatalar) =>
-                hatalar == SslPolicyErrors.None || (gonderen is SslStream s && YerelMi(s.TargetHostName)),
+                hatalar == SslPolicyErrors.None || (gonderen is SslStream s && BuSunucuMu(s.TargetHostName)),
         },
     };
 
     public static bool YerelMi(string? host) =>
         host is not null && (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
             || (IPAddress.TryParse(host.Trim('[', ']'), out var ip) && IPAddress.IsLoopback(ip)));
+
+    /// <summary>Bu makinenin kendisi mi (127.0.0.1, localhost ya da sunucunun kendi IP'lerinden biri)?
+    /// Plesk paneli kendi IP'sinde çoğu zaman kendinden imzalı sertifikayla açılır; yalnızca orada sertifika hatası yok sayılır.</summary>
+    public static bool BuSunucuMu(string? host)
+    {
+        if (YerelMi(host)) return true;
+        if (host is null || !IPAddress.TryParse(host.Trim('[', ']'), out var ip)) return false;
+        return SunucuIpleri().Contains(ip);
+    }
+
+    /// <summary>Sunucunun kendi IP adresleri (IPv4 önce).</summary>
+    public static List<IPAddress> SunucuIpleri()
+    {
+        try
+        {
+            return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses.Select(a => a.Address))
+                .Where(a => !IPAddress.IsLoopback(a) && !a.IsIPv6LinkLocal)
+                .OrderBy(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1)
+                .Distinct().ToList();
+        }
+        catch (System.Net.NetworkInformation.NetworkInformationException) { return []; }
+    }
+
+    /// <summary>Girilen adrese ulaşılamazsa sırayla denenecek adresler: girilen, localhost, 127.0.0.1, sunucunun kendi IP'leri.</summary>
+    public static List<string> DenenecekAdresler(string adres)
+    {
+        var u = new Uri(adres);
+        var liste = new List<string> { adres };
+        if (!YerelMi(u.Host)) return liste; // dışarıdaki bir Plesk: yalnızca girilen adres
+        liste.Add($"https://localhost:{u.Port}");
+        liste.Add($"https://127.0.0.1:{u.Port}");
+        foreach (var ip in SunucuIpleri())
+            liste.Add(ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"https://[{ip}]:{u.Port}" : $"https://{ip}:{u.Port}");
+        return liste.Distinct().ToList();
+    }
 
     /// <summary>"127.0.0.1" → "https://127.0.0.1:8443"; geçersizse null.</summary>
     public static string? AdresNormalle(string? girilen)
@@ -93,13 +135,23 @@ public sealed class PleskIstemcisi : IPlesk
         return $"https://{u.Host}:{port}";
     }
 
+    private static string? AnahtarIpi(string host)
+    {
+        var h = host.Trim('[', ']');
+        if (h.Equals("localhost", StringComparison.OrdinalIgnoreCase)) return "127.0.0.1";
+        if (!IPAddress.TryParse(h, out var ip)) return null;
+        if (IPAddress.IsLoopback(ip)) return ip.ToString();
+        return SunucuIpleri().Contains(ip) ? ip.ToString() : null;
+    }
+
     public async Task<string> AnahtarAl(string adres, string kullanici, string sifre, CancellationToken iptal)
     {
         using var istek = new HttpRequestMessage(HttpMethod.Post, adres + "/api/v2/auth/keys")
         {
             // Plesk aynı sunucudaysa anahtar yalnızca 127.0.0.1'den kullanılabilir: sızsa bile dışarıdan işe yaramaz
-            Content = YerelMi(new Uri(adres).Host)
-                ? JsonContent.Create(new { description = "QR Menü: firma alan adları", ip = "127.0.0.1" })
+            // (sunucunun kendi IP'siyle bağlanılıyorsa o IP'den)
+            Content = AnahtarIpi(new Uri(adres).Host) is { } ip
+                ? JsonContent.Create(new { description = "QR Menü: firma alan adları", ip })
                 : JsonContent.Create(new { description = "QR Menü: firma alan adları" }),
         };
         istek.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{kullanici}:{sifre}")));
@@ -147,14 +199,23 @@ public sealed class PleskIstemcisi : IPlesk
 
     private async Task<HttpResponseMessage> Gonder(HttpRequestMessage istek, CancellationToken iptal)
     {
+        var adres = istek.RequestUri?.GetLeftPart(UriPartial.Authority);
         try { return await _http.SendAsync(istek, iptal); }
         catch (HttpRequestException e)
         {
-            throw new PleskHatasi($"Plesk'e ulaşılamadı ({istek.RequestUri?.GetLeftPart(UriPartial.Authority)}). Adres ve port doğru mu? Uygulama Plesk ile aynı sunucudaysa https://127.0.0.1:8443 deneyin.", e);
+            var sebep = e.InnerException is System.Security.Authentication.AuthenticationException ? "sertifika kabul edilmedi"
+                : e.HttpRequestError switch
+                {
+                    HttpRequestError.ConnectionError => "bağlantı kurulamadı / reddedildi",
+                    HttpRequestError.NameResolutionError => "adres bulunamadı",
+                    HttpRequestError.SecureConnectionError => "güvenli bağlantı kurulamadı",
+                    _ => e.InnerException?.Message ?? e.Message,
+                };
+            throw new PleskHatasi($"Plesk'e ulaşılamadı: {adres} ({sebep}).", e, ulasilamadi: true);
         }
         catch (TaskCanceledException e) when (!iptal.IsCancellationRequested)
         {
-            throw new PleskHatasi("Plesk zamanında cevap vermedi.", e);
+            throw new PleskHatasi($"Plesk zamanında cevap vermedi: {adres}.", e, ulasilamadi: true);
         }
     }
 

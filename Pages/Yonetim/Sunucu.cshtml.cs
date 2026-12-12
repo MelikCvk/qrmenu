@@ -38,21 +38,34 @@ public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : Pa
         var sifre = Sifre;
         Sifre = "";
         if ((sifre.Length == 0 ? "Plesk şifresini girin." : Dogrula()) is { } h) { Hata = h; OnGetKoru(); return Page(); }
-        try
+        // Girilen adres çalışmazsa sunucunun kendi adreslerini sırayla dener (localhost, 127.0.0.1, sunucu IP'leri)
+        var denenen = new List<string>();
+        foreach (var adres in PleskIstemcisi.DenenecekAdresler(PleskIstemcisi.AdresNormalle(Adres)!))
         {
-            var adres = PleskIstemcisi.AdresNormalle(Adres)!;
-            var anahtar = await plesk.AnahtarAl(adres, Kullanici.Trim(), sifre, iptal);
-            var sunucu = await plesk.Dene(adres, anahtar, iptal);
-            ayar.Kaydet(new PleskBilgi(adres, anahtar, Normal(Site)!, Normal(AltAlanKoku) ?? "", Eposta.Trim()));
-            TempData["Mesaj"] = $"Plesk'e bağlandı ({sunucu}). Bundan sonra firmaya alan adı yazınca gerisi kendiliğinden yapılır.";
-            return RedirectToPage();
+            try
+            {
+                var anahtar = await plesk.AnahtarAl(adres, Kullanici.Trim(), sifre, iptal);
+                var sunucu = await plesk.Dene(adres, anahtar, iptal);
+                ayar.Kaydet(new PleskBilgi(adres, anahtar, Normal(Site)!, Normal(AltAlanKoku) ?? "", Eposta.Trim()));
+                TempData["Mesaj"] = $"Plesk'e bağlandı ({sunucu}, {adres}). Bundan sonra firmaya alan adı yazınca gerisi kendiliğinden yapılır.";
+                return RedirectToPage();
+            }
+            catch (PleskHatasi e) when (e.Ulasilamadi)
+            {
+                denenen.Add(e.Message);
+            }
+            catch (PleskHatasi e)
+            {
+                // Plesk'e ulaşıldı ama başka bir sorun var (ör. şifre yanlış): diğer adresleri denemenin anlamı yok
+                Hata = e.Message;
+                OnGetKoru();
+                return Page();
+            }
         }
-        catch (PleskHatasi e)
-        {
-            Hata = e.Message;
-            OnGetKoru();
-            return Page();
-        }
+        Hata = "Plesk'e hiçbir adresten ulaşılamadı. Plesk'e tarayıcıda hangi adresle giriyorsanız (ör. https://sunucu-adi:8443) onu yazıp tekrar deneyin. Denenenler: "
+            + string.Join(" · ", denenen);
+        OnGetKoru();
+        return Page();
     }
 
     /// <summary>Bağlantıyı yeniden kurmadan site / alt alan / e-posta ayarlarını değiştirir.</summary>
