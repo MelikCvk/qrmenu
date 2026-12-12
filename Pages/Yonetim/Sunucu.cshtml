@@ -26,7 +26,7 @@
                     <input id="sifre" type="password" name="Sifre" autocomplete="off" required maxlength="200">
                 </div>
             </div>
-            <p class="panel-aciklama">Şifre saklanmaz: yalnızca Plesk'ten bir API anahtarı almak için bir kez kullanılır. Anahtar sunucuda şifreli durur.</p>
+            <p class="panel-aciklama">Plesk yöneticisiyseniz şifre saklanmaz (bir kez API anahtarı alınır). Bayi (reseller) hesabında Plesk her işlemde şifre istediği için şifre sunucuda şifreli saklanır, ekranda gösterilmez.</p>
             <partial name="_SunucuAyarlari" model="Model" />
             <button type="submit" class="dugme dugme-ana">Bağlan</button>
         </form>
@@ -38,6 +38,16 @@
             <button type="submit" class="dugme dugme-ana">Ayarları kaydet</button>
         </form>
         <form method="post" asp-page-handler="Kaldir"><button type="submit" class="baglanti-dugme" data-onay="Plesk bağlantısı kaldırılsın mı? Yayındaki alan adları çalışmaya devam eder.">Plesk bağlantısını kaldır</button></form>
+    }
+
+    @if (b is { Xml: true })
+    {
+        <h2>Bir kez yapılacak SSL ayarı (bayi hesabı)</h2>
+        <ol class="panel-aciklama adim-listesi">
+            <li>Plesk → <strong>@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</strong> → <strong>SSL/TLS Sertifikaları</strong> → Let's Encrypt → <strong>"Joker karakterli alan adını koru (*.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku))"</strong> işaretli → Ücretsiz al.</li>
+            <li>Plesk → <strong>@b.Site</strong> → <strong>Barındırma Ayarları</strong> → Sertifika: az önce alınan <strong>*.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</strong> sertifikasını seçin → Tamam.</li>
+            <li>Böylece bütün <span class="kod">firma.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</span> adresleri tek sertifikayla kendiliğinden güvenli olur. Ayrı domain alan firmada SSL'i o firmanın sayfasındaki talimatla tek tıkla alırsınız.</li>
+        </ol>
     }
 
     <h2>Bir kez yapılacak DNS ayarı</h2>

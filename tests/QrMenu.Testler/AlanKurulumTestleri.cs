@@ -284,27 +284,87 @@ public sealed class AlanKurulumTestleri : IDisposable
     [Fact]
     public async Task Rest_istemcisi_dogru_istekleri_gonderir()
     {
-        Bagla();
         var isleyici = new KayitliIsleyici();
         var istemci = new PleskIstemcisi(_ayar, isleyici);
+        var taslak = new PleskBilgi("", "", "qrmenu.cevikpos.com", "cevikpos.com", "");
 
-        var anahtar = await istemci.AnahtarAl("https://127.0.0.1:8443", "admin", "gizli", CancellationToken.None);
-        Assert.Equal("yeni-anahtar", anahtar);
+        var bilgi = await istemci.Baglan("https://127.0.0.1:8443", "admin", "gizli", taslak, CancellationToken.None);
+        Assert.Equal("rest", bilgi.Tur);
+        Assert.Equal("yeni-anahtar", bilgi.Anahtar);
+        Assert.Equal("", bilgi.Sifre); // yöneticide şifre saklanmaz
         Assert.Equal("POST https://127.0.0.1:8443/api/v2/auth/keys", isleyici.Istekler[0].Satir);
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("admin:gizli")), isleyici.Istekler[0].Yetki);
         Assert.Contains("\"ip\":\"127.0.0.1\"", isleyici.Istekler[0].Govde); // anahtar yalnızca sunucunun kendisinden çalışır
+        Assert.Equal("yeni-anahtar", isleyici.Istekler[1].ApiAnahtari);
+        _ayar.Kaydet(bilgi);
 
-        Assert.Equal("plesk.sunucu", await istemci.Dene("https://127.0.0.1:8443", "anahtar-123", CancellationToken.None));
-        Assert.Equal("anahtar-123", isleyici.Istekler[1].ApiAnahtari);
-
-        var r = await istemci.Komut("domalias", ["--create", "a.com", "-domain", "qrmenu.cevikpos.com"], CancellationToken.None);
+        var r = await istemci.TakmaAdEkle("a.com", CancellationToken.None);
         Assert.True(r.Basarili);
         Assert.Equal("POST https://127.0.0.1:8443/api/v2/cli/domalias/call", isleyici.Istekler[2].Satir);
         Assert.Equal("""{"params":["--create","a.com","-domain","qrmenu.cevikpos.com"]}""", isleyici.Istekler[2].Govde);
 
         isleyici.Kod = HttpStatusCode.Unauthorized;
-        var e = await Assert.ThrowsAsync<PleskHatasi>(() => istemci.Komut("domalias", ["--info", "a.com"], CancellationToken.None));
+        var e = await Assert.ThrowsAsync<PleskHatasi>(() => istemci.TakmaAdSil("a.com", CancellationToken.None));
         Assert.Contains("anahtarı", e.Message);
+    }
+
+    [Fact]
+    public async Task Bayi_hesabi_xml_api_ile_baglanir_ve_takma_ad_ekler()
+    {
+        var isleyici = new KayitliIsleyici { RestKapali = true };
+        var istemci = new PleskIstemcisi(_ayar, isleyici);
+        var taslak = new PleskBilgi("", "", "qrmenu.cevikpos.com", "cevikpos.com", "");
+
+        var bilgi = await istemci.Baglan("http://127.0.0.1:8880", "trav7287", "gizli", taslak, CancellationToken.None);
+        Assert.Equal("xml", bilgi.Tur);
+        Assert.Equal("41", bilgi.SiteId);
+        Assert.Equal("7", bilgi.KokId);
+        Assert.DoesNotContain("gizli", bilgi.ToString()); // kayda şifre düşmez
+        _ayar.Kaydet(bilgi);
+        Assert.DoesNotContain("gizli", File.ReadAllText(Path.Combine(_klasor, "plesk.dat"))); // diskte şifreli
+
+        var xml = isleyici.Istekler.Where(i => i.Satir.EndsWith("agent.php")).ToList();
+        Assert.Equal("trav7287", xml[0].Login);
+        Assert.Contains("<name>qrmenu.cevikpos.com</name>", xml[0].Govde);
+
+        Assert.True((await istemci.TakmaAdEkle("deniz-kafe.cevikpos.com", CancellationToken.None)).Basarili);
+        Assert.Contains("<site-alias><create><site-id>41</site-id><name>deniz-kafe.cevikpos.com</name></create></site-alias>", isleyici.Istekler[^1].Govde);
+        Assert.True((await istemci.DnsEkle("deniz-kafe", CancellationToken.None)).Basarili);
+        Assert.Contains("<add_rec><site-id>7</site-id><type>CNAME</type><host>deniz-kafe</host><value>qrmenu.cevikpos.com.</value></add_rec>", isleyici.Istekler[^1].Govde);
+        Assert.Null(await istemci.SslAl(["qrmenu.cevikpos.com"], CancellationToken.None)); // bayi hesabında SSL elle
+
+        isleyici.XmlHata = "1007";
+        var r = await istemci.TakmaAdEkle("iadego.cevikpos.com", CancellationToken.None);
+        Assert.False(r.Basarili);
+        Assert.Contains("already exists", r.Cikti);
+
+        isleyici.XmlGirisHatasi = true;
+        var e = await Assert.ThrowsAsync<PleskHatasi>(() => istemci.TakmaAdEkle("x.com", CancellationToken.None));
+        Assert.Contains("şifre yanlış", e.Message);
+    }
+
+    [Fact]
+    public async Task Bayi_hesabinda_ssl_elle_alininca_kendiliginden_yayina_girer()
+    {
+        _ayar.Kaydet(new PleskBilgi("http://127.0.0.1:8880", "", "qrmenu.cevikpos.com", "cevikpos.com", "", "xml", "trav7287", "gizli", "41", "7"));
+        _plesk.Bayi = true;
+        _alanlar.Kaydet(_a, "denizkafe.com");
+        _kurulum.Baslat(_a);
+        _denetci.Yonlenen.Add("denizkafe.com");
+        _denetci.HttpsSorunu = "SSL sertifikası henüz bu adresi kapsamıyor.";
+        await Ilerle(4);
+        var d = _kurulum.Durum(_a)!;
+        Assert.Equal(AlanAdimi.Kontrol, d.Adim);
+        Assert.Contains("Let's Encrypt", d.Mesaj);
+        Assert.DoesNotContain(_plesk.Komutlar, k => k.StartsWith("extension"));
+
+        // 2 saat sonra hâlâ bekliyor (15 denemede durmaz), SSL alınınca yayına girer
+        for (var n = 0; n < 24; n++) { _zaman.Advance(TimeSpan.FromMinutes(5)); await Ilerle(); }
+        Assert.Equal(AlanAdimi.Kontrol, _kurulum.Durum(_a)!.Adim);
+        _denetci.HttpsSorunu = null;
+        _zaman.Advance(TimeSpan.FromMinutes(5));
+        await Ilerle();
+        Assert.True(_kurulum.Durum(_a)!.Aktif);
     }
 
     public void Dispose()
@@ -316,15 +376,22 @@ public sealed class AlanKurulumTestleri : IDisposable
 
     private sealed class SahtePlesk : IPlesk
     {
+        private const string Site = "qrmenu.cevikpos.com", Kok = "cevikpos.com";
         public List<string> Komutlar { get; } = [];
         public Dictionary<string, string> Hata { get; } = [];
-        public Task<string> AnahtarAl(string adres, string kullanici, string sifre, CancellationToken iptal) => Task.FromResult("k");
-        public Task<string> Dene(string adres, string anahtar, CancellationToken iptal) => Task.FromResult("plesk");
-        public Task<PleskKomutSonucu> Komut(string arac, IReadOnlyList<string> p, CancellationToken iptal)
+        /// <summary>Bayi hesabı gibi davran: SSL alamaz.</summary>
+        public bool Bayi { get; set; }
+        public Task<PleskBilgi> Baglan(string adres, string kullanici, string sifre, PleskBilgi taslak, CancellationToken iptal) => Task.FromResult(taslak);
+        private Task<PleskKomutSonucu> Kayit(string arac, string satir)
         {
-            Komutlar.Add(arac + " " + string.Join(' ', p));
+            Komutlar.Add(arac + " " + satir);
             return Task.FromResult(Hata.TryGetValue(arac, out var h) ? new PleskKomutSonucu(false, h) : new PleskKomutSonucu(true, ""));
         }
+        public Task<PleskKomutSonucu> TakmaAdEkle(string alan, CancellationToken iptal) => Kayit("domalias", $"--create {alan} -domain {Site}");
+        public Task<PleskKomutSonucu> TakmaAdSil(string alan, CancellationToken iptal) => Kayit("domalias", $"--delete {alan}");
+        public Task<PleskKomutSonucu> DnsEkle(string etiket, CancellationToken iptal) => Kayit("dns", $"--add {Kok} -cname {etiket} -canonical {Site}");
+        public async Task<PleskKomutSonucu?> SslAl(IReadOnlyList<string> adlar, CancellationToken iptal) =>
+            Bayi ? null : await Kayit("extension", "--exec letsencrypt cli.php " + string.Join(' ', adlar.Select(a => "-d " + a)));
     }
 
     private sealed class SahteDenetci : IAlanDenetci
@@ -337,15 +404,32 @@ public sealed class AlanKurulumTestleri : IDisposable
 
     private sealed class KayitliIsleyici : HttpMessageHandler
     {
-        public List<(string Satir, string? Yetki, string? ApiAnahtari, string? Govde)> Istekler { get; } = [];
+        public List<(string Satir, string? Yetki, string? ApiAnahtari, string? Govde, string? Login)> Istekler { get; } = [];
         public HttpStatusCode Kod { get; set; } = HttpStatusCode.OK;
+        public bool RestKapali { get; set; }
+        public string? XmlHata { get; set; }
+        public bool XmlGirisHatasi { get; set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage istek, CancellationToken iptal)
         {
             var govde = istek.Content is null ? null : await istek.Content.ReadAsStringAsync(iptal);
             Istekler.Add(($"{istek.Method} {istek.RequestUri}", istek.Headers.Authorization?.ToString(),
-                istek.Headers.TryGetValues("X-API-Key", out var v) ? v.Single() : null, govde));
+                istek.Headers.TryGetValues("X-API-Key", out var v) ? v.Single() : null, govde,
+                istek.Headers.TryGetValues("HTTP_AUTH_LOGIN", out var l) ? l.Single() : null));
             var yol = istek.RequestUri!.AbsolutePath;
+            if (yol.EndsWith("agent.php"))
+            {
+                string x;
+                if (XmlGirisHatasi) x = "<packet><system><status>error</status><errcode>1001</errcode><errtext>Login is incorrect</errtext></system></packet>";
+                else if (XmlHata is { } h) x = $"<packet><site-alias><create><result><status>error</status><errcode>{h}</errcode><errtext>Object already exists</errtext></result></create></site-alias></packet>";
+                else
+                {
+                    var id = govde!.Contains("<name>cevikpos.com</name>") ? "7" : "41";
+                    x = $"<packet><x><get><result><status>ok</status><id>{id}</id></result></get></x></packet>";
+                }
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(x, Encoding.UTF8, "text/xml") };
+            }
+            if (RestKapali) return new HttpResponseMessage(HttpStatusCode.BadRequest) { Content = new StringContent("<html><body>Bad Request</body></html>") };
             var cevap = yol.EndsWith("/auth/keys") ? new { key = "yeni-anahtar" } as object
                 : yol.EndsWith("/server") ? new { hostname = "plesk.sunucu" }
                 : new { code = 0, stdout = "SUCCESS", stderr = "" };

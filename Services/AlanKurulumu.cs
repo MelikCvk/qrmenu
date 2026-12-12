@@ -105,7 +105,7 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         if (!bizEkledik || !ayar.Hazir) return null;
         try
         {
-            var r = await plesk.Komut("domalias", ["--delete", alan], iptal);
+            var r = await plesk.TakmaAdSil(alan, iptal);
             return r.Basarili || YokDiyor(r.Cikti) ? null : r.Cikti;
         }
         catch (PleskHatasi e) { return e.Message; }
@@ -162,11 +162,11 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
                 Guncelle(id, AlanAdimi.Hata, $"{alan} sistem/sunucu adı olarak ayrılmış; firmaya başka bir adres verin.", null);
                 return;
             }
-            var r = await plesk.Komut("dns", ["--add", p.AltAlanKoku, "-cname", etiket, "-canonical", p.Site], iptal);
+            var r = await plesk.DnsEkle(etiket, iptal);
             if (!r.Basarili && !VarDiyor(r.Cikti)) log.LogInformation("{Alan} için DNS kaydı açılamadı: {Cikti}", alan, r.Cikti);
         }
 
-        var t = await plesk.Komut("domalias", ["--create", alan, "-domain", p.Site], iptal);
+        var t = await plesk.TakmaAdEkle(alan, iptal);
         if (t.Basarili)
         {
             using (var b = db.Ac()) Veritabani.Calistir(b, "UPDATE Isletme SET OzelAlanPlesk = 1 WHERE Id = $i", ("$i", id));
@@ -212,10 +212,13 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
             return;
         }
 
-        var param = new List<string> { "--exec", "letsencrypt", "cli.php" };
-        foreach (var a in adlar) param.AddRange(["-d", a]);
-        if (p.Eposta.Length > 0) param.AddRange(["-m", p.Eposta]);
-        var r = await plesk.Komut("extension", param, iptal);
+        var r = await plesk.SslAl(adlar, iptal);
+        if (r is null)
+        {
+            // Bayi/müşteri hesabı: Let's Encrypt'i Plesk'teki "SSL It!" yapar. Adres https ile açılınca kendiliğinden yayına alınır.
+            Guncelle(id, AlanAdimi.Kontrol, SslElleTarif(p, alan), Simdi, denemeSifirla: true);
+            return;
+        }
         if (!r.Basarili)
         {
             // Let's Encrypt saatte sınırlı başarısız deneme kabul eder: aralıklar uzun tutulur
@@ -240,8 +243,20 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
             log.LogInformation("{Alan} yayına alındı", alan);
             return;
         }
+        if (ayar.Oku() is { Xml: true } p)
+        {
+            // SSL elle (SSL It!) alınacak: 7 gün boyunca 5 dakikada bir bakılır, alınınca kendiliğinden yayına girer
+            if (deneme + 1 >= 7 * 24 * 12) Guncelle(id, AlanAdimi.Hata, sorun + " " + SslElleTarif(p, alan), null);
+            else Guncelle(id, AlanAdimi.Kontrol, sorun + " " + SslElleTarif(p, alan), Simdi + (long)TimeSpan.FromMinutes(5).TotalMilliseconds, denemeArtir: true);
+            return;
+        }
         Basarisiz(id, AlanAdimi.Kontrol, deneme, sorun, TimeSpan.FromMinutes(2), 15);
     }
+
+    private static string SslElleTarif(PleskBilgi p, string alan) =>
+        p.AltAlanKoku.Length > 0 && alan.EndsWith("." + p.AltAlanKoku, StringComparison.Ordinal)
+            ? $"SSL: Plesk → {p.Site} → SSL/TLS Sertifikaları'nda *.{p.AltAlanKoku} sertifikası seçiliyse bu adres zaten kapsanır. Değilse Let's Encrypt ile yenileyip takma adları işaretleyin; adres https ile açılınca kendiliğinden yayına alınır."
+            : $"SSL: Plesk → {p.Site} → SSL/TLS Sertifikaları → Let's Encrypt → \"{alan}\" takma adını işaretleyip Yenile'ye basın; adres https ile açılınca kendiliğinden yayına alınır.";
 
     private IEnumerable<string> SertifikadakiAdlar(long haric)
     {

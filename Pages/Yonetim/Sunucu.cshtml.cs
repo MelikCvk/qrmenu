@@ -44,10 +44,13 @@ public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : Pa
         {
             try
             {
-                var anahtar = await plesk.AnahtarAl(adres, Kullanici.Trim(), sifre, iptal);
-                var sunucu = await plesk.Dene(adres, anahtar, iptal);
-                ayar.Kaydet(new PleskBilgi(adres, anahtar, Normal(Site)!, Normal(AltAlanKoku) ?? "", Eposta.Trim()));
-                TempData["Mesaj"] = $"Plesk'e bağlandı ({sunucu}, {adres}). Bundan sonra firmaya alan adı yazınca gerisi kendiliğinden yapılır.";
+                var taslak = new PleskBilgi(adres, "", Normal(Site)!, Normal(AltAlanKoku) ?? "", Eposta.Trim());
+                var bilgi = await plesk.Baglan(adres, Kullanici.Trim(), sifre, taslak, iptal);
+                ayar.Kaydet(bilgi);
+                TempData["Mesaj"] = bilgi.Xml
+                    ? $"Plesk'e bayi hesabıyla bağlandı ({adres}). Takma ad{(bilgi.KokId.Length > 0 ? " ve DNS kaydı" : "")} kendiliğinden eklenir; SSL için aşağıdaki tek seferlik ayarı yapın."
+                      + (bilgi.AltAlanKoku.Length > 0 && bilgi.KokId.Length == 0 ? $" ({bilgi.AltAlanKoku} bu hesapta bulunamadı: DNS kaydı elle açılmalı.)" : "")
+                    : $"Plesk'e yönetici olarak bağlandı ({adres}). Bundan sonra firmaya alan adı yazınca gerisi kendiliğinden yapılır.";
                 return RedirectToPage();
             }
             catch (PleskHatasi e) when (e.Ulasilamadi)
@@ -78,6 +81,12 @@ public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : Pa
         if (Normal(Site) is not { } site) { Hata = "Site adı geçerli değil (ör. qrmenu.cevikpos.com)."; OnGetKoru(); return Page(); }
         if (AltAlanKoku.Trim().Length > 0 && Normal(AltAlanKoku) is null) { Hata = "Alt alan adı kökü geçerli değil (ör. cevikpos.com)."; OnGetKoru(); return Page(); }
         if (Eposta.Trim().Length > 0 && !Eposta.Contains('@')) { Hata = "E-posta adresi geçerli değil."; OnGetKoru(); return Page(); }
+        if (b.Xml && (site != b.Site || (Normal(AltAlanKoku) ?? "") != b.AltAlanKoku))
+        {
+            Hata = "Bayi hesabında site ya da alt alan kökünü değiştirmek için bağlantıyı kaldırıp yeniden bağlanın (Plesk kimlikleri yeniden bulunur).";
+            OnGetKoru();
+            return Page();
+        }
         ayar.Kaydet(b with { Site = site, AltAlanKoku = Normal(AltAlanKoku) ?? "", Eposta = Eposta.Trim() });
         TempData["Mesaj"] = "Ayarlar kaydedildi.";
         return RedirectToPage();

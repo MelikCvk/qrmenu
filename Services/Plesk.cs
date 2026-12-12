@@ -5,19 +5,28 @@ using System.Net.Security;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace QrMenu.Services;
 
 /// <summary>
-/// Plesk bağlantısı. Yönetici şifresi hiç saklanmaz: bir kez Plesk'ten API anahtarı alınır,
-/// anahtar diskte şifreli durur (koda, gite ya da kayda yazılmaz).
+/// Plesk bağlantısı. İki tür hesap:
+///  - "rest": Plesk yöneticisi (admin). Şifre saklanmaz; bir kez API anahtarı alınır.
+///  - "xml": bayi (reseller) ya da müşteri hesabı. Plesk'in XML API'si anahtar vermediği için şifre gerekir;
+///    diskte şifreli durur (koda, gite ya da kayda yazılmaz). SSL bu hesapla otomatik alınamaz.
 /// </summary>
 /// <param name="Adres">Plesk paneli, ör. https://127.0.0.1:8443</param>
 /// <param name="Site">Uygulamanın Plesk'teki sitesi; takma adlar buna eklenir (ör. qrmenu.cevikpos.com).</param>
 /// <param name="AltAlanKoku">Firmalara verilen alt alan adlarının kökü (ör. cevikpos.com → deniz-kafe.cevikpos.com). Boşsa kapalı.</param>
 /// <param name="Eposta">Let's Encrypt bildirim adresi (isteğe bağlı).</param>
-public sealed record PleskBilgi(string Adres, string Anahtar, string Site, string AltAlanKoku, string Eposta);
+/// <param name="SiteId">XML API: sitenin Plesk kimliği. <paramref name="KokId"/>: alt alan kökünün (DNS kaydı için).</param>
+public sealed record PleskBilgi(string Adres, string Anahtar, string Site, string AltAlanKoku, string Eposta,
+    string Tur = "rest", string Kullanici = "", string Sifre = "", string SiteId = "", string KokId = "")
+{
+    public bool Xml => Tur == "xml";
+    public override string ToString() => $"PleskBilgi {{ Adres = {Adres}, Tur = {Tur}, Site = {Site} }}"; // anahtar/şifre kayda düşmesin
+}
 
 public sealed class PleskAyari(VeriYollari yollar, IDataProtectionProvider koruma)
 {
@@ -52,15 +61,18 @@ public sealed class PleskHatasi(string mesaj, Exception? ic = null, bool ulasila
 
 public interface IPlesk
 {
-    /// <summary>Yönetici girişiyle yeni API anahtarı üretir. Şifre yalnızca bu istekte kullanılır.</summary>
-    Task<string> AnahtarAl(string adres, string kullanici, string sifre, CancellationToken iptal);
-    /// <summary>Anahtarı dener; sunucunun adını döndürür.</summary>
-    Task<string> Dene(string adres, string anahtar, CancellationToken iptal);
-    /// <summary>Plesk komut satırı aracını REST üzerinden çalıştırır (ör. domalias --create ...).</summary>
-    Task<PleskKomutSonucu> Komut(string arac, IReadOnlyList<string> parametreler, CancellationToken iptal);
+    /// <summary>Hesabı dener: yöneticiyse REST anahtarı alır, değilse XML API ile siteyi bulur. Doldurulmuş bağlantıyı döndürür.</summary>
+    Task<PleskBilgi> Baglan(string adres, string kullanici, string sifre, PleskBilgi taslak, CancellationToken iptal);
+    /// <summary>Firma adresini uygulamanın sitesine takma ad olarak ekler.</summary>
+    Task<PleskKomutSonucu> TakmaAdEkle(string alan, CancellationToken iptal);
+    Task<PleskKomutSonucu> TakmaAdSil(string alan, CancellationToken iptal);
+    /// <summary>Alt alan kökünün DNS'ine "etiket CNAME site" kaydı ekler (mevcut kayda dokunmaz).</summary>
+    Task<PleskKomutSonucu> DnsEkle(string etiket, CancellationToken iptal);
+    /// <summary>Let's Encrypt sertifikası alır. Hesap buna izin vermiyorsa null.</summary>
+    Task<PleskKomutSonucu?> SslAl(IReadOnlyList<string> adlar, CancellationToken iptal);
 }
 
-/// <summary>Plesk REST API (/api/v2). Uygulama Plesk ile aynı sunucuda çalıştığı için varsayılan adres 127.0.0.1:8443.</summary>
+/// <summary>Plesk REST API (/api/v2, yönetici) ve XML API (/enterprise/control/agent.php, bayi/müşteri).</summary>
 public sealed class PleskIstemcisi : IPlesk
 {
     private readonly PleskAyari _ayar;
@@ -161,7 +173,111 @@ public sealed class PleskIstemcisi : IPlesk
         return SunucuIpleri().Contains(ip) ? ip.ToString() : null;
     }
 
-    public async Task<string> AnahtarAl(string adres, string kullanici, string sifre, CancellationToken iptal)
+    public async Task<PleskBilgi> Baglan(string adres, string kullanici, string sifre, PleskBilgi taslak, CancellationToken iptal)
+    {
+        // 1) Yönetici mi? REST anahtarı almayı dene
+        try
+        {
+            var anahtar = await AnahtarAl(adres, kullanici, sifre, iptal);
+            await Dene(adres, anahtar, iptal);
+            return taslak with { Adres = adres, Anahtar = anahtar, Tur = "rest", Kullanici = "", Sifre = "" };
+        }
+        catch (PleskHatasi e) when (!e.Ulasilamadi || e.Message.Contains("Plesk API yok"))
+        {
+            // bayi/müşteri hesabında REST kapalı: XML API'yi dene
+        }
+
+        // 2) Bayi / müşteri: XML API ile siteyi bul
+        var bilgi = taslak with { Adres = adres, Anahtar = "", Tur = "xml", Kullanici = kullanici, Sifre = sifre };
+        var site = await Xml(bilgi, new XElement("site", new XElement("get",
+            new XElement("filter", new XElement("name", taslak.Site)), new XElement("dataset", new XElement("gen_info")))), iptal);
+        if (!site.Basarili)
+            throw new PleskHatasi($"Plesk'te \"{taslak.Site}\" sitesi bu hesapta bulunamadı ({site.Cikti}). Site adını kontrol edin.");
+        var kokId = "";
+        if (taslak.AltAlanKoku.Length > 0)
+        {
+            var kok = await Xml(bilgi, new XElement("site", new XElement("get",
+                new XElement("filter", new XElement("name", taslak.AltAlanKoku)), new XElement("dataset", new XElement("gen_info")))), iptal);
+            if (kok.Basarili) kokId = kok.Id;
+        }
+        return bilgi with { SiteId = site.Id, KokId = kokId };
+    }
+
+    public async Task<PleskKomutSonucu> TakmaAdEkle(string alan, CancellationToken iptal)
+    {
+        var b = Bilgi();
+        if (!b.Xml) return await Komut("domalias", ["--create", alan, "-domain", b.Site], iptal);
+        var r = await Xml(b, new XElement("site-alias", new XElement("create",
+            new XElement("site-id", b.SiteId), new XElement("name", alan))), iptal);
+        return r.Basarili ? new(true, "") : new(false, r.Kod == "1007" ? "already exists: " + r.Cikti : r.Cikti);
+    }
+
+    public async Task<PleskKomutSonucu> TakmaAdSil(string alan, CancellationToken iptal)
+    {
+        var b = Bilgi();
+        if (!b.Xml) return await Komut("domalias", ["--delete", alan], iptal);
+        var r = await Xml(b, new XElement("site-alias", new XElement("delete",
+            new XElement("filter", new XElement("name", alan)))), iptal);
+        return r.Basarili ? new(true, "") : new(false, r.Kod == "1013" ? "does not exist: " + r.Cikti : r.Cikti);
+    }
+
+    public async Task<PleskKomutSonucu> DnsEkle(string etiket, CancellationToken iptal)
+    {
+        var b = Bilgi();
+        if (!b.Xml) return await Komut("dns", ["--add", b.AltAlanKoku, "-cname", etiket, "-canonical", b.Site], iptal);
+        if (b.KokId.Length == 0) return new(false, $"{b.AltAlanKoku} bu Plesk hesabında yok; DNS kaydı elle açılmalı.");
+        var r = await Xml(b, new XElement("dns", new XElement("add_rec",
+            new XElement("site-id", b.KokId), new XElement("type", "CNAME"), new XElement("host", etiket), new XElement("value", b.Site + "."))), iptal);
+        return r.Basarili ? new(true, "") : new(false, r.Kod == "1007" ? "already exists: " + r.Cikti : r.Cikti);
+    }
+
+    public async Task<PleskKomutSonucu?> SslAl(IReadOnlyList<string> adlar, CancellationToken iptal)
+    {
+        var b = Bilgi();
+        if (b.Xml) return null; // XML API'de Let's Encrypt yok: Plesk'teki "SSL It!" yapar
+        var param = new List<string> { "--exec", "letsencrypt", "cli.php" };
+        foreach (var a in adlar) param.AddRange(["-d", a]);
+        if (b.Eposta.Length > 0) param.AddRange(["-m", b.Eposta]);
+        return await Komut("extension", param, iptal);
+    }
+
+    private PleskBilgi Bilgi() => _ayar.Oku() ?? throw new PleskHatasi("Plesk bağlı değil (Yönetim → Sunucu).");
+
+    private sealed record XmlSonuc(bool Basarili, string Cikti, string Kod, string Id);
+
+    /// <summary>XML API isteği: bayi ve müşteri hesapları kendi kullanıcı adı / şifresiyle çalışır.</summary>
+    private async Task<XmlSonuc> Xml(PleskBilgi b, XElement islem, CancellationToken iptal)
+    {
+        using var istek = new HttpRequestMessage(HttpMethod.Post, b.Adres + "/enterprise/control/agent.php")
+        {
+            Content = new StringContent(new XElement("packet", islem).ToString(SaveOptions.DisableFormatting), Encoding.UTF8, "text/xml"),
+        };
+        istek.Headers.TryAddWithoutValidation("HTTP_AUTH_LOGIN", b.Kullanici);
+        istek.Headers.TryAddWithoutValidation("HTTP_AUTH_PASSWD", b.Sifre);
+        using var yanit = await Gonder(istek, iptal);
+        var metin = await yanit.Content.ReadAsStringAsync(iptal);
+        XDocument belge;
+        try { belge = XDocument.Parse(metin); }
+        catch (System.Xml.XmlException)
+        {
+            throw new PleskHatasi($"Plesk'e ulaşılamadı: {b.Adres} (bu adreste Plesk XML API yok, HTTP {(int)yanit.StatusCode}).", null, ulasilamadi: true);
+        }
+        var sistem = belge.Root?.Element("system");
+        if (sistem is not null && (string?)sistem.Element("status") == "error")
+        {
+            var kod = (string?)sistem.Element("errcode") ?? "";
+            var yazi = (string?)sistem.Element("errtext") ?? "";
+            throw new PleskHatasi(kod == "1001"
+                ? $"Plesk girişi kabul edilmedi ({b.Adres}): kullanıcı adı ya da şifre yanlış."
+                : $"Plesk hatası ({kod}): {yazi}");
+        }
+        var sonuc = belge.Descendants("result").FirstOrDefault();
+        if (sonuc is null) return new(false, "Plesk boş cevap verdi.", "", "");
+        var tamam = (string?)sonuc.Element("status") == "ok";
+        return new(tamam, ((string?)sonuc.Element("errtext") ?? "").Trim(), (string?)sonuc.Element("errcode") ?? "", (string?)sonuc.Element("id") ?? "");
+    }
+
+    internal async Task<string> AnahtarAl(string adres, string kullanici, string sifre, CancellationToken iptal)
     {
         using var istek = new HttpRequestMessage(HttpMethod.Post, adres + "/api/v2/auth/keys")
         {
@@ -173,18 +289,17 @@ public sealed class PleskIstemcisi : IPlesk
         };
         istek.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{kullanici}:{sifre}")));
         using var yanit = await Gonder(istek, iptal);
-        if (yanit.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-            throw new PleskHatasi("Plesk kullanıcı adı ya da şifre yanlış (Plesk'e 'admin' olarak girdiğiniz bilgiler gerekir).");
-        if (yanit.StatusCode == HttpStatusCode.NotFound) // bu kapıda Plesk değil başka bir şey cevap veriyor: sıradaki adres denensin
+        if (yanit.StatusCode == HttpStatusCode.NotFound) // bu kapıda Plesk API yok: XML API ya da sıradaki adres denensin
             throw new PleskHatasi($"Plesk'e ulaşılamadı: {adres} (bu adreste Plesk API yok).", null, ulasilamadi: true);
-        await HataVarsaAt(yanit, iptal);
+        if (!yanit.IsSuccessStatusCode)
+            throw new PleskHatasi($"Plesk yönetici girişi olmadı ({adres}) {await Ayrinti(yanit, iptal)}");
         var govde = await yanit.Content.ReadFromJsonAsync<JsonElement>(iptal);
         return govde.TryGetProperty("key", out var k) && k.GetString() is { Length: > 0 } anahtar
             ? anahtar
             : throw new PleskHatasi("Plesk anahtar döndürmedi.");
     }
 
-    public async Task<string> Dene(string adres, string anahtar, CancellationToken iptal)
+    internal async Task<string> Dene(string adres, string anahtar, CancellationToken iptal)
     {
         using var istek = new HttpRequestMessage(HttpMethod.Get, adres + "/api/v2/server");
         istek.Headers.Add("X-API-Key", anahtar);
@@ -196,7 +311,7 @@ public sealed class PleskIstemcisi : IPlesk
 
     public async Task<PleskKomutSonucu> Komut(string arac, IReadOnlyList<string> parametreler, CancellationToken iptal)
     {
-        var b = _ayar.Oku() ?? throw new PleskHatasi("Plesk bağlı değil (Yönetim → Sunucu).");
+        var b = Bilgi();
         using var istek = new HttpRequestMessage(HttpMethod.Post, $"{b.Adres}/api/v2/cli/{arac}/call")
         {
             Content = JsonContent.Create(new { @params = parametreler }),
@@ -236,6 +351,17 @@ public sealed class PleskIstemcisi : IPlesk
         {
             throw new PleskHatasi($"Plesk zamanında cevap vermedi: {adres}.", e, ulasilamadi: true);
         }
+    }
+
+    /// <summary>Plesk'in kendi hata mesajı (varsa), kullanıcıya gösterilmek üzere.</summary>
+    private static async Task<string> Ayrinti(HttpResponseMessage yanit, CancellationToken iptal)
+    {
+        var metin = await yanit.Content.ReadAsStringAsync(iptal);
+        try { if (JsonDocument.Parse(metin).RootElement.TryGetProperty("message", out var m) && m.GetString() is { Length: > 0 } x) return $"Plesk'in mesajı: \"{(x.Length > 200 ? x[..200] : x)}\" (HTTP {(int)yanit.StatusCode})"; }
+        catch (JsonException) { }
+        var duz = System.Text.RegularExpressions.Regex.Replace(metin, "<[^>]+>", " ");
+        duz = System.Text.RegularExpressions.Regex.Replace(duz, @"\s+", " ").Trim();
+        return duz.Length > 0 ? $"(HTTP {(int)yanit.StatusCode}: {(duz.Length > 160 ? duz[..160] + "…" : duz)})" : $"(HTTP {(int)yanit.StatusCode})";
     }
 
     private static async Task HataVarsaAt(HttpResponseMessage yanit, CancellationToken iptal)
