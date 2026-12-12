@@ -11,10 +11,17 @@
     const tablet = sahne.querySelector(".tablet"), tParmak = $("tablet-parmak");
     const tKart = $("tablet-kart"), tBos = $("tablet-bos"), tDurum = $("tablet-durum"), tDugme = $("tablet-dugme");
     const adimlar = [...$("sahne-adimlar").children];
+    const giris = $("tel-giris"), girisDugme = $("tel-giris-dugme");
     const cipler = [...kategoriler.querySelectorAll("a")];
 
     function sifirla() {
         kaydir.scrollTop = 0;
+        if (giris) {
+            giris.classList.remove("acildi");
+            // Fotoğrafın yavaş yakınlaşması her turda baştan başlasın
+            const arka = giris.querySelector(".tel-giris-arka");
+            if (arka) { arka.style.animation = "none"; void arka.offsetWidth; arka.style.animation = ""; }
+        }
         cipler.forEach((c) => c.classList.remove("secili"));
         garsonDugme.classList.remove("aktif");
         garsonDugme.textContent = "Garson çağır";
@@ -44,6 +51,7 @@
 
     // Hareket azaltma isteyenlere canlandırma yok: son durumu sabit göster
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        giris?.classList.add("acildi");
         garsonDugme.classList.add("aktif");
         garsonDugme.textContent = "Çağrıldı";
         kartGeldi();
@@ -115,7 +123,15 @@
             sifirla();
             sahne.classList.remove("soluk");
             adim(0);
-            await bekle(1200);
+            if (giris) {
+                await bekle(1800);
+                await dokun(parmak, girisDugme, ekran);
+                giris.classList.add("acildi");
+                parmak.classList.remove("gorunur");
+                await bekle(900);
+            } else {
+                await bekle(1200);
+            }
             await kaydirHareketi(360, 1100);
             await bekle(500);
             await kaydirHareketi(360, 1100);

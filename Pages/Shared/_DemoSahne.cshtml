@@ -3,6 +3,35 @@
     <div class="sahne" id="sahne" aria-hidden="true">
         <div class="telefon">
             <div class="telefon-ekran tema sablon-demo renk-turuncu" id="tel-ekran">
+                @{
+                    var kapakGorsel = Model.Demo!.Kapak ?? Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Gorsel is not null)
+                        .OrderBy(u => u.Rozet.Length > 0 ? 0 : 1).FirstOrDefault()?.Gorsel;
+                }
+                @* Açılış kapağı: gerçek menüdeki gibi önce kapak, "Menüyü görüntüle" ile menüye geçilir *@
+                <div class="tel-giris" id="tel-giris">
+                    @if (kapakGorsel is not null)
+                    {
+                        <img class="tel-giris-arka" src="/g/@kapakGorsel" alt="" width="300" height="600">
+                    }
+                    <div class="tel-giris-ic">
+                        @if (Model.Demo.Logo is { } glogo)
+                        {
+                            <img class="tel-giris-logo" src="/g/@glogo" alt="" width="64" height="64">
+                        }
+                        else
+                        {
+                            <span class="tel-giris-logo tel-giris-harf">@Model.BasHarfler</span>
+                        }
+                        <p class="tel-giris-ust">Hoş geldiniz</p>
+                        <p class="tel-giris-ad">@Model.Demo.Ad</p>
+                        @if (Model.Demo.Karsilama.Length > 0)
+                        {
+                            <p class="tel-giris-yazi">@Model.Demo.Karsilama</p>
+                        }
+                        <span class="tel-giris-durum"><span class="m-nokta"></span>Açık</span>
+                        <span class="tel-giris-dugme" id="tel-giris-dugme">Menüyü görüntüle</span>
+                    </div>
+                </div>
                 <div class="tel-durum"><span>9:41</span><span class="tel-centik"></span><span>●●● ▮</span></div>
                 <div class="tel-kaydir" id="tel-kaydir">
                     <div class="m-kapak">

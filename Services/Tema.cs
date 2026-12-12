@@ -17,7 +17,7 @@ public static class Tema
     /// </summary>
     public static readonly IReadOnlyList<SablonBilgisi> Sablonlar =
     [
-        new("vitrin", "Büyük Fotoğraf", "Tam ekran kapak, kategori karoları, ürün adı fotoğrafın üstünde. Fotoğrafı bol menüler için."),
+        new("vitrin", "Büyük Fotoğraf", "Sade ve şık: tam ekran kapak, fotoğraflı kategori karoları, beyaz ürün kartları."),
         new("klasik", "Lokanta", "Geleneksel lokanta: kâğıt zemin, çerçeveli başlıklar, noktalı fiyat ve porsiyon çizgileri."),
         new("gece", "Lüks", "Koyu zemin, metalik vurgu, ortalanmış ince serif yazı. Restoran, steakhouse ve bar için."),
         new("kart", "Fast Food", "Canlı sarı zemin, kalın yazılar, konturlu kartlar ve etiket fiyatlar. Burger, döner, pide için."),
@@ -104,7 +104,6 @@ public static class Tema
     /// </summary>
     public static IReadOnlyList<string> YaziDosyalari(string sablon) => sablon switch
     {
-        "vitrin" => Dosyalar("dm-serif-display", "400-normal"),
         "klasik" => Dosyalar("alegreya", "700-normal"),
         "gece" => Dosyalar("cormorant-garamond", "600-normal"),
         "kart" => Dosyalar("anton", "400-normal"),
