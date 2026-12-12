@@ -39,6 +39,7 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     {
         if (hesap.IsletmeSatiri(id) is null) return NotFound();
         var eski = alanlar.Bilgi(id)?.Alan;
+        var bizEkledik = kurulum.BizEkledik(id);
         if (alanlar.Kaydet(id, alan) is { } hata)
         {
             TempData["AlanHata"] = hata;
@@ -46,7 +47,7 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
         }
         var yeni = alanlar.Bilgi(id)?.Alan;
         // Eski adres Plesk'ten kaldırılır (dosya yok, yalnızca takma ad)
-        string? silmeHatasi = eski is not null && eski != yeni ? await kurulum.TakmaAdSil(eski, iptal) : null;
+        string? silmeHatasi = eski is not null && eski != yeni ? await kurulum.TakmaAdSil(eski, bizEkledik, iptal) : null;
         if (yeni is null) TempData["Mesaj"] = "Özel alan adı kaldırıldı; QR'lar ana adresle üretilir.";
         else if (kurulum.Baslat(id)) TempData["Mesaj"] = "Alan adı kaydedildi. Plesk, DNS ve SSL kendiliğinden kuruluyor; hazır olunca yayına alınır.";
         else TempData["Mesaj"] = "Alan adı kaydedildi. Plesk bağlı olmadığı için aşağıdaki adımları elle yapıp yayına alın.";

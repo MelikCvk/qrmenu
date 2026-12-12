@@ -62,7 +62,7 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
                 "SELECT COUNT(*) FROM Isletme WHERE OzelAlan = $a AND Id <> $i", ("$a", alan), ("$i", isletmeId))) > 0)
             return "Bu alan adı başka bir işletmede tanımlı.";
         var degisen = Veritabani.Calistir(b,
-            "UPDATE Isletme SET OzelAlan = $a, OzelAlanAktif = 0, OzelAlanDurum = NULL, OzelAlanMesaj = NULL, OzelAlanSira = NULL, OzelAlanDeneme = 0 WHERE Id = $i AND DemoBitis IS NULL RETURNING Id",
+            "UPDATE Isletme SET OzelAlan = $a, OzelAlanAktif = 0, OzelAlanDurum = NULL, OzelAlanMesaj = NULL, OzelAlanSira = NULL, OzelAlanDeneme = 0, OzelAlanPlesk = 0 WHERE Id = $i AND DemoBitis IS NULL RETURNING Id",
             ("$a", alan), ("$i", isletmeId));
         if (degisen is null) return "İşletme bulunamadı.";
         _onbellek.Clear();

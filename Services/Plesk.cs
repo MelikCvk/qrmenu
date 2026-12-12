@@ -97,7 +97,10 @@ public sealed class PleskIstemcisi : IPlesk
     {
         using var istek = new HttpRequestMessage(HttpMethod.Post, adres + "/api/v2/auth/keys")
         {
-            Content = JsonContent.Create(new { description = "QR Menü: firma alan adları" }),
+            // Plesk aynı sunucudaysa anahtar yalnızca 127.0.0.1'den kullanılabilir: sızsa bile dışarıdan işe yaramaz
+            Content = YerelMi(new Uri(adres).Host)
+                ? JsonContent.Create(new { description = "QR Menü: firma alan adları", ip = "127.0.0.1" })
+                : JsonContent.Create(new { description = "QR Menü: firma alan adları" }),
         };
         istek.Headers.Authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes($"{kullanici}:{sifre}")));
         using var yanit = await Gonder(istek, iptal);

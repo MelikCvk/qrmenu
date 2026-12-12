@@ -144,14 +144,54 @@ public sealed class AlanKurulumTestleri : IDisposable
     }
 
     [Fact]
-    public async Task Takma_ad_zaten_varsa_basarili_sayilir()
+    public async Task Baska_sitenin_adina_dokunulmaz()
     {
         Bagla();
-        _plesk.Hata["domalias"] = "Domain alias denizkafe.com already exists.";
+        // iadego.com sunucuda başka bir sitenin adı: Plesk "zaten var" der
+        _plesk.Hata["domalias"] = "Domain alias iadego.com already exists.";
+        _alanlar.Kaydet(_a, "iadego.com");
+        _kurulum.Baslat(_a);
+        await Ilerle();
+        var d = _kurulum.Durum(_a)!;
+        Assert.Equal(AlanAdimi.Hata, d.Adim);
+        Assert.Contains("zaten kullanılıyor", d.Mesaj);
+        Assert.False(_kurulum.BizEkledik(_a));
+
+        // Firmanın adresi değiştirilince bizim eklemediğimiz ad Plesk'ten SİLİNMEZ
+        _plesk.Hata.Clear();
+        Assert.Null(await _kurulum.TakmaAdSil("iadego.com", _kurulum.BizEkledik(_a), CancellationToken.None));
+        Assert.DoesNotContain(_plesk.Komutlar, k => k.StartsWith("domalias --delete"));
+    }
+
+    [Fact]
+    public async Task Kendi_ekledigimiz_ad_yeniden_denemede_hazir_sayilir()
+    {
+        Bagla();
         _alanlar.Kaydet(_a, "denizkafe.com");
         _kurulum.Baslat(_a);
         await Ilerle();
+        Assert.True(_kurulum.BizEkledik(_a));
+        _plesk.Hata["domalias"] = "Domain alias denizkafe.com already exists.";
+        _kurulum.Baslat(_a);
+        await Ilerle();
         Assert.Equal(AlanAdimi.Dns, _kurulum.Durum(_a)!.Adim);
+    }
+
+    [Theory]
+    [InlineData("www.cevikpos.com")]
+    [InlineData("iadego.cevikpos.com")]
+    [InlineData("mail.cevikpos.com")]
+    [InlineData("a.b.cevikpos.com")]
+    public async Task Sunucu_adlari_firmaya_verilmez(string alan)
+    {
+        Bagla();
+        if (_alanlar.Kaydet(_a, alan) is null) // bazıları (www.cevikpos.com) daha kayıtta reddedilir
+        {
+            _kurulum.Baslat(_a);
+            await Ilerle();
+            Assert.Equal(AlanAdimi.Hata, _kurulum.Durum(_a)!.Adim);
+        }
+        Assert.Empty(_plesk.Komutlar); // Plesk'e hiçbir komut gitmedi
     }
 
     [Fact]
@@ -186,9 +226,11 @@ public sealed class AlanKurulumTestleri : IDisposable
         _alanlar.Kaydet(_a, "denizkafe.com");
         _kurulum.Baslat(_a);
         await Ilerle();
+        Assert.True(_kurulum.BizEkledik(_a));
         _alanlar.Kaydet(_a, "yeni.com");
         Assert.Null(_kurulum.Durum(_a)!.Adim);
-        Assert.Null(await _kurulum.TakmaAdSil("denizkafe.com", CancellationToken.None));
+        Assert.False(_kurulum.BizEkledik(_a));
+        Assert.Null(await _kurulum.TakmaAdSil("denizkafe.com", true, CancellationToken.None));
         Assert.Contains("domalias --delete denizkafe.com", _plesk.Komutlar);
     }
 
@@ -233,6 +275,7 @@ public sealed class AlanKurulumTestleri : IDisposable
         Assert.Equal("yeni-anahtar", anahtar);
         Assert.Equal("POST https://127.0.0.1:8443/api/v2/auth/keys", isleyici.Istekler[0].Satir);
         Assert.Equal("Basic " + Convert.ToBase64String(Encoding.UTF8.GetBytes("admin:gizli")), isleyici.Istekler[0].Yetki);
+        Assert.Contains("\"ip\":\"127.0.0.1\"", isleyici.Istekler[0].Govde); // anahtar yalnızca sunucunun kendisinden çalışır
 
         Assert.Equal("plesk.sunucu", await istemci.Dene("https://127.0.0.1:8443", "anahtar-123", CancellationToken.None));
         Assert.Equal("anahtar-123", isleyici.Istekler[1].ApiAnahtari);

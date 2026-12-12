@@ -77,6 +77,7 @@ public sealed class Veritabani
         if (surum < 8) Adim(b, 8, V8);
         if (surum < 9) Adim(b, 9, V9);
         if (surum < 10) Adim(b, 10, V10);
+        if (surum < 11) Adim(b, 11, V11);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -211,6 +212,11 @@ public sealed class Veritabani
         ALTER TABLE Isletme ADD COLUMN OzelAlanDeneme INTEGER NOT NULL DEFAULT 0;
         ALTER TABLE Isletme ADD COLUMN OzelAlanBaslangic INTEGER NULL;
         UPDATE Isletme SET OzelAlanDurum = 'tamam' WHERE OzelAlanAktif = 1;
+        """;
+
+    /// <summary>Takma adı bu uygulama mı ekledi: yalnızca öyleyse silinir (başka sitenin adına dokunulmaz).</summary>
+    private const string V11 = """
+        ALTER TABLE Isletme ADD COLUMN OzelAlanPlesk INTEGER NOT NULL DEFAULT 0;
         """;
 
     private const string V8 = """

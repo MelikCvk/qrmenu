@@ -89,10 +89,20 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         return r.Read() ? new AlanKurulumDurumu(r.GetString(0), r.GetInt64(1) == 1, r.IsDBNull(2) ? null : r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3)) : null;
     }
 
-    /// <summary>Alan adı değişti ya da kaldırıldı: eski takma adı Plesk'ten siler (en iyi çaba).</summary>
-    public async Task<string?> TakmaAdSil(string alan, CancellationToken iptal)
+    /// <summary>Bu işletmenin takma adını bu uygulama mı ekledi (kaldırırken yalnızca öyleyse Plesk'ten silinir).</summary>
+    public bool BizEkledik(long isletmeId)
     {
-        if (!ayar.Hazir) return null;
+        using var b = db.Ac();
+        return Convert.ToInt64(Veritabani.Calistir(b, "SELECT COALESCE(MAX(OzelAlanPlesk), 0) FROM Isletme WHERE Id = $i", ("$i", isletmeId))) == 1;
+    }
+
+    /// <summary>
+    /// Alan adı değişti ya da kaldırıldı: eski takma adı Plesk'ten siler. Yalnızca bu uygulamanın eklediği ad silinir;
+    /// Plesk'te zaten var olan (başka bir siteye ait olabilecek) bir ada asla dokunulmaz.
+    /// </summary>
+    public async Task<string?> TakmaAdSil(string alan, bool bizEkledik, CancellationToken iptal)
+    {
+        if (!bizEkledik || !ayar.Hazir) return null;
         try
         {
             var r = await plesk.Komut("domalias", ["--delete", alan], iptal);
@@ -147,12 +157,26 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         if (p.AltAlanKoku.Length > 0 && alan.EndsWith("." + p.AltAlanKoku, StringComparison.Ordinal))
         {
             var etiket = alan[..^(p.AltAlanKoku.Length + 1)];
+            if (AyrilmisAdlar.Contains(etiket) || etiket.Contains('.'))
+            {
+                Guncelle(id, AlanAdimi.Hata, $"{alan} sistem/sunucu adı olarak ayrılmış; firmaya başka bir adres verin.", null);
+                return;
+            }
             var r = await plesk.Komut("dns", ["--add", p.AltAlanKoku, "-cname", etiket, "-canonical", p.Site], iptal);
             if (!r.Basarili && !VarDiyor(r.Cikti)) log.LogInformation("{Alan} için DNS kaydı açılamadı: {Cikti}", alan, r.Cikti);
         }
 
         var t = await plesk.Komut("domalias", ["--create", alan, "-domain", p.Site], iptal);
-        if (t.Basarili || VarDiyor(t.Cikti)) Guncelle(id, AlanAdimi.Dns, "Plesk'e eklendi. DNS'in sunucuya yönlenmesi bekleniyor.", Simdi, denemeSifirla: true);
+        if (t.Basarili)
+        {
+            using (var b = db.Ac()) Veritabani.Calistir(b, "UPDATE Isletme SET OzelAlanPlesk = 1 WHERE Id = $i", ("$i", id));
+            Guncelle(id, AlanAdimi.Dns, "Plesk'e eklendi. DNS'in sunucuya yönlenmesi bekleniyor.", Simdi, denemeSifirla: true);
+        }
+        else if (VarDiyor(t.Cikti) && BizEkledik(id))
+            Guncelle(id, AlanAdimi.Dns, "Plesk'te hazır. DNS'in sunucuya yönlenmesi bekleniyor.", Simdi, denemeSifirla: true);
+        else if (VarDiyor(t.Cikti))
+            // Bu ad sunucuda başka bir site, alt alan ya da takma ad olarak var: ona dokunmadan dur
+            Guncelle(id, AlanAdimi.Hata, $"{alan} sunucuda zaten kullanılıyor (başka bir sitenizin adı olabilir). Diğer siteye dokunulmadı; firmaya başka bir adres verin.", null);
         else Basarisiz(id, AlanAdimi.Plesk, deneme, "Plesk takma adı eklenemedi: " + t.Cikti, TimeSpan.FromMinutes(10), 6);
     }
 
@@ -269,6 +293,11 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
             WHERE Id = $i
             """, ("$d", adim), ("$m", mesaj), ("$s", sira), ("$i", id));
     }
+
+    /// <summary>Sunucunun kendi işleri için kullanılan, firmaya verilmeyecek alt alan adları.</summary>
+    public static readonly HashSet<string> AyrilmisAdlar =
+        ["www", "mail", "webmail", "smtp", "imap", "pop", "pop3", "ftp", "ns", "ns1", "ns2", "ns3", "dns", "mx", "autodiscover", "autoconfig",
+         "cpanel", "plesk", "panel", "admin", "api", "qrmenu", "iadego", "onlinedavetiye", "localhost", "test", "dev", "staging", "_dmarc", "_domainkey"];
 
     private long Simdi => zaman.GetUtcNow().ToUnixTimeMilliseconds();
 
