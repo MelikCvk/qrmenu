@@ -244,6 +244,15 @@ public sealed partial class HesapDeposu
         }
     }
 
+    /// <summary>Bu e-postayla kayıtlı bir işletme kullanıcısı var mı (yönetim girişine yanlışlıkla yazılınca yol göstermek için).</summary>
+    public bool IsletmeEpostasiMi(string? eposta)
+    {
+        var e = (eposta ?? "").Trim();
+        if (!e.Contains('@')) return false;
+        using var b = _db.Ac();
+        return Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Kullanici WHERE Eposta = $e", ("$e", e))) > 0;
+    }
+
     /// <summary>E-posta + şifre doğru ve işletme askıda değilse kullanıcıyı döndürür.</summary>
     public Kullanici? KullaniciDogrula(string? eposta, string? sifre, out bool askida)
     {

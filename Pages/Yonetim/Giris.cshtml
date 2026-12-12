@@ -4,9 +4,11 @@
 <div class="kutu dar">
     <h1>Yönetim girişi</h1>
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    @if (Model.IsletmeHesabi) { <p class="uyari-kutu hata" role="alert">Bu e-posta bir işletme hesabına ait. Burası yalnızca site yöneticisinin girişi; işletme paneline <a href="/giris">İşletme girişi</a> sayfasından girin.</p> }
     <form method="post" class="form">
         <div class="alan"><label for="ad">Kullanıcı adı</label><input id="ad" type="text" asp-for="KullaniciAdi" autocomplete="username" required></div>
         <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="current-password" required></div>
         <button type="submit" class="dugme dugme-ana">Giriş yap</button>
     </form>
+    <p class="panel-aciklama">İşletme sahibi misiniz? <a href="/giris">İşletme girişi</a></p>
 </div>
