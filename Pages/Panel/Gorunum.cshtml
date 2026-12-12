@@ -13,7 +13,7 @@
                 {
                     <label class="sablon-secenek">
                         <input type="radio" name="Sablon" value="@s.Kod" checked="@(s.Kod == Model.Sablon)">
-                        <span class="sablon-kucuk sablon-kucuk-@s.Kod" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+                        <img class="sablon-kucuk" src="~/img/sablon/@(s.Kod).webp" asp-append-version="true" alt="" width="332" height="320" loading="lazy" decoding="async">
                         <strong>@s.Ad</strong>
                         <small>@s.Aciklama</small>
                     </label>

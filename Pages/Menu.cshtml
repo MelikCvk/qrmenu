@@ -19,6 +19,12 @@
         s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) })
     });
 }
+@section Bas {
+    @foreach (var yazi in Tema.YaziDosyalari(Model.Sablon))
+    {
+        <link rel="preload" href="@yazi" as="font" type="font/woff2" crossorigin>
+    }
+}
 @functions {
     // Türkçe / İngilizce düğmesi (kapakta ve kapaksız şablonda üst satırda)
     void DilSec(string sinif)

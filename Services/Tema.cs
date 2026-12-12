@@ -55,4 +55,22 @@ public static class Tema
         "sade" => "#f5f0e8",
         _ => Renkler.FirstOrDefault(r => r.Kod == renk)?.Ornek ?? "#ffffff"
     };
+
+    /// <summary>
+    /// Şablonun başlık yazı tipi dosyaları (latin + Türkçe harfler için latin-ext): sayfa başında önceden yüklenir,
+    /// açılışta yazı tipi değişip sayfa zıplamasın.
+    /// </summary>
+    public static IReadOnlyList<string> YaziDosyalari(string sablon) => sablon switch
+    {
+        "vitrin" => Dosyalar("dm-serif-display", "400-normal"),
+        "klasik" => Dosyalar("alegreya", "700-normal"),
+        "gece" => Dosyalar("cormorant-garamond", "600-normal"),
+        "kart" => Dosyalar("anton", "400-normal"),
+        "galeri" => Dosyalar("space-grotesk", "700-normal"),
+        "sade" => Dosyalar("jost", "500-normal"),
+        _ => []
+    };
+
+    private static string[] Dosyalar(string aile, string kesim) =>
+        [$"/fonts/{aile}-latin-{kesim}.woff2", $"/fonts/{aile}-latin-ext-{kesim}.woff2"];
 }
