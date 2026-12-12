@@ -16,7 +16,7 @@
     string Ek(MenuUrun u) => System.Text.Json.JsonSerializer.Serialize(new
     {
         a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
-        s = Secenekler.Coz(u.Secenek).Select(x => new[] { x.Ad, Saat.Fiyat(x.Fiyat) })
+        s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) })
     });
 }
 @functions {
@@ -203,7 +203,7 @@
                             <ul class="urun-secenek">
                                 @foreach (var x in secenekler)
                                 {
-                                    <li>@x.Ad <b>@Saat.Fiyat(x.Fiyat)</b></li>
+                                    <li>@Ceviri.Secenek(Model.Dil, x.Ad) <b>@Saat.Fiyat(x.Fiyat)</b></li>
                                 }
                             </ul>
                         }

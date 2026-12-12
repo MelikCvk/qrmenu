@@ -345,3 +345,17 @@ public sealed class IcerikPaketiTestleri : IDisposable
         Assert.Equal("Değişti", panel.Urun(id, sade)!.Aciklama);
     }
 }
+
+public class SecenekCeviriTestleri
+{
+    [Theory]
+    [InlineData("Yarım", "Half")]
+    [InlineData("1 Porsiyon", "1 Portion")]
+    [InlineData("1,5 Porsiyon", "1.5 Portions")]
+    [InlineData("Duble", "Double")]
+    [InlineData("330 ml", "330 ml")]
+    public void Ingilizce(string tr, string en) => Assert.Equal(en, Ceviri.Secenek("en", tr));
+
+    [Fact]
+    public void Turkcede_aynen() => Assert.Equal("1,5 Porsiyon", Ceviri.Secenek("tr", "1,5 Porsiyon"));
+}

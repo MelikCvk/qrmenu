@@ -113,7 +113,19 @@ public static class Ceviri
         ["Tükendi"] = "Sold out",
         ["Karşılama"] = "Welcome",
         ["Dil"] = "Language",
+        // Sık kullanılan porsiyon / boy seçenekleri
+        ["Yarım"] = "Half", ["Tam"] = "Full", ["Duble"] = "Double", ["Tek"] = "Single", ["Porsiyon"] = "Portion",
+        ["Küçük"] = "Small", ["Orta"] = "Medium", ["Büyük"] = "Large", ["Bardak"] = "Glass", ["Şişe"] = "Bottle", ["Kutu"] = "Can",
     };
+
+    /// <summary>Seçenek adı (ör. "1,5 Porsiyon" → "1.5 Portions"); bilinmeyen ad olduğu gibi kalır.</summary>
+    public static string Secenek(string dil, string ad)
+    {
+        if (dil != "en") return ad;
+        var m = System.Text.RegularExpressions.Regex.Match(ad.Trim(), @"^(\d+(?:[.,]\d+)?)\s*Porsiyon$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (m.Success) { var n = m.Groups[1].Value.Replace(',', '.'); return n + (n == "1" ? " Portion" : " Portions"); }
+        return M(dil, ad.Trim());
+    }
 
     /// <summary>Çevirisi olmayan metin olduğu gibi döner (ör. işletmenin yazdığı özel rozet).</summary>
     public static string M(string dil, string metin) => dil == "en" && En.TryGetValue(metin, out var c) ? c : metin;

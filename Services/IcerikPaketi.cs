@@ -10,7 +10,7 @@ namespace QrMenu.Services;
 public static class IcerikPaketi
 {
     private sealed record Paket(string Slug, string? Logo, string? Liste, Dictionary<string, string>? Gorseller,
-        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null);
+        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null, Dictionary<string, string[]>? KampanyalarEn = null);
 
     public static void Uygula(Veritabani db, VeriYollari yollar, PanelDeposu panel, GorselDeposu gorseller, string kok, ILogger log)
     {
@@ -67,6 +67,14 @@ public static class IcerikPaketi
                             """, ("$e", en[0]), ("$c", en.Length > 1 ? en[1] : ""), ("$a", urun), ("$i", id)) ?? 0);
                     }
                 }
+                using (var b = db.Ac())
+                    foreach (var (baslik, en) in p.KampanyalarEn ?? [])
+                        if (en.Length > 0)
+                            ceviri += Convert.ToInt32(Veritabani.Calistir(b, """
+                                UPDATE Kampanya SET BaslikEn = CASE WHEN BaslikEn = '' THEN $e ELSE BaslikEn END,
+                                    AciklamaEn = CASE WHEN AciklamaEn = '' THEN $c ELSE AciklamaEn END
+                                WHERE IsletmeId = $i AND Baslik = $b RETURNING 1
+                                """, ("$e", en[0]), ("$c", en.Length > 1 ? en[1] : ""), ("$i", id), ("$b", baslik)) ?? 0);
                 log.LogInformation("İçerik paketi {Ad}: {Ceviri} İngilizce kayıt.", ad, ceviri);
                 File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
                 log.LogInformation("İçerik paketi {Ad} uygulandı ({Foto} fotoğraf).", ad, foto);
