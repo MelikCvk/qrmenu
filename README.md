@@ -51,7 +51,7 @@ Ana adres ayarı: `QrMenu:AnaAlan` (varsayılan `qrmenu.cevikpos.com`).
 - Demoda yükleme kapalı.
 
 ## Şablon ve renk
-- Panel → Görünüm: 6 şablon (Büyük Fotoğraf, Lokanta, Lüks, Fast Food, Izgara, Kafe; kodları: vitrin, klasik, gece, kart, galeri, sade) × 6 renk (turuncu, zeytin, lacivert, bordo, kahve, siyah). Seçim telefon önizlemesinde anında görünür, "Bu görünümü kullan" ile kaydedilir.
+- Panel → Görünüm: 12 şablon (Büyük Fotoğraf, Lokanta, Lüks, Fast Food, Izgara, Kafe, Kara Tahta, Gazete, Pastane, Akdeniz, Neon, Kahvaltı; kodları: vitrin, klasik, gece, kart, galeri, sade, tahta, gazete, pastane, akdeniz, neon, kahvalti) × 6 renk (turuncu, zeytin, lacivert, bordo, kahve, siyah). Seçim telefon önizlemesinde anında görünür, "Bu görünümü kullan" ile kaydedilir.
 - Önizleme adresi: `/{kisa-ad}?sablon=gece&renk=bordo` (kaydetmez, yalnız o açılışta uygulanır). Menü sayfaları bu yüzden yalnızca aynı siteden iframe'e alınabilir; panel/yönetim sayfaları hiç alınamaz.
 - Renkler `site.css` içinde `.renk-*` değişkenleri, şablonlar `.sablon-*` kurallarıdır; yeni renk/şablon için `Services/Tema.cs` listesine ve CSS'e eklemek yeterli.
 

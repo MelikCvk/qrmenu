@@ -3,6 +3,37 @@
     "use strict";
     const en = document.documentElement.lang === "en";
     const t = (tr, ing) => (en ? ing : tr);
+    const azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ---------- Yenileyince kaldığı yerden devam ----------
+    // Telefon tarayıcıları yenilemede adresteki #kategoriye atlıyor ya da konumu kaybediyordu (son kategori = sayfa sonu).
+    // Konum oturum boyunca saklanır; yenileme ve geri dönüşte oraya dönülür. İlk açılışta (ör. paylaşılan #bağlantı) dokunulmaz.
+    try {
+        const anahtar = "menu-konum:" + location.pathname + location.search;
+        const gecis = performance.getEntriesByType("navigation")[0];
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        const kayitli = Number(sessionStorage.getItem(anahtar));
+        if (gecis && (gecis.type === "reload" || gecis.type === "back_forward") && kayitli > 0) {
+            const don = () => scrollTo(0, kayitli);
+            don();
+            addEventListener("load", don, { once: true });
+        }
+        let bekleyen = false;
+        const kaydet = () => { bekleyen = false; sessionStorage.setItem(anahtar, String(Math.round(scrollY))); };
+        addEventListener("scroll", () => { if (!bekleyen) { bekleyen = true; requestAnimationFrame(kaydet); } }, { passive: true });
+        addEventListener("pagehide", kaydet);
+    } catch { /* gizli sekme vb.: depolama yoksa tarayıcının kendi davranışı */ }
+
+    // ---------- Sayfa içi bağlantılar (kategoriler, karolar, "Menüyü görüntüle"): adrese # yazılmaz ----------
+    document.addEventListener("click", (e) => {
+        const a = e.target.closest('a[href^="#"]');
+        if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey) return;
+        const hedef = document.getElementById(a.getAttribute("href").slice(1));
+        if (!hedef) return;
+        e.preventDefault();
+        hedef.scrollIntoView({ behavior: azHareket ? "auto" : "smooth", block: "start" });
+        if (location.hash) history.replaceState(history.state, "", location.pathname + location.search);
+    });
 
     // ---------- Arama ----------
     const ara = document.getElementById("ara");

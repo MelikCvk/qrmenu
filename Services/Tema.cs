@@ -22,7 +22,13 @@ public static class Tema
         new("gece", "Lüks", "Koyu zemin, metalik vurgu, ortalanmış ince serif yazı. Restoran, steakhouse ve bar için."),
         new("kart", "Fast Food", "Canlı sarı zemin, kalın yazılar, konturlu kartlar ve etiket fiyatlar. Burger, döner, pide için."),
         new("galeri", "Izgara", "Modern iki sütunlu ızgara, numaralı karolar, keskin çizgiler. Bölünmüş kapak."),
-        new("sade", "Kafe", "Kapaksız, minimal ve en hızlısı: yulaf zemin, sade liste, sağda fiyat. Kafe ve kahveciler için.")
+        new("sade", "Kafe", "Kapaksız, minimal ve en hızlısı: yulaf zemin, sade liste, sağda fiyat. Kafe ve kahveciler için."),
+        new("tahta", "Kara Tahta", "Arduvaz tahta, tebeşir el yazısı, el çizimi çerçeveler. Köfteci, kebapçı ve esnaf lokantaları için."),
+        new("gazete", "Gazete", "Gazete birinci sayfası: manşet logo, iki sütunlu haber düzeni, büyük ilk harf. Bistro ve burgerciler için."),
+        new("pastane", "Pastane", "Pudra pembe, kemer pencereli kapak, el yazısı başlıklar. Pastane, tatlıcı ve butik kafeler için."),
+        new("akdeniz", "Akdeniz", "Kireç beyazı ve lacivert çini bantları, klasik serif başlıklar. Balık, meze ve Ege mutfağı için."),
+        new("neon", "Neon", "Gece moru zemin, parlayan neon tabela yazısı, ışıklı kartlar. Kokteyl bar, burger ve gece mekânları için."),
+        new("kahvalti", "Kahvaltı", "Şeftali tonları, güneş motifi, yuvarlak formlar ve sıcak yazı. Kahvaltı ve brunch mekânları için.")
     ];
 
     public static readonly IReadOnlyList<RenkBilgisi> Renkler =
@@ -53,6 +59,12 @@ public static class Tema
         "kart" => "#ffd23f",
         "galeri" => "#efefec",
         "sade" => "#f5f0e8",
+        "tahta" => "#232a2b",
+        "gazete" => "#f3efe6",
+        "pastane" => "#fdf1f3",
+        "akdeniz" => "#fbfaf6",
+        "neon" => "#0d0b16",
+        "kahvalti" => "#fff3e8",
         _ => Renkler.FirstOrDefault(r => r.Kod == renk)?.Ornek ?? "#ffffff"
     };
 
@@ -68,6 +80,12 @@ public static class Tema
         "kart" => Dosyalar("anton", "400-normal"),
         "galeri" => Dosyalar("space-grotesk", "700-normal"),
         "sade" => Dosyalar("jost", "500-normal"),
+        "tahta" => Dosyalar("caveat", "700-normal"),
+        "gazete" => Dosyalar("playfair-display", "900-normal"),
+        "pastane" => Dosyalar("dancing-script", "700-normal"),
+        "akdeniz" => Dosyalar("marcellus", "400-normal"),
+        "neon" => Dosyalar("unbounded", "600-normal"),
+        "kahvalti" => Dosyalar("fredoka", "600-normal"),
         _ => []
     };
 
