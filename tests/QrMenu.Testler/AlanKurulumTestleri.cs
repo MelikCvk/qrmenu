@@ -437,3 +437,17 @@ public sealed class AlanKurulumTestleri : IDisposable
         }
     }
 }
+
+public class PleskSertifikaTestleri
+{
+    [Fact]
+    public void IpIleAcilanPanelde_SertifikaHatasiYokSayilir_AdlaAcilandaSayilmaz()
+    {
+        PleskIstemcisi.DenenecekAdresler("http://203.0.113.9:8880");
+        Assert.True(PleskIstemcisi.SertifikaHatasiYokSayilir("203.0.113.9", null));
+        Assert.True(PleskIstemcisi.SertifikaHatasiYokSayilir("127.0.0.1", null));
+        Assert.True(PleskIstemcisi.SertifikaHatasiYokSayilir("", null));
+        Assert.False(PleskIstemcisi.SertifikaHatasiYokSayilir("panel.ornek.com", null));
+        Assert.False(PleskIstemcisi.SertifikaHatasiYokSayilir("198.51.100.77", null));
+    }
+}

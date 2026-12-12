@@ -81,19 +81,33 @@ public sealed class PleskIstemcisi : IPlesk
     public PleskIstemcisi(PleskAyari ayar, HttpMessageHandler? isleyici = null)
     {
         _ayar = ayar;
-        _http = new HttpClient(isleyici ?? Isleyici()) { Timeout = TimeSpan.FromMinutes(4) }; // SSL alma bir iki dakika sürebilir
+        _http = new HttpClient(isleyici ?? Isleyici(ayar)) { Timeout = TimeSpan.FromMinutes(4) }; // SSL alma bir iki dakika sürebilir
     }
 
-    /// <summary>Plesk kendi sunucusunda (127.0.0.1) çoğu zaman kendinden imzalı sertifikayla açılır; yalnızca orada sertifika hatası yok sayılır.</summary>
-    private static SocketsHttpHandler Isleyici() => new()
+    /// <summary>Plesk kendi sunucusunda çoğu zaman kendinden imzalı sertifikayla açılır.
+    /// IP ile açılan panelin sertifikası hiçbir zaman IP'ye uymaz: bu istemci yalnızca bizim kurduğumuz Plesk adreslerine
+    /// bağlandığından IP ile açılan her adreste (sunucunun kendisi ya da yöneticinin yazdığı IP) sertifika hatası yok sayılır.
+    /// Alan adıyla girilen panelde sertifika geçerli olmak zorunda.</summary>
+    private static SocketsHttpHandler Isleyici(PleskAyari ayar) => new()
     {
         ConnectTimeout = TimeSpan.FromSeconds(10), // ulaşılamayan adreste dakikalarca bekletmesin
         SslOptions = new SslClientAuthenticationOptions
         {
             RemoteCertificateValidationCallback = (gonderen, _, _, hatalar) =>
-                hatalar == SslPolicyErrors.None || (gonderen is SslStream s && BuSunucuMu(s.TargetHostName)),
+                hatalar == SslPolicyErrors.None || (gonderen is SslStream s && SertifikaHatasiYokSayilir(s.TargetHostName, ayar)),
         },
     };
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, byte> GirilenIpler = new();
+
+    public static bool SertifikaHatasiYokSayilir(string? host, PleskAyari? ayar)
+    {
+        var h = (host ?? "").Trim('[', ']');
+        if (h.Length == 0) return true; // IP ile bağlanınca bazı sistemler ad göndermez; ad ile girilen adreste hep dolu
+        if (BuSunucuMu(h) || GirilenIpler.ContainsKey(h)) return true;
+        if (!IPAddress.TryParse(h, out _)) return false;
+        return ayar?.Oku() is { } b && Uri.TryCreate(b.Adres, UriKind.Absolute, out var u) && u.Host.Trim('[', ']') == h;
+    }
 
     public static bool YerelMi(string? host) =>
         host is not null && (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
@@ -135,6 +149,7 @@ public sealed class PleskIstemcisi : IPlesk
         var host = u.Host.Trim('[', ']');
         var ipMi = IPAddress.TryParse(host, out _);
         if (!ipMi && !YerelMi(host)) return u.Scheme == Uri.UriSchemeHttps ? [adres] : [];
+        if (ipMi) GirilenIpler.TryAdd(host, 0);
 
         static string Ad(string h) => IPAddress.TryParse(h, out var i) && i.AddressFamily == System.Net.Sockets.AddressFamily.InterNetworkV6 ? $"[{h}]" : h;
         var hostlar = new List<string> { "127.0.0.1", "localhost" };

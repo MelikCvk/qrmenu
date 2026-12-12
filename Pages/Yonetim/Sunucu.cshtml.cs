@@ -60,7 +60,10 @@ public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : Pa
             catch (PleskHatasi e)
             {
                 // Plesk'e ulaşıldı ama başka bir sorun var (ör. şifre yanlış): diğer adresleri denemenin anlamı yok
-                Hata = e.Message;
+                Hata = e.Message.Contains("(1006)")
+                    ? "Plesk şifresiz (http) bağlantıda API'ye izin vermiyor, güvenli adres (https, 8443) gerekiyor. "
+                      + (denenen.Count > 0 ? "Güvenli adresler denendi ama açılmadı: " + string.Join(" · ", denenen) : "")
+                    : e.Message;
                 OnGetKoru();
                 return Page();
             }
