@@ -718,6 +718,51 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-vitrin .cagri-cubugu { background: rgba(255, 255, 255, .94); backdrop-filter: blur(14px); }
 .sablon-vitrin .cagri-dugmeler .dugme { border-radius: 99px; }
 
+/* ---------- Ortak cilalar (tüm şablonlar) ---------- */
+/* Porsiyonlu üründe fiyatlar porsiyonlarda yazar; tek fiyat ayrıca tekrarlanmaz (detayda durur) */
+.urun:has(.urun-secenek) .fiyat-alt, .urun:has(.urun-secenek) .fiyat-ust, .urun:has(.urun-secenek) .urun-nokta { display: none; }
+.urun:has(.urun-secenek) .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+/* Tek kampanya tam genişlik; fotoğrafsız kampanyada dekoratif yüzde işareti */
+.m-kampanya:only-child { flex-basis: 100%; }
+.m-kampanya.gorselsiz { min-height: 128px; overflow: hidden; }
+.m-kampanya.gorselsiz::before {
+    content: "%"; position: absolute; right: 10px; top: -18px; z-index: -1; transform: rotate(-12deg);
+    font-family: var(--baslik); font-size: 112px; font-weight: 800; line-height: 1; opacity: .13; pointer-events: none;
+}
+
+/* Büyük Fotoğraf: porsiyonlar ad üstte, fiyat altta küçük kutular */
+.sablon-vitrin .urun-secenek { gap: 6px; margin-top: 10px; }
+.sablon-vitrin .urun-secenek li { display: flex; flex-direction: column; padding: 6px 12px 7px; border-radius: 12px; font-size: 12px; line-height: 1.25; }
+.sablon-vitrin .urun-secenek b { margin: 2px 0 0; font-size: 15px; }
+.sablon-vitrin .urun.gorselli:has(.urun-secenek) .fiyat-ust { display: block; }
+
+/* Lokanta: porsiyonlu üründe ad ile porsiyon listesi arasına süs çizgisi yok (zaten noktalı satırlar) */
+.sablon-klasik .urun:has(.urun-secenek) p { margin-bottom: 2px; }
+
+/* Lüks: porsiyonlar ortalanmış iki sütunlu tablo */
+.sablon-gece .urun-secenek { display: grid; grid-template-columns: auto auto; justify-content: center; justify-items: end; gap: 3px 22px; margin-top: 8px; }
+.sablon-gece .urun-secenek li { display: contents; font-family: var(--baslik); font-size: 17px; font-weight: 500; letter-spacing: .01em; color: var(--metin-2); }
+.sablon-gece .urun-secenek b { justify-self: start; margin: 0; font-family: var(--yazi); font-size: 13px; letter-spacing: .14em; }
+
+/* Fast Food: porsiyonlar boy seçici kutular */
+.sablon-kart .urun-secenek { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 10px; }
+.sablon-kart .urun-secenek li { display: flex; flex-direction: column; padding: 6px 10px 4px; border-radius: 10px; box-shadow: inset 0 0 0 2.5px #141414; background: #fff7d6; font-size: 11px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; line-height: 1.2; }
+.sablon-kart .urun-secenek b { margin: 2px 0 0; font-family: var(--baslik); font-size: 22px; font-weight: 400; line-height: 1.05; }
+.sablon-kart .m-kampanya.gorselsiz::before { font-weight: 400; opacity: .2; }
+
+/* Izgara: porsiyonlar çizgili mini liste */
+.sablon-galeri .urun-secenek { flex-direction: column; flex-wrap: nowrap; gap: 0; margin-top: 8px; }
+.sablon-galeri .urun-secenek li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; box-shadow: none; border-top: 1px solid rgba(11, 11, 11, .14); font-size: 12px; }
+.sablon-galeri .urun-secenek li:last-child { border-bottom: 1px solid rgba(11, 11, 11, .14); }
+.sablon-galeri .urun-secenek b { color: var(--metin); }
+.sablon-galeri .m-kampanya.gorselsiz::before { font-weight: 700; }
+
+/* Kafe: porsiyonlar ince metin, ara noktalı */
+.sablon-sade .urun-secenek { gap: 2px 14px; }
+.sablon-sade .urun-secenek li { padding: 0; background: none; font-size: 12px; color: var(--metin-2); }
+.sablon-sade .urun-secenek b { color: var(--metin); }
+.sablon-sade .m-kampanya.gorselsiz::before { font-weight: 500; }
+
 /* ---------- Garson ekranı ---------- */
 .garson-sayfasi { background: var(--murekkep); color: var(--krem); }
 .garson-ekran { max-width: 720px; margin: 0 auto; min-height: 100vh; }
