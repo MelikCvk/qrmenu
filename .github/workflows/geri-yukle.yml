@@ -69,6 +69,17 @@ jobs:
           echo "Yedekteki dosya: $adet"
           [ "$adet" -gt 0 ] || { echo "::error::Yedek boş; geri yükleme yapılmadı."; exit 1; }
 
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          path: depo
+
+      - name: Veritabanını denetle
+        run: |
+          # Yedekteki asıl kopya bozuksa uygulamanın saatlik tutarlı kopyası kullanılır; ikisi de bozuksa geri yükleme yapılmaz.
+          set -o pipefail
+          python3 depo/.github/scripts/db-kontrol.py secilen/App_Data --duzelt | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Önce şimdiki hali yedekle (güvenlik)
         env:
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
