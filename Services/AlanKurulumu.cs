@@ -177,6 +177,9 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         else if (VarDiyor(t.Cikti))
             // Bu ad sunucuda başka bir site, alt alan ya da takma ad olarak var: ona dokunmadan dur
             Guncelle(id, AlanAdimi.Hata, $"{alan} sunucuda zaten kullanılıyor (başka bir sitenizin adı olabilir). Diğer siteye dokunulmadı; firmaya başka bir adres verin.", null);
+        else if (t.Cikti.Contains("alias for a subdomain", StringComparison.OrdinalIgnoreCase))
+            // Plesk alt alan adına (ör. qrmenu.cevikpos.com) takma ad eklemeye hiç izin vermez: tekrar denemenin anlamı yok
+            Guncelle(id, AlanAdimi.Hata, $"Plesk'te \"{p.Site}\" bir alt alan adı olduğu için takma ad eklenemiyor. Menü {p.Site}/kısa-ad adresinde çalışmaya devam eder; alan adını boş bırakıp kaydedin.", null);
         else Basarisiz(id, AlanAdimi.Plesk, deneme, "Plesk takma adı eklenemedi: " + t.Cikti, TimeSpan.FromMinutes(10), 6);
     }
 
