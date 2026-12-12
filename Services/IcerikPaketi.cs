@@ -1,0 +1,80 @@
+using System.Text.Json;
+
+namespace QrMenu.Services;
+
+/// <summary>
+/// Hazırlanmış menü içeriğini (Assets/paketler/&lt;ad&gt;/paket.json) bir işletmeye BİR KEZ uygular:
+/// listeyi toplu ekler (açıklama ve fiyatlar), boş İngilizce adları doldurur, logoyu koyar, fotoğrafı OLMAYAN ürünlere fotoğraf ekler.
+/// Hiçbir şey silinmez; panelden sonradan yapılan değişikliğin üzerine tekrar yazılmaz (işaret dosyası).
+/// </summary>
+public static class IcerikPaketi
+{
+    private sealed record Paket(string Slug, string? Logo, string? Liste, Dictionary<string, string>? Gorseller,
+        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null);
+
+    public static void Uygula(Veritabani db, VeriYollari yollar, PanelDeposu panel, GorselDeposu gorseller, string kok, ILogger log)
+    {
+        if (!Directory.Exists(kok)) return;
+        foreach (var klasor in Directory.EnumerateDirectories(kok).Order())
+        {
+            var ad = Path.GetFileName(klasor);
+            var isaret = Path.Combine(yollar.Kok, $"paket-{ad}.v1");
+            var dosya = Path.Combine(klasor, "paket.json");
+            if (File.Exists(isaret) || !File.Exists(dosya)) continue;
+            try
+            {
+                var p = JsonSerializer.Deserialize<Paket>(File.ReadAllText(dosya), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                if (p is null) continue;
+                long id;
+                using (var b = db.Ac())
+                    if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND Durum = 'aktif'", ("$s", p.Slug)) is long bulunan) id = bulunan;
+                    else { log.LogWarning("İçerik paketi {Ad}: {Slug} işletmesi yok ya da aktif değil, atlandı.", ad, p.Slug); continue; }
+
+                if (p.Liste is { } liste && File.Exists(Path.Combine(klasor, liste)))
+                {
+                    var (hatalar, eklenen, guncellenen, _) = panel.TopluEkle(id, File.ReadAllText(Path.Combine(klasor, liste)));
+                    if (hatalar.Count > 0) { log.LogError("İçerik paketi {Ad} uygulanmadı: {Hata}", ad, string.Join(" | ", hatalar)); continue; }
+                    log.LogInformation("İçerik paketi {Ad}: {E} ürün eklendi, {G} güncellendi.", ad, eklenen, guncellenen);
+                }
+
+                string? Aktar(string f) => File.Exists(Path.Combine(klasor, f)) ? gorseller.IceAktar(File.ReadAllBytes(Path.Combine(klasor, f))) : null;
+                if (p.Logo is { } logo && Aktar(logo) is { } logoAd) panel.LogoKaydet(id, logoAd);
+
+                var foto = 0;
+                foreach (var (urun, f) in p.Gorseller ?? [])
+                {
+                    using var b = db.Ac();
+                    var urunId = Veritabani.Calistir(b, """
+                        SELECT u.Id FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
+                        WHERE c.IsletmeId = $i AND u.Ad = $a AND u.Gorsel IS NULL ORDER BY u.Id LIMIT 1
+                        """, ("$i", id), ("$a", urun)) as long?;
+                    if (urunId is { } u && Aktar(f) is { } g && panel.UrunGorseli(id, u, g)) foto++;
+                }
+                // İngilizce: yalnızca boş olanlar doldurulur (panelden yazılmış çeviriye dokunulmaz)
+                var ceviri = 0;
+                using (var b = db.Ac())
+                {
+                    foreach (var (kat, en) in p.KategorilerEn ?? [])
+                        ceviri += Convert.ToInt32(Veritabani.Calistir(b, "UPDATE Kategori SET AdEn = $e WHERE IsletmeId = $i AND Ad = $a AND AdEn = '' RETURNING 1",
+                            ("$e", en), ("$i", id), ("$a", kat)) ?? 0);
+                    foreach (var (urun, en) in p.UrunlerEn ?? [])
+                    {
+                        if (en.Length == 0) continue;
+                        ceviri += Convert.ToInt32(Veritabani.Calistir(b, """
+                            UPDATE Urun SET AdEn = CASE WHEN AdEn = '' THEN $e ELSE AdEn END,
+                                AciklamaEn = CASE WHEN AciklamaEn = '' THEN $c ELSE AciklamaEn END
+                            WHERE Ad = $a AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING 1
+                            """, ("$e", en[0]), ("$c", en.Length > 1 ? en[1] : ""), ("$a", urun), ("$i", id)) ?? 0);
+                    }
+                }
+                log.LogInformation("İçerik paketi {Ad}: {Ceviri} İngilizce kayıt.", ad, ceviri);
+                File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+                log.LogInformation("İçerik paketi {Ad} uygulandı ({Foto} fotoğraf).", ad, foto);
+            }
+            catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException)
+            {
+                log.LogError(e, "İçerik paketi {Ad} okunamadı.", ad);
+            }
+        }
+    }
+}

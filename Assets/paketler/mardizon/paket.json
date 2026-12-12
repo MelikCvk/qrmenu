@@ -1,0 +1,31 @@
+{
+  "slug": "mardizonmenu",
+  "liste": "menu.txt",
+  "kategorilerEn": {
+    "Pilavlar": "Rice Dishes",
+    "Pilav Üstü": "Toppings on Rice",
+    "Yan Ürünler": "Sides",
+    "Tatlılar": "Desserts"
+  },
+  "urunlerEn": {
+    "Sade Pilav": ["Plain Rice", "Buttery rice pilaf with chickpeas"],
+    "Tavuklu Pilav": ["Chicken Rice", "Chickpea rice pilaf topped with shredded chicken"],
+    "Bol Tavuklu Pilav": ["Extra Chicken Rice", "Chicken rice with an extra-generous portion of chicken"],
+    "Tavuklu Kurulu Pilav": ["Chicken Rice with Beans", "Chicken rice served with white bean stew"],
+    "Full Karışık Pilav": ["Full Mixed Rice", "Chicken, liver, bean stew and salad on rice"],
+    "Karışık Pilav": ["Mixed Rice", "Rice topped with chicken and seasonal salad"],
+    "Tavuklu Ciğerli Pilav": ["Chicken & Liver Rice", "Chicken rice served with pan-fried liver"],
+    "Ciğerli Salatalı Pilav": ["Liver & Salad Rice", "Rice topped with pan-fried liver and seasonal salad"],
+    "Pilav Üstü Kuru": ["Bean Stew on Rice", "White bean stew over chickpea rice"],
+    "Pilav Üstü Ciğer": ["Liver on Rice", "Pan-fried liver over chickpea rice"],
+    "Pilav Üstü Salata": ["Salad on Rice", "Chickpea rice with tomato, parsley and onion salad"],
+    "Pilav Üstü Sote": ["Chicken Sauté on Rice", "Chicken sautéed with vegetables over chickpea rice"],
+    "Pilav Üstü Köri": ["Curry Chicken on Rice", "Creamy curry chicken over chickpea rice"],
+    "Kuru Fasulye": ["White Bean Stew", "Portion, home-style"],
+    "Tavuk Sote": ["Chicken Sauté", "Portion, with vegetables"],
+    "Ciğer": ["Pan-Fried Liver", "Portion"],
+    "Cacık": ["Cacık", "Yogurt with cucumber and mint"],
+    "Salata": ["Salad", "Tomato, parsley and onion"],
+    "Sütlaç": ["Rice Pudding", "Baked, with a caramelised top"]
+  }
+}

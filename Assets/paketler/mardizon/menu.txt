@@ -1,0 +1,26 @@
+# Pilavlar
+Sade Pilav | Yarım 100 | 1 Porsiyon 130 | 1,5 Porsiyon 160 | Duble 200 | Tereyağında kavrulmuş nohutlu pirinç pilavı
+Tavuklu Pilav | Yarım 120 | 1 Porsiyon 170 | 1,5 Porsiyon 230 | Duble 300 | Nohutlu pilav üzerine didiklenmiş haşlanmış tavuk
+Bol Tavuklu Pilav | 1 Porsiyon 200 | 1,5 Porsiyon 250 | Tavuklu pilavın bol tavuklu hali
+Tavuklu Kurulu Pilav | 1 Porsiyon 220 | 1,5 Porsiyon 280 | Tavuklu pilav yanında kuru fasulye
+Full Karışık Pilav | 1 Porsiyon 230 | 1,5 Porsiyon 250 | Tavuk, ciğer, kuru fasulye ve salata bir arada
+Karışık Pilav | 1 Porsiyon 250 | 1,5 Porsiyon 300 | Pilav üzerine tavuk ve mevsim salatası
+Tavuklu Ciğerli Pilav | 1 Porsiyon 180 | 1,5 Porsiyon 230 | Tavuklu pilav yanında kavrulmuş ciğer
+Ciğerli Salatalı Pilav | 1 Porsiyon 180 | 1,5 Porsiyon 230 | Pilav üzerine kavrulmuş ciğer ve mevsim salatası
+
+# Pilav Üstü
+Pilav Üstü Kuru | 1 Porsiyon 170 | 1,5 Porsiyon 230 | Nohutlu pilav üzerine kuru fasulye
+Pilav Üstü Ciğer | 1 Porsiyon 230 | 1,5 Porsiyon 300 | Nohutlu pilav üzerine tavada kavrulmuş ciğer
+Pilav Üstü Salata | 1 Porsiyon 170 | 1,5 Porsiyon 230 | Nohutlu pilav yanında domates, maydanoz ve soğanlı mevsim salatası
+Pilav Üstü Sote | 1 Porsiyon 230 | 1,5 Porsiyon 280 | Nohutlu pilav üzerine sebzeli tavuk sote
+Pilav Üstü Köri | 1 Porsiyon 230 | 1,5 Porsiyon 280 | Nohutlu pilav üzerine körili kremalı tavuk
+
+# Yan Ürünler
+Kuru Fasulye | 170 | Porsiyon, ev usulü
+Tavuk Sote | 250 | Porsiyon, sebzeli
+Ciğer | 200 | Porsiyon, tavada kavrulmuş
+Cacık | 100 | Yoğurt, salatalık ve nane
+Salata | 80 | Domates, maydanoz, soğan
+
+# Tatlılar
+Sütlaç | 120 | Fırında, üzeri kızarmış
