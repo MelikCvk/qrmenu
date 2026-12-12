@@ -19,13 +19,24 @@ Kayıt bekleyen ya da askıdaki işletmenin menü adresi 404 verir.
 - Demo kısa adları `demo-` ile başlar; yönetim listesinde görünmez, arama motorlarına kapalıdır, gerçek işletmeye `demo-` ile başlayan ad verilemez.
 - Demoda şifre değiştirme kapalı.
 
-## Özel alan adı (menu.ornekkafe.com)
+## Firma alan adları (otomatik)
 
-Yönetim → işletme sayfası → "Özel alan adı":
-1. Alan adını yaz, kaydet (durum: Hazırlanıyor). Ekran DNS'in bize yönlenip yönlenmediğini gösterir.
-2. Müşteri DNS'te `CNAME menu.ornekkafe.com → qrmenu.cevikpos.com` açar.
-3. Plesk → qrmenu.cevikpos.com → Alan adı takma adı (alias) ekle; SSL/TLS → Let's Encrypt'e alias'ı da ekle.
-4. `https://menu.ornekkafe.com/` menüyü açıyorsa **Yayına al**. Bundan sonra panel ve yeni QR'lar bu adresi kullanır.
+Dosya kopyalanmaz: bütün firmalar bu tek uygulamada çalışır; firma adresi Plesk'te bu siteye **takma ad** olarak eklenir.
+
+**Bir kez:** Yönetim → **Sunucu** → Plesk adresi (`https://127.0.0.1:8443`), Plesk admin kullanıcı adı ve şifresi → Bağlan.
+Şifre saklanmaz; Plesk'ten API anahtarı alınır ve `App_Data/plesk.dat` içinde şifreli durur.
+Alt alan kökü (`cevikpos.com`) firmalara `kisa-ad.cevikpos.com` verir. Kökün DNS'i Plesk'te değilse alan adı firmasında
+bir kez `*.cevikpos.com → CNAME → qrmenu.cevikpos.com` açılır.
+
+**Her yeni firmada:** Yönetim → Yeni işletme ("Alt alan adı ver" işaretli ya da "Ayrı domain" yazılı) → kaydet. Arka planda (`AlanKurulumu`):
+1. Plesk: alt alansa kökte CNAME, sonra `domalias --create <alan> -domain qrmenu.cevikpos.com`
+2. DNS bekler (5 dk arayla, en çok 3 gün). Ayrı domainde nameserver'lar bu sunucuya yönlendirilmeli ya da CNAME/A açılmalı.
+3. Let's Encrypt: `extension --exec letsencrypt cli.php -d qrmenu.cevikpos.com -d <yayındaki tüm adlar> -d <alan>`
+   (tek sertifika, en çok 100 ad; DNS'i artık yönlenmeyen ad listeden çıkarılır)
+4. `https://<alan>/robots.txt` bizim uygulamadan geliyorsa **kendiliğinden yayına alır**.
+
+İşletme sayfası adımları canlı gösterir; hata olursa sebebini yazar ve "Tekrar dene" çıkar.
+Plesk bağlı değilken eski elle kurulum (CNAME → alias → SSL → "Elle yayına al") aynen çalışır.
 
 Özel alanda: `/` menü, `/m/{kod}` masa, `/garson` garson ekranı. Panel/yönetim/giriş ana adrese yönlenir;
 başka işletmenin menüsü açılmaz (404). Eski `/kisa-ad` adresi ve basılı QR'lar çalışmaya devam eder.

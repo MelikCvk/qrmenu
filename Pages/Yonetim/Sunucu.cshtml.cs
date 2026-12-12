@@ -1,0 +1,90 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using QrMenu.Services;
+
+namespace QrMenu.Pages.Yonetim;
+
+/// <summary>
+/// Plesk bağlantısı: firmaların alan adları buradan kendiliğinden bağlanır.
+/// Plesk şifresi saklanmaz; yalnızca bir kez API anahtarı almak için kullanılır.
+/// </summary>
+public class SunucuModel(PleskAyari ayar, IPlesk plesk, AlanAdlari alanlar) : PageModel
+{
+    [BindProperty] public string Adres { get; set; } = "https://127.0.0.1:8443";
+    [BindProperty] public string Kullanici { get; set; } = "admin";
+    [BindProperty] public string Sifre { get; set; } = "";
+    [BindProperty] public string Site { get; set; } = "";
+    [BindProperty] public string AltAlanKoku { get; set; } = "cevikpos.com";
+    [BindProperty] public string Eposta { get; set; } = "";
+
+    public PleskBilgi? Bagli { get; private set; }
+    public string? Hata { get; private set; }
+    public string? Mesaj => TempData["Mesaj"] as string;
+
+    public void OnGet()
+    {
+        Bagli = ayar.Oku();
+        Site = Bagli?.Site ?? alanlar.AnaAlan;
+        if (Bagli is not null)
+        {
+            Adres = Bagli.Adres;
+            AltAlanKoku = Bagli.AltAlanKoku;
+            Eposta = Bagli.Eposta;
+        }
+    }
+
+    public async Task<IActionResult> OnPostBaglanAsync(CancellationToken iptal)
+    {
+        var sifre = Sifre;
+        Sifre = "";
+        if ((sifre.Length == 0 ? "Plesk şifresini girin." : Dogrula()) is { } h) { Hata = h; OnGetKoru(); return Page(); }
+        try
+        {
+            var adres = PleskIstemcisi.AdresNormalle(Adres)!;
+            var anahtar = await plesk.AnahtarAl(adres, Kullanici.Trim(), sifre, iptal);
+            var sunucu = await plesk.Dene(adres, anahtar, iptal);
+            ayar.Kaydet(new PleskBilgi(adres, anahtar, Normal(Site)!, Normal(AltAlanKoku) ?? "", Eposta.Trim()));
+            TempData["Mesaj"] = $"Plesk'e bağlandı ({sunucu}). Bundan sonra firmaya alan adı yazınca gerisi kendiliğinden yapılır.";
+            return RedirectToPage();
+        }
+        catch (PleskHatasi e)
+        {
+            Hata = e.Message;
+            OnGetKoru();
+            return Page();
+        }
+    }
+
+    /// <summary>Bağlantıyı yeniden kurmadan site / alt alan / e-posta ayarlarını değiştirir.</summary>
+    public IActionResult OnPostAyarlar()
+    {
+        if (ayar.Oku() is not { } b) return RedirectToPage();
+        if (Normal(Site) is not { } site) { Hata = "Site adı geçerli değil (ör. qrmenu.cevikpos.com)."; OnGetKoru(); return Page(); }
+        if (AltAlanKoku.Trim().Length > 0 && Normal(AltAlanKoku) is null) { Hata = "Alt alan adı kökü geçerli değil (ör. cevikpos.com)."; OnGetKoru(); return Page(); }
+        if (Eposta.Trim().Length > 0 && !Eposta.Contains('@')) { Hata = "E-posta adresi geçerli değil."; OnGetKoru(); return Page(); }
+        ayar.Kaydet(b with { Site = site, AltAlanKoku = Normal(AltAlanKoku) ?? "", Eposta = Eposta.Trim() });
+        TempData["Mesaj"] = "Ayarlar kaydedildi.";
+        return RedirectToPage();
+    }
+
+    public IActionResult OnPostKaldir()
+    {
+        ayar.Sil();
+        TempData["Mesaj"] = "Plesk bağlantısı kaldırıldı. Alan adları yine elle bağlanabilir.";
+        return RedirectToPage();
+    }
+
+    private string? Dogrula()
+    {
+        if (PleskIstemcisi.AdresNormalle(Adres) is null) return "Plesk adresi geçerli değil (ör. https://127.0.0.1:8443).";
+        if (string.IsNullOrWhiteSpace(Kullanici)) return "Plesk kullanıcı adını girin.";
+        if (Normal(Site) is null) return "Site adı geçerli değil (ör. qrmenu.cevikpos.com).";
+        if (AltAlanKoku.Trim().Length > 0 && Normal(AltAlanKoku) is null) return "Alt alan adı kökü geçerli değil (ör. cevikpos.com).";
+        if (Eposta.Trim().Length > 0 && !Eposta.Contains('@')) return "E-posta adresi geçerli değil.";
+        return null;
+    }
+
+    private void OnGetKoru() => Bagli = ayar.Oku();
+
+    private static string? Normal(string? s) => string.IsNullOrWhiteSpace(s) ? null : AlanAdlari.Normalle(s);
+}

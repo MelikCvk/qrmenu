@@ -4,11 +4,15 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IndexModel(HesapDeposu hesap) : PageModel
+public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar, AlanKurulumu kurulum) : PageModel
 {
     public IReadOnlyList<IsletmeSatiri> Isletmeler { get; private set; } = [];
     [BindProperty] public string Ad { get; set; } = "";
     [BindProperty] public string Slug { get; set; } = "";
+    [BindProperty] public bool AltAlanVer { get; set; } = true;
+    [BindProperty] public string Domain { get; set; } = "";
+    /// <summary>Plesk bağlı ve alt alan açıksa kök (ör. cevikpos.com).</summary>
+    public string? AltAlanKoku => plesk.Oku() is { AltAlanKoku.Length: > 0 } b ? b.AltAlanKoku : null;
     public string? Hata { get; private set; }
 
     public void OnGet() => Isletmeler = hesap.Isletmeler();
@@ -23,6 +27,13 @@ public class IndexModel(HesapDeposu hesap) : PageModel
         }
         // Anahtar yalnızca bir kez gösterilir; veritabanında özeti durur
         TempData["YeniAnahtar"] = yeni.Anahtar;
+        // Alan adı: ayrı domain yazıldıysa o, yoksa kisa-ad.kök. Plesk → DNS → SSL → yayın arka planda kendiliğinden yürür.
+        var alan = !string.IsNullOrWhiteSpace(Domain) ? Domain : AltAlanVer && plesk.Hazir ? plesk.AltAlan(Slug.Trim().ToLowerInvariant()) : null;
+        if (alan is not null)
+        {
+            if (alanlar.Kaydet(yeni.Id, alan) is { } alanHata) TempData["AlanHata"] = alanHata;
+            else kurulum.Baslat(yeni.Id);
+        }
         return Redirect($"/yonetim/isletme/{yeni.Id}");
     }
 

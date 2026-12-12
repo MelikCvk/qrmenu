@@ -48,6 +48,12 @@ builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequired
     Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
 });
 builder.Services.AddSingleton<CeviriServisi>();
+// Firma alan adları: Plesk'e takma ad + DNS + SSL + yayın, kendiliğinden (dosya kopyalanmaz, tek uygulama)
+builder.Services.AddSingleton<PleskAyari>();
+builder.Services.AddSingleton<IPlesk>(sp => new PleskIstemcisi(sp.GetRequiredService<PleskAyari>()));
+builder.Services.AddSingleton<IAlanDenetci, AlanDenetci>();
+builder.Services.AddSingleton<AlanKurulumu>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<AlanKurulumu>());
 // Fotoğraflar tarayıcıda küçültülüp gelir; büyük yüklemeyi baştan kes
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>
 {

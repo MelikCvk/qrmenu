@@ -64,44 +64,83 @@
 </div>
 
 <section class="kutu" aria-labelledby="alan-baslik">
-    <h2 id="alan-baslik">Özel alan adı</h2>
+    <h2 id="alan-baslik">Alan adı</h2>
     @if (Model.AlanHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.AlanHata</p> }
+    @{
+        var k = Model.Kurulum;
+        var suruyor = k?.Adim is { } ad && AlanAdimi.Suren.Contains(ad);
+        string[][] adimlar = [["plesk", "Plesk'e eklendi"], ["dns", "DNS sunucuya yönlendi"], ["ssl", "SSL sertifikası alındı"], ["kontrol", "Adres açıldı, yayında"]];
+        var sira = k is null ? -1 : k.Aktif ? adimlar.Length : Array.FindIndex(adimlar, x => x[0] == k.Adim);
+    }
     @if (Model.Alan is { } a)
     {
-        <p>
+        <p @(suruyor ? "data-yenile=20000" : "")>
             <strong>@a.Alan</strong>
-            <span class="etiket @(a.Aktif ? "aktif" : "kayit-bekliyor")">@(a.Aktif ? "Yayında" : "Hazırlanıyor")</span>
-            @if (Model.DnsDogru == true) { <span class="etiket aktif">DNS doğru</span> }
-            else if (Model.DnsDogru == false) { <span class="etiket askida">DNS henüz yönlenmiyor</span> }
-            else { <span class="etiket gri">DNS kontrol edilemedi</span> }
+            <span class="etiket @(a.Aktif ? "aktif" : k?.Adim == AlanAdimi.Hata ? "askida" : "kayit-bekliyor")">@(a.Aktif ? "Yayında" : k?.Adim == AlanAdimi.Hata ? "Durdu" : suruyor ? "Kuruluyor" : "Hazırlanıyor")</span>
+            @if (a.Aktif) { <a href="https://@a.Alan/" target="_blank" rel="noopener">Aç ↗</a> }
         </p>
-        @if (!a.Aktif)
+        @if (k?.Adim is not null && k.Adim != AlanAdimi.Hata || a.Aktif)
         {
-            <ol class="panel-aciklama adim-listesi">
-                <li>Müşteri DNS'te <span class="kod">@a.Alan</span> için <strong>CNAME → @Model.AnaAlan</strong> kaydı açar.</li>
-                <li>Plesk → @Model.AnaAlan → <strong>Alan adı takma adı (alias)</strong> olarak <span class="kod">@a.Alan</span> eklenir.</li>
-                <li>Plesk → SSL/TLS → Let's Encrypt sertifikasına bu alias da eklenir.</li>
-                <li><a href="https://@a.Alan/" target="_blank" rel="noopener">https://@a.Alan/</a> menüyü açıyorsa aşağıdan yayına alın.</li>
+            <ol class="adim-listesi kurulum-adimlari">
+                @for (var n = 0; n < adimlar.Length; n++)
+                {
+                    var durum = n < sira ? "bitti" : n == sira ? "simdi" : "bekliyor";
+                    <li class="@durum"><span aria-hidden="true">@(durum == "bitti" ? "✓" : durum == "simdi" ? "…" : "○")</span> @adimlar[n][1]</li>
+                }
             </ol>
+        }
+        @if (!a.Aktif && k?.Mesaj is { } m) { <p class="uyari-kutu @(k.Adim == AlanAdimi.Hata ? "hata" : "bilgi")" role="status">@m</p> }
+        @if (!a.Aktif && k?.Adim == AlanAdimi.Hata)
+        {
+            <form method="post" asp-page-handler="AlanTekrar" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana dugme-kucuk">Tekrar dene</button></form>
+        }
+        @if (!a.Aktif && !suruyor && k?.Adim != AlanAdimi.Hata)
+        {
+            <p class="panel-aciklama">
+                @if (Model.DnsDogru == true) { <span class="etiket aktif">DNS doğru</span> }
+                else if (Model.DnsDogru == false) { <span class="etiket askida">DNS henüz yönlenmiyor</span> }
+                else { <span class="etiket gri">DNS kontrol edilemedi</span> }
+            </p>
+            @if (Model.PleskBagli)
+            {
+                <form method="post" asp-page-handler="AlanTekrar" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana dugme-kucuk">Otomatik kur</button></form>
+            }
+            else
+            {
+                <p class="panel-aciklama"><a href="/yonetim/sunucu">Plesk'e bağlanırsanız</a> bu adımlar kendiliğinden yapılır. Elle kurulum:</p>
+                <ol class="panel-aciklama adim-listesi">
+                    <li>DNS'te <span class="kod">@a.Alan</span> için <strong>CNAME → @Model.AnaAlan</strong> kaydı açılır.</li>
+                    <li>Plesk → @Model.AnaAlan → <strong>Alan adı takma adı (alias)</strong> olarak <span class="kod">@a.Alan</span> eklenir.</li>
+                    <li>Plesk → SSL/TLS → Let's Encrypt sertifikasına bu alias da eklenir.</li>
+                    <li><a href="https://@a.Alan/" target="_blank" rel="noopener">https://@a.Alan/</a> menüyü açıyorsa aşağıdan yayına alın.</li>
+                </ol>
+            }
         }
         <div class="satir-dugmeler">
             <form method="post" asp-page-handler="AlanYayin" asp-route-id="@i.Id" asp-route-aktif="@(!a.Aktif)">
-                <button type="submit" class="dugme dugme-kucuk @(a.Aktif ? "dugme-cizgi" : "dugme-ana")"
-                        data-onay="@(a.Aktif ? "Yayından alınsın mı? Yeni QR'lar ana adresle üretilir; basılmış QR'lar bu alan adı çalıştıkça çalışmaya devam eder." : "Yayına alınsın mı? Müşterinin QR'ları bundan sonra bu adresle üretilir.")">
-                    @(a.Aktif ? "Yayından al" : "Yayına al")
+                <button type="submit" class="dugme dugme-kucuk dugme-cizgi"
+                        data-onay="@(a.Aktif ? "Yayından alınsın mı? Yeni QR'lar ana adresle üretilir; basılmış QR'lar bu alan adı çalıştıkça çalışmaya devam eder." : "Elle yayına alınsın mı? Müşterinin QR'ları bundan sonra bu adresle üretilir. (Adres açılmıyorsa menü açılmaz.)")">
+                    @(a.Aktif ? "Yayından al" : "Elle yayına al")
                 </button>
             </form>
         </div>
     }
     else
     {
-        <p class="panel-aciklama">Müşteri menüsünü kendi adresinde (ör. <span class="kod">menu.ornekkafe.com</span>) açabilir; veriler buradan gelir. Alt alan adı önerilir: kurulumu kolay, müşterinin ana sitesine dokunmaz.</p>
+        <p class="panel-aciklama">Menü şu an <strong>@Model.AnaAlan/@i.Slug</strong> adresinde. Firmaya kendi adresini verin; Plesk, DNS ve SSL @(Model.PleskBagli ? "kendiliğinden kurulur" : "Plesk bağlıysa kendiliğinden kurulur") ve basılı QR'lar çalışmaya devam eder.</p>
+        @if (Model.OnerilenAltAlan is { } oneri)
+        {
+            <form method="post" asp-page-handler="Alan" asp-route-id="@i.Id">
+                <input type="hidden" name="alan" value="@oneri">
+                <button type="submit" class="dugme dugme-ana">@oneri adresini ver</button>
+            </form>
+        }
     }
     <form method="post" asp-page-handler="Alan" asp-route-id="@i.Id" class="satir-form">
         <div class="alan">
-            <label for="alan">Alan adı</label>
-            <input id="alan" name="alan" type="text" value="@Model.Alan?.Alan" placeholder="menu.ornekkafe.com" maxlength="253" autocomplete="off" spellcheck="false">
-            <small>Değiştirirseniz yayından düşer; kaldırmak için boş bırakıp kaydedin.</small>
+            <label for="alan">@(Model.Alan is null ? "Ya da ayrı domain" : "Alan adını değiştir")</label>
+            <input id="alan" name="alan" type="text" value="@Model.Alan?.Alan" placeholder="denizkafe.com ya da menu.denizkafe.com" maxlength="253" autocomplete="off" spellcheck="false">
+            <small>Değiştirirseniz yeniden kurulur; kaldırmak için boş bırakıp kaydedin.</small>
         </div>
         <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
     </form>

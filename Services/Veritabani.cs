@@ -76,6 +76,7 @@ public sealed class Veritabani
         if (surum < 7) Adim(b, 7, V7);
         if (surum < 8) Adim(b, 8, V8);
         if (surum < 9) Adim(b, 9, V9);
+        if (surum < 10) Adim(b, 10, V10);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -200,6 +201,16 @@ public sealed class Veritabani
             Ad   TEXT PRIMARY KEY,
             Json TEXT NOT NULL
         );
+        """;
+
+    /// <summary>Otomatik alan adı kurulumu (Plesk → DNS → SSL → yayın); bkz. AlanKurulumu.</summary>
+    private const string V10 = """
+        ALTER TABLE Isletme ADD COLUMN OzelAlanDurum TEXT NULL;
+        ALTER TABLE Isletme ADD COLUMN OzelAlanMesaj TEXT NULL;
+        ALTER TABLE Isletme ADD COLUMN OzelAlanSira INTEGER NULL;      -- sonraki deneme (UTC ms)
+        ALTER TABLE Isletme ADD COLUMN OzelAlanDeneme INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE Isletme ADD COLUMN OzelAlanBaslangic INTEGER NULL;
+        UPDATE Isletme SET OzelAlanDurum = 'tamam' WHERE OzelAlanAktif = 1;
         """;
 
     private const string V8 = """

@@ -1,0 +1,16 @@
+@model QrMenu.Pages.Yonetim.SunucuModel
+<div class="alan">
+    <label for="site">Plesk'teki site</label>
+    <input id="site" type="text" asp-for="Site" autocomplete="off" spellcheck="false" required maxlength="253">
+    <small>QR Menü'nün Plesk'te kurulu olduğu site. Firma adresleri buna takma ad olarak eklenir.</small>
+</div>
+<div class="alan">
+    <label for="kok">Alt alan adı kökü</label>
+    <input id="kok" type="text" asp-for="AltAlanKoku" autocomplete="off" spellcheck="false" maxlength="253" placeholder="cevikpos.com">
+    <small>Firmalara <span class="kod">kisa-ad.@(string.IsNullOrEmpty(Model.AltAlanKoku) ? "cevikpos.com" : Model.AltAlanKoku)</span> adresi verilir. Boş bırakırsanız kapanır.</small>
+</div>
+<div class="alan">
+    <label for="eposta">SSL bildirim e-postası <span class="panel-aciklama">(isteğe bağlı)</span></label>
+    <input id="eposta" type="email" asp-for="Eposta" autocomplete="off" maxlength="200">
+    <small>Let's Encrypt sertifika uyarıları bu adrese gider. Boşsa Plesk'teki kayıtlı adres kullanılır.</small>
+</div>

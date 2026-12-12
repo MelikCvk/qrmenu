@@ -1,0 +1,52 @@
+@page
+@model QrMenu.Pages.Yonetim.SunucuModel
+@{ ViewData["Baslik"] = "Sunucu (Plesk)"; var b = Model.Bagli; }
+<div class="kutu dar">
+    <h1>Sunucu (Plesk)</h1>
+    <p class="panel-aciklama">Plesk'e bir kez bağlanın. Bundan sonra firmaya alan adı yazdığınızda sistem kendisi Plesk'e takma ad ekler, DNS'i bekler, SSL alır ve menüyü yayına alır. Dosya kopyalanmaz: bütün firmalar aynı uygulamada çalışır.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <p>Durum: <strong>@(b is null ? "Bağlı değil · alan adları elle bağlanır" : $"Bağlı · {b.Adres}")</strong></p>
+
+    @if (b is null)
+    {
+        <form method="post" asp-page-handler="Baglan" class="form">
+            <div class="alan">
+                <label for="adres">Plesk adresi</label>
+                <input id="adres" type="text" asp-for="Adres" autocomplete="off" spellcheck="false" required maxlength="200">
+                <small>Uygulama Plesk ile aynı sunucuda olduğu için genelde <span class="kod">https://127.0.0.1:8443</span> doğrudur.</small>
+            </div>
+            <div class="izgara-2">
+                <div class="alan">
+                    <label for="kullanici">Plesk kullanıcı adı</label>
+                    <input id="kullanici" type="text" asp-for="Kullanici" autocomplete="off" spellcheck="false" required maxlength="100">
+                </div>
+                <div class="alan">
+                    <label for="sifre">Plesk şifresi</label>
+                    <input id="sifre" type="password" name="Sifre" autocomplete="off" required maxlength="200">
+                </div>
+            </div>
+            <p class="panel-aciklama">Şifre saklanmaz: yalnızca Plesk'ten bir API anahtarı almak için bir kez kullanılır. Anahtar sunucuda şifreli durur.</p>
+            <partial name="_SunucuAyarlari" model="Model" />
+            <button type="submit" class="dugme dugme-ana">Bağlan</button>
+        </form>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Ayarlar" class="form">
+            <partial name="_SunucuAyarlari" model="Model" />
+            <button type="submit" class="dugme dugme-ana">Ayarları kaydet</button>
+        </form>
+        <form method="post" asp-page-handler="Kaldir"><button type="submit" class="baglanti-dugme" data-onay="Plesk bağlantısı kaldırılsın mı? Yayındaki alan adları çalışmaya devam eder.">Plesk bağlantısını kaldır</button></form>
+    }
+
+    <h2>Bir kez yapılacak DNS ayarı</h2>
+    <ul class="panel-aciklama adim-listesi">
+        <li><strong>Alt alan adı</strong> (deniz-kafe.@(string.IsNullOrEmpty(Model.AltAlanKoku) ? "cevikpos.com" : Model.AltAlanKoku)): kökün DNS'i Plesk'teyse kayıt kendiliğinden açılır. Değilse alan adı firmasında bir kez <span class="kod">*.@(string.IsNullOrEmpty(Model.AltAlanKoku) ? "cevikpos.com" : Model.AltAlanKoku) → CNAME → @Model.Site</span> kaydı açın.</li>
+        <li><strong>Firmaya alınan ayrı domain</strong> (denizkafe.com): satın alırken nameserver'ları bu sunucunun nameserver'ları yapın; DNS kaydını Plesk kendisi açar.</li>
+    </ul>
+    <p><a href="/yonetim">← İşletmelere dön</a></p>
+</div>
+@section Betik {
+    <script src="~/js/yonetim.js" asp-append-version="true" defer></script>
+}

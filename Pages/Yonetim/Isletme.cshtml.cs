@@ -4,7 +4,7 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar) : PageModel
+public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu kurulum, PleskAyari plesk) : PageModel
 {
     public IsletmeSatiri Isletme { get; private set; } = null!;
     /// <summary>Yalnızca oluşturma / yenileme sonrası ilk açılışta dolu.</summary>
@@ -15,6 +15,10 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar) : PageModel
     public string AnaAlan => alanlar.AnaAlan;
     /// <summary>true: bize yönleniyor, false: yönlenmiyor, null: kontrol edilemedi.</summary>
     public bool? DnsDogru { get; private set; }
+    public AlanKurulumDurumu? Kurulum { get; private set; }
+    public bool PleskBagli { get; private set; }
+    /// <summary>Plesk bağlı ve alt alan açıksa önerilen adres (kisa-ad.kök).</summary>
+    public string? OnerilenAltAlan { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(long id, CancellationToken iptal)
     {
@@ -24,15 +28,35 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar) : PageModel
         Mesaj = TempData["Mesaj"] as string;
         AlanHata = TempData["AlanHata"] as string;
         Alan = alanlar.Bilgi(id);
+        Kurulum = kurulum.Durum(id);
+        PleskBagli = plesk.Hazir;
+        OnerilenAltAlan = plesk.AltAlan(i.Slug);
         if (Alan is not null) DnsDogru = await alanlar.DnsYonleniyorMu(Alan.Alan, iptal);
         return Page();
     }
 
-    public IActionResult OnPostAlan(long id, string? alan)
+    public async Task<IActionResult> OnPostAlanAsync(long id, string? alan, CancellationToken iptal)
     {
         if (hesap.IsletmeSatiri(id) is null) return NotFound();
-        if (alanlar.Kaydet(id, alan) is { } hata) TempData["AlanHata"] = hata;
-        else TempData["Mesaj"] = string.IsNullOrWhiteSpace(alan) ? "Özel alan adı kaldırıldı; QR'lar ana adresle üretilir." : "Alan adı kaydedildi. Plesk ve SSL hazır olunca yayına alın.";
+        var eski = alanlar.Bilgi(id)?.Alan;
+        if (alanlar.Kaydet(id, alan) is { } hata)
+        {
+            TempData["AlanHata"] = hata;
+            return Redirect($"/yonetim/isletme/{id}");
+        }
+        var yeni = alanlar.Bilgi(id)?.Alan;
+        // Eski adres Plesk'ten kaldırılır (dosya yok, yalnızca takma ad)
+        string? silmeHatasi = eski is not null && eski != yeni ? await kurulum.TakmaAdSil(eski, iptal) : null;
+        if (yeni is null) TempData["Mesaj"] = "Özel alan adı kaldırıldı; QR'lar ana adresle üretilir.";
+        else if (kurulum.Baslat(id)) TempData["Mesaj"] = "Alan adı kaydedildi. Plesk, DNS ve SSL kendiliğinden kuruluyor; hazır olunca yayına alınır.";
+        else TempData["Mesaj"] = "Alan adı kaydedildi. Plesk bağlı olmadığı için aşağıdaki adımları elle yapıp yayına alın.";
+        if (silmeHatasi is not null) TempData["AlanHata"] = $"Eski adres ({eski}) Plesk'ten silinemedi, Plesk'te elle kaldırın: {silmeHatasi}";
+        return Redirect($"/yonetim/isletme/{id}");
+    }
+
+    public IActionResult OnPostAlanTekrar(long id)
+    {
+        TempData["Mesaj"] = kurulum.Baslat(id) ? "Kurulum yeniden başlatıldı." : "Kurulum başlatılamadı (Plesk bağlı mı?).";
         return Redirect($"/yonetim/isletme/{id}");
     }
 
