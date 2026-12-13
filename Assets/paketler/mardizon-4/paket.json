@@ -1,0 +1,76 @@
+{
+  "slug": "mardizonmenu",
+  "liste": "icecekler.txt",
+  "gorseller": {
+    "Yayık Ayranı": "yayik-ayrani.jpg",
+    "Acılı Yayık Ayranı": "acili-yayik-ayrani.jpg",
+    "Ekşili Yayık Ayranı": "eksili-yayik-ayrani.jpg",
+    "Açık Ayran": "acik-ayran.jpg",
+    "Kapalı Ayran": "kapali-ayran.jpg",
+    "Şalgam": "salgam.jpg",
+    "Su": "su.jpg",
+    "Soda": "soda.jpg",
+    "Kutu Kola": "kutu-kola.jpg",
+    "Lipton Ice Tea": "ice-tea.jpg",
+    "Kutu İçecekler": "kutu-icecekler.jpg",
+    "Şişe İçecekler": "sise-icecekler.jpg",
+    "1 Lt Kola": "1-lt-kola.jpg"
+  },
+  "kategorilerEn": {
+    "İçecekler": "Drinks"
+  },
+  "urunlerEn": {
+    "Yayık Ayranı": [
+      "Churned Ayran",
+      "Frothy, ice-cold homemade yogurt drink churned the traditional way. The perfect partner for pilaf."
+    ],
+    "Acılı Yayık Ayranı": [
+      "Spicy Churned Ayran",
+      "Frothy churned ayran with a touch of red pepper flakes: refreshing with a gentle kick."
+    ],
+    "Ekşili Yayık Ayranı": [
+      "Tangy Churned Ayran",
+      "Frothy churned ayran with a balanced, refreshing tang."
+    ],
+    "Açık Ayran": [
+      "Ayran (glass)",
+      "Fresh daily, served cold by the glass."
+    ],
+    "Kapalı Ayran": [
+      "Bottled Ayran",
+      "Ice-cold, served chilled."
+    ],
+    "Şalgam": [
+      "Şalgam (turnip juice)",
+      "Ice-cold fermented turnip juice from Adana, hot or mild."
+    ],
+    "Su": [
+      "Water",
+      "0.5 L bottle, chilled."
+    ],
+    "Soda": [
+      "Sparkling Water",
+      "Ice-cold mineral water; the lemon version is extra refreshing."
+    ],
+    "Kutu Kola": [
+      "Cola (can)",
+      "330 ml can, ice-cold."
+    ],
+    "Lipton Ice Tea": [
+      "Lipton Ice Tea",
+      "Iced tea, can."
+    ],
+    "Kutu İçecekler": [
+      "Canned Soft Drinks",
+      "Assorted fizzy drinks, can."
+    ],
+    "Şişe İçecekler": [
+      "Bottled Soft Drinks",
+      "Assorted fizzy drinks in glass bottles."
+    ],
+    "1 Lt Kola": [
+      "Cola 1 L",
+      "1 litre bottle, perfect for sharing."
+    ]
+  }
+}

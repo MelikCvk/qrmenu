@@ -1,0 +1,14 @@
+# İçecekler
+Yayık Ayranı | 60 | Yayıkta çalkalanmış, bol köpüklü, buz gibi ev ayranı. Pilavın en iyi dostu.
+Acılı Yayık Ayranı | 60 | Köpüklü yayık ayranına pul biber dokunuşu: serinletir, hafif yakar.
+Ekşili Yayık Ayranı | 60 | Ekşisi dengeli, ferahlatan köpüklü yayık ayranı.
+Açık Ayran | 50 | Günlük taze, soğuk servis edilen bardak ayran.
+Kapalı Ayran | 170 ml 50 | 300 ml 60 | Buz gibi, soğuk servis edilir.
+Şalgam | 50 | Acılı ya da acısız seçeneğiyle, buz gibi Adana şalgamı.
+Su | 20 | 0,5 L pet şişe, soğuk.
+Soda | Sade 30 | Limonlu 40 | Buz gibi maden suyu; limonlusu ferahlatır.
+Kutu Kola | 80 | 330 ml kutu, buz gibi.
+Lipton Ice Tea | 80 | Soğuk çay, kutu.
+Kutu İçecekler | 80 | Gazlı içecek çeşitleri, kutu.
+Şişe İçecekler | 60 | Cam şişede gazlı içecek çeşitleri.
+1 Lt Kola | 120 | Masaya paylaşmalık, 1 litre.
