@@ -1,0 +1,67 @@
+{
+  "slug": "mardizonmenu",
+  "sil": {
+    "İçecekler": [
+      "Yayık Ayranı",
+      "Acılı Yayık Ayranı",
+      "Ekşili Yayık Ayranı",
+      "Açık Ayran",
+      "Kapalı Ayran",
+      "Şalgam",
+      "Su",
+      "Soda",
+      "Kutu Kola",
+      "Lipton Ice Tea",
+      "Kutu İçecekler",
+      "Şişe İçecekler",
+      "1 Lt Kola"
+    ]
+  },
+  "liste": "icecekler.txt",
+  "gorseller": {
+    "Kutu İçecekler": "kutu-icecekler.jpg",
+    "Cam Şişe İçecekler": "cam-sise-icecekler.jpg",
+    "Şalgam": "salgam.jpg",
+    "Soda": "soda.jpg",
+    "Su": "su.jpg",
+    "Sütaş Ayran": "sutas-ayran.jpg",
+    "Açık Ayran": "acik-ayran.jpg"
+  },
+  "kategorilerEn": {
+    "İçecekler": "Drinks"
+  },
+  "urunlerEn": {
+    "Kutu İçecekler": [
+      "Canned Soft Drinks",
+      "Ice-cold, in cans."
+    ],
+    "Cam Şişe İçecekler": [
+      "Bottled Soft Drinks",
+      "Ice-cold, in glass bottles."
+    ],
+    "Şalgam": [
+      "Şalgam (turnip juice)",
+      "Ice-cold fermented turnip juice; spicy or mild."
+    ],
+    "Soda": [
+      "Sparkling Water",
+      "Ice-cold mineral water; the lemon version is extra refreshing."
+    ],
+    "Su": [
+      "Water",
+      "Chilled bottled water."
+    ],
+    "Sütaş Ayran": [
+      "Sütaş Ayran",
+      "Sütaş yogurt drink in a sealed cup, served cold."
+    ],
+    "Safiş Ayran": [
+      "Safiş Ayran",
+      "Frothy Safiş ayran: spicy, mint, sour or churned."
+    ],
+    "Açık Ayran": [
+      "Ayran (glass)",
+      "Fresh daily, served cold by the glass."
+    ]
+  }
+}

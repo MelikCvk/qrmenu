@@ -1,0 +1,9 @@
+# İçecekler
+Kutu İçecekler | Coca-Cola 80 | Coca-Cola Zero 80 | Fanta 80 | Sprite 80 | Fuse Tea Şeftali 80 | Fuse Tea Limon 80 | Kutuda, buz gibi soğuk.
+Cam Şişe İçecekler | Sprite 60 | Fanta 60 | Coca-Cola 60 | Coca-Cola Zero 60 | Cam şişede, buz gibi soğuk.
+Şalgam | Acılı 60 | Acısız 60 | Buz gibi şalgam suyu; acılı ya da acısız.
+Soda | Sade 30 | Limonlu 40 | Buz gibi maden suyu; limonlusu ferahlatır.
+Su | 20 | Soğuk pet şişe su.
+Sütaş Ayran | Büyük 60 | Küçük 40 | Kapalı Sütaş ayran, soğuk servis.
+Safiş Ayran | Acılı 60 | Naneli 60 | Ekşi 60 | Yayık 60 | Köpüklü Safiş ayranı: acılı, naneli, ekşi ya da yayık.
+Açık Ayran | 50 | Günlük taze, bardakta soğuk servis.
