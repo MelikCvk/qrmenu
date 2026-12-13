@@ -116,6 +116,7 @@ public static class Ceviri
         // Sık kullanılan porsiyon / boy seçenekleri
         ["Yarım"] = "Half", ["Tam"] = "Full", ["Duble"] = "Double", ["Tek"] = "Single", ["Porsiyon"] = "Portion",
         ["Küçük"] = "Small", ["Orta"] = "Medium", ["Büyük"] = "Large", ["Bardak"] = "Glass", ["Şişe"] = "Bottle", ["Kutu"] = "Can",
+        ["Sade"] = "Plain", ["Limonlu"] = "With lemon", ["Acısız"] = "Mild", ["Naneli"] = "With mint", ["Ekşi"] = "Sour", ["Yayık"] = "Churned",
     };
 
     /// <summary>Seçenek adı (ör. "1,5 Porsiyon" → "1.5 Portions"); bilinmeyen ad olduğu gibi kalır.</summary>

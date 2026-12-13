@@ -4,13 +4,14 @@ namespace QrMenu.Services;
 
 /// <summary>
 /// Hazırlanmış menü içeriğini (Assets/paketler/&lt;ad&gt;/paket.json) bir işletmeye BİR KEZ uygular:
-/// listeyi toplu ekler (açıklama ve fiyatlar), boş İngilizce adları doldurur, logoyu koyar, fotoğrafı OLMAYAN ürünlere fotoğraf ekler.
-/// Hiçbir şey silinmez; panelden sonradan yapılan değişikliğin üzerine tekrar yazılmaz (işaret dosyası).
+/// adıyla verilen yanlış ürünleri kaldırır, listeyi toplu ekler (açıklama ve fiyatlar), boş İngilizce adları doldurur, logoyu koyar, fotoğrafı OLMAYAN ürünlere fotoğraf ekler.
+/// Paketin "sil" listesinde adı geçenler dışında hiçbir şey silinmez; panelden sonradan yapılan değişikliğin üzerine tekrar yazılmaz (işaret dosyası).
 /// </summary>
 public static class IcerikPaketi
 {
     private sealed record Paket(string Slug, string? Logo, string? Liste, Dictionary<string, string>? Gorseller,
-        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null, Dictionary<string, string[]>? KampanyalarEn = null, string? Kapak = null);
+        Dictionary<string, string>? KategorilerEn = null, Dictionary<string, string[]>? UrunlerEn = null, Dictionary<string, string[]>? KampanyalarEn = null, string? Kapak = null,
+        Dictionary<string, string[]>? Sil = null);
 
     public static void Uygula(Veritabani db, VeriYollari yollar, PanelDeposu panel, GorselDeposu gorseller, string kok, ILogger log)
     {
@@ -29,6 +30,18 @@ public static class IcerikPaketi
                 using (var b = db.Ac())
                     if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND Durum = 'aktif'", ("$s", p.Slug)) is long bulunan) id = bulunan;
                     else { log.LogWarning("İçerik paketi {Ad}: {Slug} işletmesi yok ya da aktif değil, atlandı.", ad, p.Slug); continue; }
+
+                // Yanlış eklenmiş ürünleri kaldır: yalnızca paketin adıyla saydığı ürünler, yalnızca o kategoride
+                var silinen = 0L;
+                foreach (var (kat, adlar) in p.Sil ?? [])
+                    foreach (var urunAd in adlar)
+                    {
+                        using var b = db.Ac();
+                        const string kosul = "Ad = $a AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i AND Ad = $k)";
+                        silinen += Convert.ToInt64(Veritabani.Calistir(b, $"SELECT COUNT(*) FROM Urun WHERE {kosul}", ("$i", id), ("$k", kat), ("$a", urunAd)) ?? 0L);
+                        Veritabani.Calistir(b, $"DELETE FROM Urun WHERE {kosul}", ("$i", id), ("$k", kat), ("$a", urunAd));
+                    }
+                if (silinen > 0) log.LogInformation("İçerik paketi {Ad}: {S} ürün kaldırıldı.", ad, silinen);
 
                 if (p.Liste is { } liste && File.Exists(Path.Combine(klasor, liste)))
                 {

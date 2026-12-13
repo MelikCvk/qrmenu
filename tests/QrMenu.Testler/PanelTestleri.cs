@@ -345,6 +345,32 @@ public sealed class IcerikPaketiTestleri : IDisposable
         IcerikPaketi.Uygula(db, yollar, panel, gorsel, Path.Combine(_klasor, "paketler"), NullLogger.Instance);
         Assert.Equal("Değişti", panel.Urun(id, sade)!.Aciklama);
     }
+
+    [Fact]
+    public void Sil_listesi_yalnizca_adi_gecen_urunleri_o_kategoride_kaldirir()
+    {
+        var zaman = new FakeTimeProvider(new DateTimeOffset(2026, 12, 13, 9, 0, 0, TimeSpan.Zero));
+        var yollar = new VeriYollari(Path.Combine(_klasor, "veri"));
+        var db = new Veritabani(yollar); db.Hazirla();
+        var hesap = new HesapDeposu(db, yollar, zaman, NullLogger<HesapDeposu>.Instance);
+        var panel = new PanelDeposu(db);
+        var gorsel = new GorselDeposu(yollar, db, zaman, NullLogger<GorselDeposu>.Instance);
+        var (id, anahtar) = hesap.IsletmeEkle("Mardizon", "mardizonmenu", out _)!.Value;
+        hesap.KayitOl(anahtar, "Ad Soyad", "m@example.com", "guclu-sifre-123");
+        Assert.Empty(panel.TopluEkle(id, "# Pilavlar\nSu Böreği 90\n# İçecekler\nKutu Kola 80\nSu 20\nŞalgam 50").Hatalar);
+
+        var kok = Path.Combine(_klasor, "paketler", "icecek");
+        Directory.CreateDirectory(kok);
+        File.WriteAllText(Path.Combine(kok, "menu.txt"), "# İçecekler\nŞalgam | Acılı 60 | Acısız 60\nKutu İçecekler | Coca-Cola 80 | Fanta 80");
+        File.WriteAllText(Path.Combine(kok, "paket.json"), """{"slug":"mardizonmenu","sil":{"İçecekler":["Kutu Kola","Şalgam","Olmayan Ürün"],"Pilavlar":["Kutu Kola"]},"liste":"menu.txt"}""");
+
+        IcerikPaketi.Uygula(db, yollar, panel, gorsel, Path.Combine(_klasor, "paketler"), NullLogger.Instance);
+        var menu = panel.Menu(id);
+        Assert.Equal(["Su Böreği"], menu.Single(k => k.Ad == "Pilavlar").Urunler.Select(u => u.Ad));
+        var icecek = menu.Single(k => k.Ad == "İçecekler").Urunler;
+        Assert.Equal(["Su", "Şalgam", "Kutu İçecekler"], icecek.Select(u => u.Ad));
+        Assert.Equal(6000, icecek.Single(u => u.Ad == "Şalgam").Fiyat);
+    }
 }
 
 public class SecenekCeviriTestleri
@@ -355,6 +381,9 @@ public class SecenekCeviriTestleri
     [InlineData("1,5 Porsiyon", "1.5 Portions")]
     [InlineData("Duble", "Double")]
     [InlineData("330 ml", "330 ml")]
+    [InlineData("Acısız", "Mild")]
+    [InlineData("Naneli", "With mint")]
+    [InlineData("Coca-Cola", "Coca-Cola")]
     public void Ingilizce(string tr, string en) => Assert.Equal(en, Ceviri.Secenek("en", tr));
 
     [Fact]
