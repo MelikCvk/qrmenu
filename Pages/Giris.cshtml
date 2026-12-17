@@ -1,5 +1,6 @@
 @page "/giris"
 @model GirisModel
+@inject SistemAyarlari Ayarlar
 @{
     Layout = "_Panel";
     ViewData["Baslik"] = "Giriş";
@@ -15,4 +16,8 @@
     </form>
     <p class="panel-aciklama"><a href="/sifremi-unuttum">Şifremi unuttum</a></p>
     <p class="panel-aciklama">Kayıt anahtarınız mı var? <a href="/kayit">Hesabınızı açın</a></p>
+    @if (Ayarlar.DenemeAcik)
+    {
+        <p class="panel-aciklama">Henüz hesabınız yok mu? <a href="/kayit/deneme"><strong>@Ayarlar.DenemeGunu gün ücretsiz deneyin</strong></a></p>
+    }
 </div>

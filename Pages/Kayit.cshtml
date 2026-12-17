@@ -1,5 +1,6 @@
 @page "/kayit"
 @model KayitModel
+@inject SistemAyarlari Ayarlar
 @{
     Layout = "_Panel";
     ViewData["Baslik"] = "Hesap aç";
@@ -25,4 +26,8 @@
         <small class="panel-aciklama">Hesap açarak bilgilerinizin hizmeti sunmak için işlenmesine ilişkin <a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okuduğunuzu kabul edersiniz.</small>
     </form>
     <p class="panel-aciklama">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p>
+    @if (Ayarlar.DenemeAcik)
+    {
+        <p class="panel-aciklama">Henüz hesabınız yok mu? <a href="/kayit/deneme"><strong>@Ayarlar.DenemeGunu gün ücretsiz deneyin</strong></a></p>
+    }
 </div>

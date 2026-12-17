@@ -1,0 +1,125 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using QrMenu.Services;
+using Xunit;
+
+namespace QrMenu.Testler;
+
+/// <summary>Ücretsiz deneme kaydı ve kullanım süresi. Süresiz (bugünkü) işletmeler hiç etkilenmemeli.</summary>
+public sealed class DenemeTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), "qrmenu-test-" + Guid.NewGuid().ToString("N"));
+    private readonly FakeTimeProvider _zaman = new(new DateTimeOffset(2026, 12, 8, 9, 0, 0, TimeSpan.Zero));
+    private readonly Veritabani _db;
+    private readonly HesapDeposu _hesap;
+    private readonly MenuDeposu _menu;
+
+    public DenemeTestleri()
+    {
+        var yollar = new VeriYollari(_klasor);
+        _db = new Veritabani(yollar);
+        _db.Hazirla();
+        _hesap = new HesapDeposu(_db, yollar, _zaman, NullLogger<HesapDeposu>.Instance);
+        _menu = new MenuDeposu(_db);
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_klasor, true); } catch { }
+    }
+
+    private KayitSonucu Ac(string ad = "Çağlayan Döner", string eposta = "ali@example.com", string tel = "0532 123 45 67") =>
+        _hesap.DenemeAc(ad, "Ali Veli", eposta, tel, "guclu-sifre-123", 14);
+
+    [Fact]
+    public void Ayar_varsayilan_kapali_ve_kaydedilir()
+    {
+        var a = new SistemAyarlari(_db);
+        Assert.False(a.DenemeAcik);
+        Assert.Equal(14, a.DenemeGunu);
+        Assert.NotNull(a.DenemeKaydet(true, 0));
+        Assert.Null(a.DenemeKaydet(true, 30));
+        Assert.True(a.DenemeAcik);
+        Assert.Equal(30, a.DenemeGunu);
+    }
+
+    [Theory]
+    [InlineData("Çağlayan Döner", "caglayan-doner")]
+    [InlineData("  ŞİŞ & Köfte Evi!! ", "sis-kofte-evi")]
+    [InlineData("Ab", "ab-menu")]
+    [InlineData("☕☕", "isletme")]
+    public void Isletme_adindan_kisa_ad_uretilir(string ad, string beklenen) => Assert.Equal(beklenen, HesapDeposu.Slugla(ad));
+
+    [Fact]
+    public void Deneme_hesabi_acilir_suresi_ve_telefonu_yazilir()
+    {
+        var k = Assert.IsType<KayitSonucu.Basarili>(Ac()).Kullanici;
+        var i = _menu.IsletmeBul(k.IsletmeId)!;
+        Assert.Equal("caglayan-doner", i.Slug);
+        Assert.True(i.Aktif);
+        Assert.True(i.Deneme);
+        Assert.Equal(14, Sure.KalanGun(i, _zaman));
+        var satir = _hesap.IsletmeSatiri(i.Id)!;
+        Assert.Equal("0532 123 45 67", satir.Telefon);
+
+        // Aynı adla ikinci işletme: kısa ad çakışmaz
+        var k2 = Assert.IsType<KayitSonucu.Basarili>(Ac(eposta: "veli@example.com")).Kullanici;
+        Assert.Equal("caglayan-doner-2", _menu.IsletmeBul(k2.IsletmeId)!.Slug);
+    }
+
+    [Fact]
+    public void Hatali_kayitta_yarim_isletme_kalmaz()
+    {
+        Assert.IsType<KayitSonucu.Basarili>(Ac());
+        var once = _hesap.Isletmeler().Count;
+        Assert.IsType<KayitSonucu.Hatali>(Ac(ad: "Başka Kafe")); // e-posta kayıtlı
+        Assert.IsType<KayitSonucu.Hatali>(Ac(ad: "Başka Kafe", eposta: "yeni@example.com", tel: "123")); // telefon
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.DenemeAc("Başka Kafe", "A", "x@example.com", "0532 123 45 67", "guclu-sifre-123", 14)); // ad soyad kısa
+        Assert.Equal(once, _hesap.Isletmeler().Count);
+    }
+
+    [Fact]
+    public void Sure_dolunca_ek_sureden_sonra_menu_kapanir_uzatma_ve_suresiz_calisir()
+    {
+        var id = Assert.IsType<KayitSonucu.Basarili>(Ac()).Kullanici.IsletmeId;
+        long? Bitis() => _menu.IsletmeBul(id)!.Bitis;
+
+        _zaman.Advance(TimeSpan.FromDays(14));
+        Assert.True(Sure.DolduMu(Bitis(), _zaman));
+        Assert.False(Sure.MenuKapaliMi(Bitis(), _zaman)); // ek süre
+        _zaman.Advance(Sure.EkSure);
+        Assert.True(Sure.MenuKapaliMi(Bitis(), _zaman));
+
+        // Dolmuş süre bugünden uzatılır
+        Assert.True(_hesap.SureVer(id, TimeSpan.FromDays(30)));
+        Assert.Equal(30, Sure.KalanGun(_menu.IsletmeBul(id)!, _zaman));
+        Assert.False(_menu.IsletmeBul(id)!.Deneme);
+        // Süresi varken mevcut bitişin üstüne eklenir
+        Assert.True(_hesap.SureVer(id, TimeSpan.FromDays(365)));
+        Assert.Equal(395, Sure.KalanGun(_menu.IsletmeBul(id)!, _zaman));
+
+        Assert.True(_hesap.SureVer(id, null));
+        Assert.Null(Bitis());
+        Assert.False(Sure.MenuKapaliMi(Bitis(), _zaman));
+    }
+
+    [Fact]
+    public void Yoneticinin_actigi_isletmenin_suresi_yoktur()
+    {
+        var (id, _) = _hesap.IsletmeEkle("Liman", "liman", out _)!.Value;
+        var i = _menu.IsletmeBul(id)!;
+        Assert.Null(i.Bitis);
+        Assert.False(i.Deneme);
+        Assert.Null(Sure.KalanGun(i, _zaman));
+        _zaman.Advance(TimeSpan.FromDays(5000));
+        Assert.False(Sure.MenuKapaliMi(i.Bitis, _zaman));
+    }
+
+    [Fact]
+    public void Deneme_kisa_adi_ayrilmistir()
+    {
+        _hesap.IsletmeEkle("Deneme", "deneme", out var hata);
+        Assert.NotNull(hata);
+    }
+}

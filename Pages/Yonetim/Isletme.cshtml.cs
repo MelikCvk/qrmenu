@@ -4,8 +4,10 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu kurulum, PleskAyari plesk, ILogger<IsletmeModel> logger) : PageModel
+public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu kurulum, PleskAyari plesk, ILogger<IsletmeModel> logger, TimeProvider zaman) : PageModel
 {
+    public TimeProvider Zaman => zaman;
+
     public IsletmeSatiri Isletme { get; private set; } = null!;
     /// <summary>Yalnızca oluşturma / yenileme sonrası ilk açılışta dolu.</summary>
     public string? YeniAnahtar { get; private set; }
@@ -122,6 +124,18 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     {
         if (hesap.KullaniciSifirlamaKoduUret(id) is { } k) TempData["SifirlamaKodu"] = k;
         else TempData["Mesaj"] = "Bu işletmenin kayıtlı kullanıcısı yok.";
+        return Redirect($"/yonetim/isletme/{id}");
+    }
+
+    /// <summary>Kullanım süresini uzatır ya da kaldırır (ödeme alındığında).</summary>
+    public IActionResult OnPostSure(long id, string? islem)
+    {
+        TimeSpan? ekle = islem switch { "ay" => TimeSpan.FromDays(30), "yil" => TimeSpan.FromDays(365), _ => null };
+        if (islem is not ("ay" or "yil" or "suresiz")) return BadRequest();
+        TempData["Mesaj"] = hesap.SureVer(id, ekle)
+            ? islem == "suresiz" ? "İşletme süresiz yapıldı." : $"Süre {(islem == "ay" ? "30 gün" : "1 yıl")} uzatıldı."
+            : "Süre değiştirilemedi.";
+        logger.LogInformation("Yönetici {Yonetici} işletme {Id} süresini değiştirdi: {Islem}", User.Identity?.Name, id, islem);
         return Redirect($"/yonetim/isletme/{id}");
     }
 

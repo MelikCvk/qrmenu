@@ -7,6 +7,7 @@
     var demoBitis = !yonetimde && girisli ? QrMenu.Services.Oturum.DemoBitis(User) : null;
 }
 @inject TimeProvider Zaman
+@inject QrMenu.Services.MenuDeposu PanelMenu
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -57,7 +58,7 @@
     @if (girisli && yonetimde)
     {
         var yyol = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
-        var ayarda = new[] { "/yonetim/ayarlar", "/yonetim/marka", "/yonetim/yapayzeka", "/yonetim/eposta", "/yonetim/sunucu", "/yonetim/sifre" }.Any(yyol.StartsWith);
+        var ayarda = new[] { "/yonetim/ayarlar", "/yonetim/marka", "/yonetim/yapayzeka", "/yonetim/eposta", "/yonetim/sunucu", "/yonetim/sifre", "/yonetim/deneme" }.Any(yyol.StartsWith);
         var sitede = yyol.StartsWith("/yonetim/site");
         <nav class="panel-sekmeler" aria-label="Yönetim">
             <a class="@(!ayarda && !sitede ? "secili" : "")" href="/yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6" /></svg><span>İşletmeler</span></a>
@@ -72,6 +73,25 @@
             <span>Bu işletmenin panelindesiniz; yaptığınız değişiklikler müşterinin menüsüne yansır.</span>
             <a href="/yonetim/isletme/@QrMenu.Services.Oturum.IsletmeId(User)">Yönetime dön</a>
         </div>
+    }
+    @if (girisli && !yonetimde && demoBitis is null && User.FindFirstValue("isletme") is not null
+         && PanelMenu.IsletmeBul(QrMenu.Services.Oturum.IsletmeId(User)) is { Bitis: long sureSonu } sureli)
+    {
+        // Yalnızca süresi olan işletmelerde (deneme ya da süreli kullanım); süresizlerde hiçbir şey görünmez
+        var kalanGun = QrMenu.Services.Sure.KalanGun(sureli, Zaman)!.Value;
+        var doldu = QrMenu.Services.Sure.DolduMu(sureSonu, Zaman);
+        if (sureli.Deneme || doldu || kalanGun <= QrMenu.Services.Sure.UyariGunu)
+        {
+            var kapanis = DateTimeOffset.FromUnixTimeMilliseconds(sureSonu + (long)QrMenu.Services.Sure.EkSure.TotalMilliseconds).ToOffset(TimeSpan.FromHours(3));
+            var tarih = kapanis.ToString("d MMMM", new System.Globalization.CultureInfo("tr-TR"));
+            <div class="demo-serit @(doldu ? "sure-doldu" : "")" role="note">
+                <strong>@(doldu ? "Süreniz doldu" : sureli.Deneme ? "Ücretsiz deneme" : "Kullanım süreniz bitiyor")</strong>
+                <span>@(doldu
+                    ? (QrMenu.Services.Sure.MenuKapaliMi(sureSonu, Zaman) ? "Menünüz misafirlere kapandı. Açmak için bizimle iletişime geçin; bilgileriniz duruyor." : $"Menünüz {tarih} tarihinde misafirlere kapanacak. Devam etmek için bizimle iletişime geçin.")
+                    : kalanGun <= 1 ? "Bugün son gün." : $"{kalanGun} gün kaldı.")</span>
+                <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">Devam etmek istiyorum</a>
+            </div>
+        }
     }
     @if (girisli && !yonetimde)
     {

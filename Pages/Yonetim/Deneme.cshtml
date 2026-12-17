@@ -1,0 +1,28 @@
+@page
+@model QrMenu.Pages.Yonetim.DenemeModel
+@{ ViewData["Baslik"] = "Ücretsiz deneme kaydı"; }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
+<div class="kutu dar">
+    <h1>Ücretsiz deneme kaydı</h1>
+    <p class="panel-aciklama">Açıkken işletmeler sizi beklemeden kendi hesabını açar: ad, e-posta, telefon ve şifre yeter. Hesap deneme süresiyle başlar; ödeme aldığınızda işletmenin sayfasından süreyi uzatırsınız ya da süresiz yaparsınız.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <label class="onay"><input type="checkbox" name="Acik" value="true" checked="@Model.Acik"> Ücretsiz deneme kaydını aç</label>
+        <div class="alan">
+            <label for="gun">Deneme süresi (gün)</label>
+            <input id="gun" type="number" asp-for="Gun" min="1" max="90" required>
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+    <h2 class="ek-dil-baslik">Nasıl işler?</h2>
+    <ul class="panel-aciklama">
+        <li>Kayıt sayfası: <span class="kod" id="deneme-adresi">@Model.Adres</span> <button type="button" class="baglanti-dugme" data-kopyala="deneme-adresi">Kopyala</button><br>Giriş sayfasında da “ücretsiz deneyin” bağlantısı çıkar. Ana sayfaya düğme koymak için Site sekmesinde bir düğmenin bağlantısına <strong>/kayit/deneme</strong> yazın.</li>
+        <li>Yeni hesaplar İşletmeler listesinde <strong>“Deneme · X gün”</strong> etiketiyle görünür; telefon numarası işletmenin sayfasındadır.</li>
+        <li>Süre bitmeden 5 gün önce müşterinin panelinde uyarı çıkar. Süre dolunca panel açık kalır; menü @Sure.EkSure.Days gün sonra misafirlere kapanır. Hiçbir şey silinmez.</li>
+        <li>Sizin açtığınız işletmelerin süresi yoktur; bu ayar onları hiç etkilemez.</li>
+    </ul>
+</div>
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

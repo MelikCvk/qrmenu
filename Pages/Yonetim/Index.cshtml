@@ -1,5 +1,6 @@
 @page
 @model QrMenu.Pages.Yonetim.IndexModel
+@inject TimeProvider Zaman
 @{ ViewData["Baslik"] = "İşletmeler"; }
 <div class="yonetim-bas">
     <h1>İşletmeler</h1>
@@ -59,6 +60,12 @@
                         <small>/@i.Slug · @(i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
                     </span>
                     <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span>
+                    @if (i.Bitis is long bitis && i.Durum == IsletmeDurumu.Aktif)
+                    {
+                        var kalan = Sure.KalanGun(bitis, Zaman)!.Value;
+                        var doldu = Sure.DolduMu(bitis, Zaman);
+                        <span class="etiket @(doldu ? "askida" : kalan <= Sure.UyariGunu ? "kayit-bekliyor" : "gri")">@(i.Deneme ? "Deneme" : "Süreli") · @(doldu ? "doldu" : $"{kalan} gün")</span>
+                    }
                     <span class="ok" aria-hidden="true">›</span>
                 </a>
             </li>

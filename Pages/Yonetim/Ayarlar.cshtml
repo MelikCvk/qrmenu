@@ -19,8 +19,13 @@
     </a>
     <a class="ayar-karti" href="/yonetim/yapayzeka">
         <strong>Otomatik çeviri</strong>
-        <span>İngilizce menüsü açık işletmelerde ürünler kendiliğinden çevrilir.</span>
+        <span>İngilizce ya da ek dili açık işletmelerde ürünler kendiliğinden çevrilir.</span>
         @if (Model.CeviriHazir) { <span class="etiket aktif">Çalışıyor</span> } else { <span class="etiket askida">Kapalı</span> }
+    </a>
+    <a class="ayar-karti" href="/yonetim/deneme">
+        <strong>Ücretsiz deneme kaydı</strong>
+        <span>İşletmeler sizi beklemeden kendi hesabını açsın; süre bitince siz uzatırsınız.</span>
+        @if (Model.DenemeAcik) { <span class="etiket aktif">Açık · @Model.DenemeGunu gün</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
     </a>
     <a class="ayar-karti" href="/yonetim/marka">
         <strong>Logo ve marka</strong>

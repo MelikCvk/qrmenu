@@ -10,7 +10,8 @@ public static class IsletmeDurumu
     public const string Askida = "askida";
 }
 
-public sealed record IsletmeSatiri(long Id, string Slug, string Ad, string Durum, string? Eposta, string? AdSoyad, long Olusturma, long? AnahtarSonu, long? SonGiris);
+public sealed record IsletmeSatiri(long Id, string Slug, string Ad, string Durum, string? Eposta, string? AdSoyad, long Olusturma, long? AnahtarSonu, long? SonGiris,
+    long? Bitis = null, bool Deneme = false, string Telefon = "");
 public sealed record Kullanici(long Id, long IsletmeId, string AdSoyad, string Eposta, string Damga);
 
 public abstract record KayitSonucu
@@ -34,7 +35,7 @@ public sealed partial class HesapDeposu
     [
         "api", "garson", "hata", "yonetim", "panel", "kayit", "giris", "cikis", "demo", "m",
         "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img",
-        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g", "sifre-yenile", "sifremi-unuttum"
+        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g", "sifre-yenile", "sifremi-unuttum", "deneme"
     ];
 
     private readonly Veritabani _db;
@@ -292,7 +293,7 @@ public sealed partial class HesapDeposu
         using var b = _db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT i.Id, i.Slug, i.Ad, i.Durum, u.Eposta, u.AdSoyad, i.Olusturma, i.KayitAnahtariSonu, u.SonGiris
+            SELECT i.Id, i.Slug, i.Ad, i.Durum, u.Eposta, u.AdSoyad, i.Olusturma, i.KayitAnahtariSonu, u.SonGiris, i.Bitis, i.Deneme, i.Telefon
             FROM Isletme i LEFT JOIN Kullanici u ON u.IsletmeId = i.Id
             WHERE i.DemoBitis IS NULL
             ORDER BY i.Olusturma DESC
@@ -302,7 +303,8 @@ public sealed partial class HesapDeposu
         while (r.Read())
             l.Add(new IsletmeSatiri(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3),
                 r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetInt64(6),
-                r.IsDBNull(7) ? null : r.GetInt64(7), r.IsDBNull(8) ? null : r.GetInt64(8)));
+                r.IsDBNull(7) ? null : r.GetInt64(7), r.IsDBNull(8) ? null : r.GetInt64(8),
+                r.IsDBNull(9) ? null : r.GetInt64(9), r.GetInt64(10) == 1, r.GetString(11)));
         return l;
     }
 
@@ -372,6 +374,82 @@ public sealed partial class HesapDeposu
             _log.LogInformation("İşletme {Id} kısa adı değişti: {Eski} → {Yeni}", isletmeId, eski, slug);
             return null;
         }
+    }
+
+    // ================= Kendi kendine kayıt (deneme) =================
+
+    /// <summary>İşletme adından boş bir kısa ad üretir: "Çağlayan Döner" → "caglayan-doner", doluysa "caglayan-doner-2".</summary>
+    public string BosSlug(string ad)
+    {
+        var temel = Slugla(ad);
+        using var b = _db.Ac();
+        bool Bos(string s) => !AyrilmisAdlar.Contains(s) && !DemoPanel.DemoMu(s)
+            && Convert.ToInt64(Veritabani.Calistir(b, "SELECT (SELECT COUNT(*) FROM Isletme WHERE Slug = $s) + (SELECT COUNT(*) FROM EskiSlug WHERE Slug = $s)", ("$s", s))) == 0;
+        if (Bos(temel)) return temel;
+        for (var n = 2; n < 100; n++)
+        {
+            var aday = $"{temel[..Math.Min(temel.Length, 36)].TrimEnd('-')}-{n}";
+            if (Bos(aday)) return aday;
+        }
+        return $"isletme-{RandomNumberGenerator.GetHexString(6).ToLowerInvariant()}";
+    }
+
+    public static string Slugla(string ad)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var c in ad.Trim().ToLower(new System.Globalization.CultureInfo("tr-TR")))
+        {
+            var d = c switch { 'ç' => 'c', 'ğ' => 'g', 'ı' => 'i', 'ö' => 'o', 'ş' => 's', 'ü' => 'u', 'â' => 'a', 'î' => 'i', 'û' => 'u', 'é' => 'e', _ => c };
+            sb.Append(d is >= 'a' and <= 'z' or >= '0' and <= '9' ? d : '-');
+        }
+        var s = Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
+        if (s.Length > 40) s = s[..40].TrimEnd('-');
+        return s.Length >= 3 && SlugDeseni().IsMatch(s) ? s : (s.Length > 0 ? $"{s}-menu" : "isletme");
+    }
+
+    public static string? TelefonHatasi(string? girilen, out string temiz)
+    {
+        temiz = (girilen ?? "").Trim();
+        var rakam = temiz.Count(char.IsAsciiDigit);
+        if (temiz.Length > 25 || rakam is < 10 or > 15 || temiz.Any(c => !char.IsAsciiDigit(c) && c is not (' ' or '+' or '(' or ')' or '-')))
+            return "Geçerli bir telefon numarası yazın (ör. 0532 123 45 67).";
+        return null;
+    }
+
+    /// <summary>
+    /// Ziyaretçinin kendi işletmesini açması: işletme + kullanıcı tek seferde, süre <paramref name="gun"/> gün.
+    /// Kullanıcı kaydı tutmazsa (ör. e-posta kayıtlı) açılan işletme geri silinir.
+    /// </summary>
+    public KayitSonucu DenemeAc(string? isletmeAdi, string? adSoyad, string? eposta, string? telefon, string? sifre, int gun)
+    {
+        if (TelefonHatasi(telefon, out var tel) is { } th) return new KayitSonucu.Hatali(th, false);
+        if (IsletmeEpostasiMi(eposta)) return new KayitSonucu.Hatali("Bu e-posta ile kayıtlı bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın.", false);
+        if (Sifre.Kontrol(sifre) is { } sh) return new KayitSonucu.Hatali(sh, false);
+        var ad = (isletmeAdi ?? "").Trim();
+        if (IsletmeEkle(ad, BosSlug(ad), out var hata) is not var (id, anahtar))
+            return new KayitSonucu.Hatali(hata ?? "İşletme açılamadı.", false);
+
+        var sonuc = KayitOl(anahtar, adSoyad, eposta, sifre);
+        using var b = _db.Ac();
+        if (sonuc is KayitSonucu.Basarili)
+        {
+            Veritabani.Calistir(b, "UPDATE Isletme SET Deneme = 1, Bitis = $b, Telefon = $t WHERE Id = $i",
+                ("$b", Saat.SimdiMs(_zaman) + (long)TimeSpan.FromDays(gun).TotalMilliseconds), ("$t", tel), ("$i", id));
+            _log.LogInformation("Deneme işletmesi açıldı: {Id}", id);
+        }
+        else Veritabani.Calistir(b, "DELETE FROM Isletme WHERE Id = $i AND Durum = 'kayit-bekliyor'", ("$i", id));
+        return sonuc;
+    }
+
+    /// <summary>Kullanım süresi: <paramref name="ekle"/> null ise süresiz; yoksa bugünden ya da mevcut bitişten (hangisi ileriyse) uzatır.</summary>
+    public bool SureVer(long isletmeId, TimeSpan? ekle)
+    {
+        using var b = _db.Ac();
+        if (ekle is not { } e)
+            return Veritabani.Calistir(b, "UPDATE Isletme SET Bitis = NULL, Deneme = 0 WHERE Id = $i AND DemoBitis IS NULL RETURNING Id", ("$i", isletmeId)) is not null;
+        return Veritabani.Calistir(b, """
+            UPDATE Isletme SET Bitis = MAX(COALESCE(Bitis, 0), $s) + $e, Deneme = 0 WHERE Id = $i AND DemoBitis IS NULL RETURNING Id
+            """, ("$s", Saat.SimdiMs(_zaman)), ("$e", (long)e.TotalMilliseconds), ("$i", isletmeId)) is not null;
     }
 
     /// <summary>Kayıt olmamış işletmeye yeni anahtar verir (eskisi geçersiz olur).</summary>

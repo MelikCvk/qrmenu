@@ -61,6 +61,9 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
             Isletme = i;
         }
 
+        // Süreli (deneme) işletmenin süresi ve ek süresi geçtiyse menü kapanır; süresiz işletmelerde Bitis yoktur
+        if (Sure.MenuKapaliMi(Isletme.Bitis, zaman)) return KapaliSayfa();
+
         Kategoriler = menu.Menu(Isletme.Id);
         Kampanyalar = menu.Kampanyalar(Isletme.Id);
         string? istenen = Request.Query["dil"];
@@ -76,6 +79,23 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
             && !HttpMethods.IsHead(Request.Method) && !Istatistik.SayilmazMi(Request) && !await SahibiMi();
         if (Sayiliyor) istatistik.Ziyaret(Isletme.Id, Masa is not null);
         return Page();
+    }
+
+    private ContentResult KapaliSayfa()
+    {
+        var ad = System.Net.WebUtility.HtmlEncode(Isletme.Ad);
+        return new ContentResult
+        {
+            StatusCode = StatusCodes.Status403Forbidden,
+            ContentType = "text/html; charset=utf-8",
+            Content = $$"""
+                <!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+                <meta name="robots" content="noindex"><title>{{ad}}</title><link rel="stylesheet" href="/css/site.css"></head>
+                <body class="panel-sayfasi"><main class="panel-icerik"><div class="kutu dar"><h1>{{ad}}</h1>
+                <p class="panel-aciklama">Bu menü şu an kullanıma kapalı. Siparişiniz için lütfen personelden yardım isteyin.</p>
+                <p class="panel-aciklama" lang="en">This menu is currently unavailable. Please ask the staff.</p></div></main></body></html>
+                """,
+        };
     }
 
     /// <summary>İşletme sahibi (ya da yönetici) kendi menüsüne bakıyorsa sayılmaz.</summary>

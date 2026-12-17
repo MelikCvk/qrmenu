@@ -78,3 +78,5 @@ public sealed class DenemeSiniri(TimeProvider zaman)
 
 public sealed class GirisSiniri(TimeProvider zaman) { public DenemeSiniri Sinir { get; } = new(zaman); }
 public sealed class KayitSiniri(TimeProvider zaman) { public DenemeSiniri Sinir { get; } = new(zaman); }
+/// <summary>Ücretsiz deneme kaydı: başarılı ya da değil her deneme sayılır (bir IP 15 dk'da en çok 5 işletme açabilir).</summary>
+public sealed class DenemeKayitSiniri(TimeProvider zaman) { public DenemeSiniri Sinir { get; } = new(zaman); }

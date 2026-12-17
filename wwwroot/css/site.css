@@ -2808,7 +2808,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .form { display: flex; flex-direction: column; gap: 14px; }
 .alan { display: flex; flex-direction: column; gap: 6px; }
 .alan label { font-size: 14px; font-weight: 700; }
-.alan input[type=text], .alan input[type=email], .alan input[type=password] {
+.alan input[type=text], .alan input[type=email], .alan input[type=password], .alan input[type=tel] {
     height: 48px; border: 1px solid #d6d3d1; border-radius: 12px; padding: 0 14px; font: 500 16px var(--yazi); color: var(--murekkep); background: #fff;
 }
 .alan input:focus { border-color: var(--turuncu-koyu); outline: 2px solid var(--amber-acik); }
@@ -3520,3 +3520,7 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .m-dil-kapak.m-dil-cok summary { background: rgba(0, 0, 0, .35); color: #fff; backdrop-filter: blur(10px); box-shadow: none; }
 /* Sağdan sola diller: düzen aynı kalır, metinler kendi yönünde akar */
 :is(html:lang(ar), html:lang(fa)) :is(.menu-icerik, .menu-kategoriler, .m-giris, .m-detay, .m-yorum) :is(h1, h2, h3, p, li, a, button, strong) { unicode-bidi: plaintext; }
+
+/* Deneme kaydı: botlar için tuzak alan (ekranda ve ekran okuyucuda yok) */
+.tuzak { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.demo-serit.sure-doldu { background: #fee2e2; border-color: #fca5a5; }

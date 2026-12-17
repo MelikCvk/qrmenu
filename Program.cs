@@ -36,6 +36,8 @@ builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
+builder.Services.AddSingleton<DenemeKayitSiniri>();
+builder.Services.AddSingleton<SistemAyarlari>();
 builder.Services.AddSingleton<DemoPanel>();
 builder.Services.AddSingleton<AlanAdlari>();
 builder.Services.AddSingleton<GorselDeposu>();

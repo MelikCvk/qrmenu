@@ -79,7 +79,32 @@
             <dt>Hesap sahibi</dt><dd>@(i.Eposta is null ? "Henüz kayıt olmadı" : $"{i.AdSoyad} · {i.Eposta}")</dd>
             <dt>Son giriş</dt><dd>@Gorunum.Tarih(i.SonGiris)</dd>
             <dt>Eklenme</dt><dd>@Gorunum.Tarih(i.Olusturma)</dd>
+            @if (i.Telefon.Length > 0)
+            {
+                <dt>Telefon</dt><dd><a href="tel:@i.Telefon">@i.Telefon</a></dd>
+            }
+            <dt>Kullanım süresi</dt>
+            <dd>
+                @if (i.Bitis is not long bitis) { <span>Süresiz</span> }
+                else
+                {
+                    var kalan = Sure.KalanGun(bitis, Model.Zaman)!.Value;
+                    var doldu = Sure.DolduMu(bitis, Model.Zaman);
+                    <span>@(i.Deneme ? "Ücretsiz deneme · " : "")@Gorunum.Tarih(bitis) tarihine kadar
+                        <span class="etiket @(doldu ? "askida" : kalan <= Sure.UyariGunu ? "kayit-bekliyor" : "aktif")">@(doldu ? (Sure.MenuKapaliMi(bitis, Model.Zaman) ? "Doldu · menü kapalı" : "Doldu") : $"{kalan} gün kaldı")</span>
+                    </span>
+                }
+            </dd>
         </dl>
+        @if (i.Bitis is not null)
+        {
+            <div class="satir-dugmeler sure-dugmeleri">
+                <form method="post" asp-page-handler="Sure" asp-route-id="@i.Id" asp-route-islem="ay"><button type="submit" class="dugme dugme-cizgi dugme-kucuk">+1 ay</button></form>
+                <form method="post" asp-page-handler="Sure" asp-route-id="@i.Id" asp-route-islem="yil"><button type="submit" class="dugme dugme-cizgi dugme-kucuk">+1 yıl</button></form>
+                <form method="post" asp-page-handler="Sure" asp-route-id="@i.Id" asp-route-islem="suresiz"><button type="submit" class="dugme dugme-ana dugme-kucuk" data-onay="@i.Ad süresiz yapılsın mı? Menüsü süre sınırı olmadan açık kalır.">Süresiz yap</button></form>
+            </div>
+            <p class="panel-aciklama">Ödeme aldığınızda süreyi uzatın. Süre dolunca panel açık kalır; menü @Sure.EkSure.Days gün sonra misafirlere kapanır.</p>
+        }
     </section>
 
     <section class="kutu" aria-labelledby="islem-baslik">
