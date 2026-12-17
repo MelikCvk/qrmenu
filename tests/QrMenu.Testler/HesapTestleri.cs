@@ -343,6 +343,16 @@ public sealed class HesapTestleri : IDisposable
         Assert.Equal(DemoVeri.Slug, _menu.IsletmeBul(a)!.Slug);
     }
 
+    [Fact]
+    public void Masa_QR_adresi_ozel_alan_adi_olsa_da_ana_adresle_uretilir()
+    {
+        var c = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        c.Request.Scheme = "https"; c.Request.Host = new("qrmenu.cevikpos.com");
+        var i = new Isletme(7, "liman", "Liman", "g", null, null, OzelAlan: "menu.liman.com");
+        Assert.Equal("https://qrmenu.cevikpos.com/liman/m/abc123", Gorunum.MasaAdresi(c.Request, i, "abc123"));
+        Assert.Equal("https://menu.liman.com/", Gorunum.MenuAdresi(c.Request, i));   // paylaşım bağlantısı firmanın alanıyla
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
