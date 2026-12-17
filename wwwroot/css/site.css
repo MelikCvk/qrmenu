@@ -200,6 +200,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
     animation: belir .9s .15s cubic-bezier(.2, .8, .2, 1) both;
 }
 @keyframes belir { from { opacity: 0; transform: translateY(26px); } }
+/* Kaydırmasız giriş: içinde mutlak konumlu öğe olan şablonlar için (transform kapsayıcıyı değiştirmesin) */
+@keyframes belir-sade { from { opacity: 0; } }
 .m-giris-logo { width: 84px; height: 84px; margin-bottom: 6px; border-radius: 24px; object-fit: cover; background: #fff; box-shadow: 0 12px 30px rgba(0, 0, 0, .35); }
 .m-giris-ust { font-size: 12px; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; opacity: .85; }
 .m-giris-ad { font-family: Georgia, "Times New Roman", serif; font-size: clamp(38px, 11vw, 56px); font-weight: 700; line-height: 1.05; text-wrap: balance; text-shadow: 0 2px 24px rgba(0, 0, 0, .3); }
@@ -392,7 +394,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-gece .m-giris-logo { width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 0 0 1px var(--v-lux), 0 0 0 7px rgba(18, 16, 14, .55); }
 .sablon-gece .m-giris-ust { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .42em; color: var(--v-lux); opacity: 1; }
 .sablon-gece .m-giris-ust::before, .sablon-gece .m-giris-ust::after { content: ""; width: 28px; height: 1px; background: currentColor; }
-.sablon-gece .m-giris-ad { font-family: var(--baslik); font-weight: 600; font-size: clamp(48px, 15vw, 72px); letter-spacing: .01em; line-height: .95; }
+.sablon-gece .m-giris-ad { font-family: var(--baslik); font-weight: 600; font-size: clamp(48px, 15vw, 72px); letter-spacing: .01em; line-height: 1.06; }
 .sablon-gece .m-giris-yazi { font-family: var(--baslik); font-style: italic; font-weight: 500; font-size: 21px; line-height: 1.3; }
 .sablon-gece .m-giris .m-durum { background: transparent; backdrop-filter: none; border-radius: 0; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
 .sablon-gece .m-giris-dugme {
@@ -508,7 +510,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-kart .m-giris-logo { width: 80px; height: 80px; margin: 0; border-radius: 50%; border: 3px solid #141414; box-shadow: var(--golge); }
 .sablon-kart .m-giris-ust { padding: 5px 10px; background: #141414; color: #ffd23f; font-size: 12px; letter-spacing: .16em; opacity: 1; transform: rotate(-2deg); }
 .sablon-kart .m-giris-ad {
-    padding: 10px 16px 4px; font-family: var(--baslik); font-weight: 400; font-size: clamp(54px, 17vw, 86px); line-height: .95; letter-spacing: .01em;
+    padding: 10px 16px 4px; font-family: var(--baslik); font-weight: 400; font-size: clamp(54px, 17vw, 86px); line-height: 1.3; letter-spacing: .01em;
     text-transform: uppercase; color: #141414; background: #ffd23f; border: 3px solid #141414; box-shadow: 6px 6px 0 #141414; text-shadow: none; transform: rotate(-2deg);
 }
 .sablon-kart .m-giris-yazi { max-width: none; padding: 6px 10px; background: #fff; color: #141414; border: 2.5px solid #141414; font-size: 15px; font-weight: 700; opacity: 1; }
@@ -661,7 +663,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-galeri .m-giris-ic { align-items: stretch; padding: 20px 20px 24px; gap: 8px; text-align: left; }
 .sablon-galeri .m-giris-logo { width: 54px; height: 54px; margin: 0; border-radius: 0; border: var(--cizgi-g); box-shadow: none; }
 .sablon-galeri .m-giris-ust { font-family: var(--baslik); font-size: 12px; font-weight: 500; letter-spacing: .1em; color: var(--metin-3); opacity: 1; }
-.sablon-galeri .m-giris-ad { font-family: var(--baslik); font-size: clamp(50px, 16vw, 80px); font-weight: 700; line-height: .88; letter-spacing: -.05em; text-transform: uppercase; text-shadow: none; }
+.sablon-galeri .m-giris-ad { font-family: var(--baslik); font-size: clamp(50px, 16vw, 80px); font-weight: 700; line-height: 1.1; letter-spacing: -.05em; text-transform: uppercase; text-shadow: none; }
 .sablon-galeri .m-giris-yazi { max-width: none; font-size: 16px; color: var(--metin-2); opacity: 1; }
 .sablon-galeri .m-giris .m-durum { align-self: flex-start; border-radius: 0; background: transparent; backdrop-filter: none; color: var(--metin); box-shadow: inset 0 0 0 1px #0b0b0b; font-family: var(--baslik); }
 .sablon-galeri .m-giris .m-durum.acik .m-nokta { background: #16a34a; }
@@ -958,7 +960,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-gazete .m-giris-ust { order: 2; padding: 6px 0; border-top: var(--gz); border-bottom: var(--gz); font-size: 11px; letter-spacing: .32em; text-align: center; opacity: 1; }
 .sablon-gazete .m-giris-ad {
     order: 3; padding: 12px 0 10px; border-bottom: 4px double #141414; text-align: center; text-shadow: none;
-    font-family: var(--baslik); font-size: clamp(54px, 17vw, 88px); font-weight: 900; line-height: .95; letter-spacing: -.02em;
+    font-family: var(--baslik); font-size: clamp(54px, 17vw, 88px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em;
 }
 .sablon-gazete .m-giris-arka { order: 4; position: relative; inset: auto; z-index: 0; flex: 1 1 auto; min-height: 220px; margin-top: 14px; overflow: hidden; }
 .sablon-gazete .m-giris-arka img { position: absolute; inset: 0; }
@@ -1121,7 +1123,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-akdeniz .m-giris-ic { padding: 26px 24px 32px; gap: 8px; }
 .sablon-akdeniz .m-giris-logo { position: relative; z-index: 2; width: 82px; height: 82px; margin: -70px 0 4px; border: 4px solid var(--zemin); border-radius: 50%; box-shadow: 0 0 0 2px var(--mavi); }
 .sablon-akdeniz .m-giris-ust { font-family: var(--baslik); font-size: 13px; font-weight: 400; letter-spacing: .34em; color: var(--mavi); opacity: 1; }
-.sablon-akdeniz .m-giris-ad { font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 62px); font-weight: 400; line-height: 1.02; letter-spacing: .06em; text-transform: uppercase; color: var(--metin); text-shadow: none; }
+.sablon-akdeniz .m-giris-ad { font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 62px); font-weight: 400; line-height: 1.12; letter-spacing: .06em; text-transform: uppercase; color: var(--metin); text-shadow: none; }
 .sablon-akdeniz .m-giris-yazi { font-family: var(--baslik); font-size: 18px; color: var(--metin-2); opacity: 1; }
 .sablon-akdeniz .m-giris .m-durum { background: var(--yuzey-2); color: var(--metin-2); backdrop-filter: none; }
 .sablon-akdeniz .m-giris-dugme { border-radius: 6px; background: var(--v); color: #fff; box-shadow: 0 14px 28px -16px var(--v); font-family: var(--baslik); font-size: 15px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; }
@@ -1187,7 +1189,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-neon .m-giris-logo { border-radius: 50%; box-shadow: 0 0 0 2px var(--v), var(--isik); }
 .sablon-neon .m-giris-ust { font-family: var(--baslik); font-size: 11px; font-weight: 600; letter-spacing: .4em; color: var(--v); text-shadow: var(--isik); opacity: 1; }
 .sablon-neon .m-giris-ad {
-    font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 64px); font-weight: 600; line-height: 1.04; letter-spacing: .02em; text-transform: uppercase; color: #fff;
+    font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 64px); font-weight: 600; line-height: 1.14; letter-spacing: .02em; text-transform: uppercase; color: #fff;
     text-shadow: 0 0 4px #fff, 0 0 12px var(--v), 0 0 28px var(--v), 0 0 54px var(--v); animation: neon-titre 7s infinite;
 }
 @keyframes neon-titre { 0%, 90%, 93%, 100% { opacity: 1; } 91% { opacity: .55; } 92% { opacity: .9; } 94% { opacity: .75; } }
@@ -1264,7 +1266,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-kahvalti .m-giris-ic { padding: 18px 6px 0; gap: 6px; }
 .sablon-kahvalti .m-giris-logo { position: relative; z-index: 1; width: 76px; height: 76px; margin: -58px 0 4px; border: 4px solid #fff; border-radius: 24px; box-shadow: 0 10px 24px -10px rgba(120, 60, 20, .5); transform: rotate(-6deg); }
 .sablon-kahvalti .m-giris-ust { font-family: var(--baslik); font-size: 16px; font-weight: 600; letter-spacing: .04em; text-transform: none; color: var(--v); opacity: 1; }
-.sablon-kahvalti .m-giris-ad { font-family: var(--baslik); font-size: clamp(48px, 14vw, 70px); font-weight: 600; line-height: 1; color: var(--metin); text-shadow: none; }
+.sablon-kahvalti .m-giris-ad { font-family: var(--baslik); font-size: clamp(48px, 14vw, 70px); font-weight: 600; line-height: 1.06; color: var(--metin); text-shadow: none; }
 .sablon-kahvalti .m-giris-yazi { font-size: 16.5px; color: var(--metin-2); opacity: 1; }
 .sablon-kahvalti .m-giris .m-durum { background: #fff; color: var(--metin-2); backdrop-filter: none; box-shadow: var(--sicak-golge); }
 .sablon-kahvalti .m-giris-dugme { background: var(--v); color: #fff; font-family: var(--baslik); font-size: 19px; font-weight: 600; box-shadow: 0 6px 0 color-mix(in srgb, var(--v) 68%, #000), 0 20px 30px -16px var(--v); }
@@ -1347,7 +1349,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-ocakbasi .m-giris-logo { border-radius: 50%; box-shadow: 0 0 0 2px #14110f, 0 0 0 3.5px var(--kor), 0 0 34px color-mix(in srgb, var(--kor) 55%, transparent); }
 .sablon-ocakbasi .m-giris-ust { display: flex; align-items: center; gap: 12px; font-family: var(--baslik); font-size: 13px; font-weight: 600; letter-spacing: .4em; color: var(--kor); opacity: 1; }
 .sablon-ocakbasi .m-giris-ust::before, .sablon-ocakbasi .m-giris-ust::after { content: ""; width: 26px; height: 1px; background: currentColor; }
-.sablon-ocakbasi .m-giris-ad { font-family: var(--baslik); font-size: clamp(46px, 15vw, 78px); font-weight: 600; line-height: .98; letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 4px 30px rgba(0, 0, 0, .6); }
+.sablon-ocakbasi .m-giris-ad { font-family: var(--baslik); font-size: clamp(46px, 15vw, 78px); font-weight: 600; line-height: 1.16; letter-spacing: .02em; text-transform: uppercase; text-shadow: 0 4px 30px rgba(0, 0, 0, .6); }
 .sablon-ocakbasi .m-giris-yazi { color: var(--metin-2); opacity: 1; }
 .sablon-ocakbasi .m-giris .m-durum { border-radius: 4px; background: rgba(255, 255, 255, .08); }
 .sablon-ocakbasi .m-giris-dugme {
@@ -1432,7 +1434,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-bahce .m-giris-ic { position: relative; z-index: 1; gap: 8px; padding-bottom: 90px; }
 .sablon-bahce .m-giris-logo { border-radius: 50%; box-shadow: 0 0 0 4px rgba(23, 51, 39, .9), 0 0 0 5px var(--altin); }
 .sablon-bahce .m-giris-ust { font-family: var(--baslik); font-size: 22px; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--altin); opacity: 1; }
-.sablon-bahce .m-giris-ad { font-family: var(--baslik); font-size: clamp(36px, 11vw, 56px); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; line-height: 1.08; }
+.sablon-bahce .m-giris-ad { font-family: var(--baslik); font-size: clamp(36px, 11vw, 56px); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; line-height: 1.14; }
 .sablon-bahce .m-giris-ad::after { content: ""; display: block; width: 150px; height: 25px; margin: 10px auto 0; background: var(--yaprak) center / contain no-repeat; }
 .sablon-bahce .m-giris-yazi { font-family: var(--baslik); font-style: italic; font-size: 17px; color: var(--metin-2); opacity: 1; }
 .sablon-bahce .m-giris .m-durum { background: rgba(23, 51, 39, .6); box-shadow: inset 0 0 0 1px rgba(214, 180, 109, .35); }
@@ -1515,7 +1517,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-meyhane .m-giris-ust { font-family: var(--baslik); font-size: 12px; font-weight: 600; letter-spacing: .5em; color: var(--pirinc); opacity: 1; }
 .sablon-meyhane .m-giris-ad {
     padding: 14px 4px 10px; border-top: 1px solid var(--pirinc); border-bottom: 1px solid var(--pirinc);
-    font-family: var(--baslik); font-size: clamp(34px, 11vw, 56px); font-weight: 600; line-height: 1.04; letter-spacing: .14em; text-transform: uppercase;
+    font-family: var(--baslik); font-size: clamp(34px, 11vw, 56px); font-weight: 600; line-height: 1.14; letter-spacing: .14em; text-transform: uppercase;
     box-shadow: 0 -4px 0 -3px var(--pirinc), 0 4px 0 -3px var(--pirinc);
 }
 .sablon-meyhane .m-giris-yazi { color: var(--metin-2); opacity: 1; }
@@ -1607,7 +1609,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-kahveci .m-giris-logo { border-radius: 50%; box-shadow: 0 0 0 2px var(--bakir), 0 10px 30px rgba(0, 0, 0, .5); }
 .sablon-kahveci .m-giris-ust { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; letter-spacing: .38em; color: var(--bakir); opacity: 1; }
 .sablon-kahveci .m-giris-ust::before, .sablon-kahveci .m-giris-ust::after { content: "\2756"; font-size: 10px; letter-spacing: 0; }
-.sablon-kahveci .m-giris-ad { font-family: var(--baslik); font-size: clamp(42px, 13vw, 66px); font-weight: 400; line-height: 1; color: #f7ead6; }
+.sablon-kahveci .m-giris-ad { font-family: var(--baslik); font-size: clamp(42px, 13vw, 66px); font-weight: 400; line-height: 1.06; color: #f7ead6; }
 .sablon-kahveci .m-giris-yazi { font-family: Georgia, serif; font-style: italic; color: var(--metin-2); opacity: 1; }
 .sablon-kahveci .m-giris .m-durum { background: rgba(0, 0, 0, .25); box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-kahveci .m-giris-dugme { border-radius: 2px; background: var(--bakir); color: #2a1a12; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; }
@@ -1702,7 +1704,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-sinema .m-giris-ic { align-items: flex-start; gap: 8px; padding: 30px 26px calc(7vh + 34px); text-align: left; }
 .sablon-sinema .m-giris-logo { width: 58px; height: 58px; border-radius: 50%; box-shadow: none; }
 .sablon-sinema .m-giris-ust { font-size: 11px; font-weight: 700; letter-spacing: .5em; opacity: .7; }
-.sablon-sinema .m-giris-ad { max-width: 9ch; font-family: var(--baslik); font-size: clamp(64px, 22vw, 116px); font-weight: 400; line-height: .86; letter-spacing: .01em; text-wrap: balance; text-shadow: none; }
+.sablon-sinema .m-giris-ad { max-width: 9ch; font-family: var(--baslik); font-size: clamp(64px, 22vw, 116px); font-weight: 400; line-height: 1.1; letter-spacing: .01em; text-wrap: balance; text-shadow: none; }
 .sablon-sinema .m-giris-yazi { max-width: 32ch; padding-left: 12px; border-left: 2px solid var(--v); color: var(--metin-2); opacity: 1; }
 .sablon-sinema .m-giris .m-durum { padding: 0; border-radius: 0; background: transparent; backdrop-filter: none; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 .sablon-sinema .m-giris-dugme { display: flex; align-items: center; gap: 10px; width: auto; min-width: 230px; padding: 0 28px; border-radius: 0; background: transparent; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); font-family: var(--baslik); font-size: 22px; font-weight: 400; letter-spacing: .14em; }
@@ -1793,7 +1795,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-atolye .m-giris-logo { grid-row: span 2; width: 52px; height: 52px; margin: 0; border-radius: 0; box-shadow: none; outline: var(--cizgi); }
 .sablon-atolye .m-giris-ust { font-size: 11px; font-weight: 700; letter-spacing: .24em; color: var(--metin-3); opacity: 1; }
 .sablon-atolye .m-giris-ust::before { content: "\2116 01 \2014 "; color: var(--v); }
-.sablon-atolye .m-giris-ad { font-family: var(--baslik); font-size: clamp(38px, 12vw, 62px); font-weight: 700; line-height: .95; letter-spacing: -.04em; text-shadow: none; }
+.sablon-atolye .m-giris-ad { font-family: var(--baslik); font-size: clamp(38px, 12vw, 62px); font-weight: 700; line-height: 1.04; letter-spacing: -.04em; text-shadow: none; }
 .sablon-atolye .m-giris-logo ~ .m-giris-ad { grid-column: 2; }
 .sablon-atolye .m-giris-ic > :not(.m-giris-logo):not(.m-giris-ust):not(.m-giris-ad) { grid-column: 1 / -1; }
 .sablon-atolye .m-giris-yazi { max-width: none; margin-top: 12px; padding-top: 12px; border-top: var(--cizgi); font-size: 15px; color: var(--metin-2); opacity: 1; }
@@ -1869,14 +1871,14 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-bistro .m-giris { justify-content: flex-start; padding-top: 0; color: var(--metin); background: var(--zemin); }
 .sablon-bistro .m-giris::before { content: ""; position: relative; z-index: 1; order: -2; height: 52px; flex-shrink: 0; background: var(--tente); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .08); }
 .sablon-bistro .m-giris::after { content: ""; position: absolute; top: 52px; left: 0; right: 0; z-index: 1; height: 12px; background: var(--dalga); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .12)); }
-.sablon-bistro .m-giris-ic { order: -1; gap: 6px; padding: 42px 24px 18px; }
+.sablon-bistro .m-giris-ic { order: -1; gap: 6px; padding: 42px 24px 18px; animation-name: belir-sade; }
 .sablon-bistro .m-giris-arka { position: relative; inset: auto; z-index: 0; flex: 1 1 auto; min-height: 200px; margin: 6px 22px 64px; overflow: hidden; border: 1px solid #1a1a1a; outline: 1px solid #1a1a1a; outline-offset: 5px; }
 .sablon-bistro .m-giris-arka img { position: absolute; inset: 0; }
 .sablon-bistro .m-giris-arka::after { display: none; }
 .sablon-bistro .m-giris-arka.bos { background: repeating-linear-gradient(135deg, var(--yuzey-2) 0 12px, var(--zemin) 12px 24px); }
 .sablon-bistro .m-giris-logo { width: 62px; height: 62px; border-radius: 50%; box-shadow: 0 0 0 1px #1a1a1a; }
 .sablon-bistro .m-giris-ust { font-family: var(--baslik); font-size: 18px; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--v); opacity: 1; }
-.sablon-bistro .m-giris-ad { font-family: var(--baslik); font-size: clamp(44px, 14vw, 72px); font-weight: 700; line-height: .95; letter-spacing: -.02em; text-shadow: none; }
+.sablon-bistro .m-giris-ad { font-family: var(--baslik); font-size: clamp(44px, 14vw, 72px); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-shadow: none; }
 .sablon-bistro .m-giris-yazi { font-family: var(--baslik); font-style: italic; font-size: 17px; color: var(--metin-2); opacity: 1; }
 .sablon-bistro .m-giris .m-durum { background: transparent; color: var(--metin-2); backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-bistro .m-giris-dugme { position: absolute; left: 50%; bottom: 36px; z-index: 2; width: min(calc(100% - 80px), 300px); margin: 0; transform: translateX(-50%); border-radius: 0; background: #1a1a1a; color: #fffdf8; font-family: var(--baslik); font-size: 18px; font-style: italic; font-weight: 400; box-shadow: 0 0 0 5px var(--zemin); }
@@ -1925,7 +1927,8 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-bistro .m-kampanya.gorselsiz { justify-content: center; padding-top: 30px; text-align: center; background: linear-gradient(var(--yuzey), var(--yuzey)) padding-box; }
 .sablon-bistro .m-kampanya.gorselsiz::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 12px; background: var(--tente); }
 .sablon-bistro .m-kampanya.gorselsiz .m-kampanya-metin { align-items: center; }
-.sablon-bistro .m-kampanya h3 { font-family: var(--baslik); font-size: 30px; font-weight: 700; letter-spacing: -.02em; }
+.sablon-bistro .m-kampanya h3 { font-family: var(--baslik); font-size: 30px; font-weight: 700; line-height: 1.12; letter-spacing: -.02em; }
+.sablon-bistro .m-kampanya h3 + p { margin-top: 4px; }
 .sablon-bistro .m-kampanya p { font-family: var(--baslik); font-style: italic; font-size: 16px; }
 .sablon-bistro .m-kampanya.gorselsiz::before { display: none; }
 .sablon-bistro .m-kampanya-noktalar span.secili { background: #1a1a1a; }
@@ -2043,7 +2046,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-sokak .m-giris-ic { margin-top: -58px; position: relative; z-index: 1; gap: 8px; padding: 0 6px; }
 .sablon-sokak .m-giris-logo { width: 70px; height: 70px; border-radius: 50%; border: 3px solid #111; box-shadow: none; transform: rotate(6deg); }
 .sablon-sokak .m-giris-ust { padding: 4px 10px; background: #111; color: var(--sari); font-family: var(--baslik); font-size: 12px; font-weight: 400; letter-spacing: .14em; transform: rotate(-2deg); opacity: 1; }
-.sablon-sokak .m-giris-ad { padding: 6px 14px 2px; background: var(--sari); color: #111; font-family: var(--baslik); font-size: clamp(36px, 11.5vw, 58px); font-weight: 400; line-height: 1.02; text-shadow: none; transform: rotate(1.5deg); box-shadow: 4px 4px 0 #111; }
+.sablon-sokak .m-giris-ad { padding: 6px 14px 2px; background: var(--sari); color: #111; font-family: var(--baslik); font-size: clamp(36px, 11.5vw, 58px); font-weight: 400; line-height: 1.12; text-shadow: none; transform: rotate(1.5deg); box-shadow: 4px 4px 0 #111; }
 .sablon-sokak .m-giris-yazi { margin-top: 6px; color: var(--metin-2); font-weight: 600; opacity: 1; }
 .sablon-sokak .m-giris .m-durum { background: #fff; color: var(--metin-2); backdrop-filter: none; box-shadow: 0 0 0 2px #111; }
 .sablon-sokak .m-giris-dugme { border-radius: 0; background: #111; color: var(--sari); font-family: var(--baslik); font-size: 17px; font-weight: 400; letter-spacing: .04em; box-shadow: none; }
@@ -2130,7 +2133,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-saray .m-giris-logo { padding: 3px; background: var(--altin); }
 .sablon-saray .m-giris-ust { display: flex; align-items: center; gap: 10px; font-family: var(--baslik); font-size: 12px; font-weight: 600; letter-spacing: .36em; color: var(--altin); opacity: 1; }
 .sablon-saray .m-giris-ust::before, .sablon-saray .m-giris-ust::after { content: ""; width: 16px; height: 16px; background: var(--desen) center / contain no-repeat; }
-.sablon-saray .m-giris-ad { font-family: var(--baslik); font-size: clamp(36px, 11vw, 58px); font-weight: 600; line-height: 1.06; letter-spacing: .06em; color: #f8ecd1; text-shadow: 0 2px 20px rgba(0, 0, 0, .5); }
+.sablon-saray .m-giris-ad { font-family: var(--baslik); font-size: clamp(36px, 11vw, 58px); font-weight: 600; line-height: 1.14; letter-spacing: .06em; color: #f8ecd1; text-shadow: 0 2px 20px rgba(0, 0, 0, .5); }
 .sablon-saray .m-giris-yazi { font-family: Georgia, serif; font-style: italic; color: var(--metin-2); opacity: 1; }
 .sablon-saray .m-giris .m-durum { background: rgba(58, 13, 24, .6); box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-saray .m-giris-dugme { border-radius: 0; background: linear-gradient(180deg, #e8c987, #c49a52); color: #3a0d18; font-family: var(--baslik); font-size: 15px; font-weight: 600; letter-spacing: .14em; clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%); box-shadow: none; }
@@ -2299,7 +2302,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-kasap .m-giris-ic { gap: 10px; padding-bottom: 92px; }
 .sablon-kasap .m-giris-logo { border-radius: 50%; box-shadow: 0 0 0 3px #1b1b1b, 0 0 0 5px var(--zemin); }
 .sablon-kasap .m-giris-ust { padding: 5px 24px; background: var(--v); clip-path: var(--kurdele); font-family: var(--baslik); font-size: 13px; font-weight: 700; letter-spacing: .26em; opacity: 1; }
-.sablon-kasap .m-giris-ad { font-family: var(--baslik); font-size: clamp(42px, 13vw, 66px); font-weight: 700; line-height: .98; text-transform: uppercase; letter-spacing: .01em; }
+.sablon-kasap .m-giris-ad { font-family: var(--baslik); font-size: clamp(42px, 13vw, 66px); font-weight: 700; line-height: 1.14; text-transform: uppercase; letter-spacing: .01em; }
 .sablon-kasap .m-giris-yazi { font-family: var(--baslik); font-size: 18px; opacity: .9; }
 .sablon-kasap .m-giris .m-durum { border-radius: 2px; background: rgba(255, 255, 255, .1); }
 .sablon-kasap .m-giris-dugme { position: relative; border-radius: 6px; background: var(--yuzey); color: #1b1b1b; font-family: var(--baslik); font-size: 18px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; box-shadow: inset 0 0 0 4px var(--yuzey), inset 0 0 0 5.5px rgba(27, 27, 27, .6); }
@@ -2528,7 +2531,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-trattoria .m-giris-ic { position: relative; z-index: 1; gap: 6px; padding: 24px 22px 0; }
 .sablon-trattoria .m-giris-logo { position: absolute; top: -52px; left: 50%; width: 62px; height: 62px; margin-left: 52px; border-radius: 50%; box-shadow: 0 0 0 3px #fff, 0 6px 14px rgba(0, 0, 0, .2); }
 .sablon-trattoria .m-giris-ust { font-family: var(--baslik); font-size: 17px; font-style: italic; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--domates); opacity: 1; }
-.sablon-trattoria .m-giris-ad { font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 62px); font-weight: 700; line-height: 1; letter-spacing: -.02em; text-shadow: none; }
+.sablon-trattoria .m-giris-ad { font-family: var(--baslik); font-size: clamp(40px, 12.5vw, 62px); font-weight: 700; line-height: 1.06; letter-spacing: -.02em; text-shadow: none; }
 .sablon-trattoria .m-giris-ad::after { content: ""; display: block; width: 66px; height: 5px; margin: 12px auto 0; border-radius: 3px; background: var(--bayrak); box-shadow: 0 0 0 1px #eadfcd; }
 .sablon-trattoria .m-giris-yazi { color: var(--metin-2); opacity: 1; }
 .sablon-trattoria .m-giris .m-durum { background: var(--yuzey); color: var(--metin-2); backdrop-filter: none; box-shadow: 0 0 0 1px var(--ayrac); }
