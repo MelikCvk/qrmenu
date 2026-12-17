@@ -22,7 +22,7 @@ public static partial class Uygulama
     public static UygulamaBilgisi? Bul(PathString yol, string markaAdi)
     {
         if (yol.StartsWithSegments("/yonetim")) return Yonetim(markaAdi);
-        if (yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/sifre-yenile")) return Panel(markaAdi);
+        if (yol.StartsWithSegments("/panel") || yol.StartsWithSegments("/giris") || yol.StartsWithSegments("/kayit") || yol.StartsWithSegments("/sifre-yenile") || yol.StartsWithSegments("/sifremi-unuttum")) return Panel(markaAdi);
         return null;
     }
 

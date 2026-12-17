@@ -48,6 +48,8 @@ builder.Services.AddSingleton(sp => new ClaudeCevirmen(sp.GetRequiredService<Yap
     Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
 });
 // Ücretsiz otomatik çeviri: Azure (ücretsiz katman) → MyMemory (anahtarsız) → varsa Claude (ücretli yedek)
+builder.Services.AddSingleton<EpostaAyari>();
+builder.Services.AddSingleton<IEpostaGonderici, SmtpGonderici>();
 builder.Services.AddSingleton<CeviriAyari>();
 builder.Services.AddSingleton<CeviriSayaci>();
 builder.Services.AddSingleton(_ =>

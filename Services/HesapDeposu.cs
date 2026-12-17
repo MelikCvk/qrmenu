@@ -34,7 +34,7 @@ public sealed partial class HesapDeposu
     [
         "api", "garson", "hata", "yonetim", "panel", "kayit", "giris", "cikis", "demo", "m",
         "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img",
-        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g", "sifre-yenile"
+        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g", "sifre-yenile", "sifremi-unuttum"
     ];
 
     private readonly Veritabani _db;
@@ -159,6 +159,30 @@ public sealed partial class HesapDeposu
             _log.LogWarning("Yönetici şifresi sıfırlama koduyla değiştirildi.");
             return null;
         }
+    }
+
+    public static readonly TimeSpan EpostaSifirlamaSuresi = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// "Şifremi unuttum": e-posta kayıtlı ve işletme aktifse 1 saatlik kod üretir; değilse null (çağıran yine aynı mesajı gösterir).
+    /// </summary>
+    public (string Kod, string AdSoyad, string Eposta)? EpostaIleSifirlamaKoduUret(string? eposta)
+    {
+        var e = (eposta ?? "").Trim();
+        if (e.Length is < 3 or > 120 || !e.Contains('@') || e.EndsWith("@sistem.invalid", StringComparison.OrdinalIgnoreCase)) return null;
+        var kod = Anahtar.Uret(32);
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            UPDATE Kullanici SET SifirlamaOzet = $k, SifirlamaSonu = $s
+            WHERE Eposta = $e AND IsletmeId IN (SELECT Id FROM Isletme WHERE Durum = 'aktif' AND DemoBitis IS NULL)
+            RETURNING AdSoyad, Eposta
+            """;
+        k.Parameters.AddWithValue("$k", Sifre.KodOzeti(kod));
+        k.Parameters.AddWithValue("$s", Saat.SimdiMs(_zaman) + (long)EpostaSifirlamaSuresi.TotalMilliseconds);
+        k.Parameters.AddWithValue("$e", e);
+        using var r = k.ExecuteReader();
+        return r.Read() ? (kod, r.GetString(0), r.GetString(1)) : null;
     }
 
     /// <summary>İşletme kullanıcısı için 24 saat geçerli, tek kullanımlık şifre yenileme kodu üretir (öncekini geçersiz kılar).</summary>

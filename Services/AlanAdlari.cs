@@ -117,7 +117,7 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
 /// <summary>Alan adına göre yol yeniden yazma (UseRouting'den önce çalışır).</summary>
 public static class AlanYonlendirme
 {
-    private static readonly string[] AnaAdresSayfalari = ["/panel", "/yonetim", "/giris", "/kayit", "/demo"];
+    private static readonly string[] AnaAdresSayfalari = ["/panel", "/yonetim", "/giris", "/kayit", "/demo", "/sifremi-unuttum", "/sifre-yenile"];
 
     public static void Kullan(WebApplication app) => app.Use(async (ctx, next) =>
     {

@@ -198,6 +198,57 @@ public sealed class HesapTestleri : IDisposable
         Assert.NotNull(_hesap.KullaniciSifirla(kod, "yeni-liman-sifresi", out _));
     }
 
+    [Fact]
+    public void Sifremi_unuttum_kayitli_aktif_eposta_icin_bir_saatlik_tek_kullanimlik_kod_uretir()
+    {
+        var (id, anahtar) = Ekle();
+        Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(anahtar, "Ali Liman", "ali@example.com", "liman-sifresi-1"));
+
+        Assert.Null(_hesap.EpostaIleSifirlamaKoduUret("yok@example.com"));
+        Assert.Null(_hesap.EpostaIleSifirlamaKoduUret(""));
+        var (kod, adSoyad, eposta) = _hesap.EpostaIleSifirlamaKoduUret("  ALI@example.com ")!.Value; // büyük/küçük harf fark etmez
+        Assert.Equal(("Ali Liman", "ali@example.com"), (adSoyad, eposta));
+
+        _zaman.Advance(TimeSpan.FromMinutes(61));
+        Assert.NotNull(_hesap.KullaniciSifirla(kod, "yeni-sifre-1234", out _)); // 1 saat geçti
+        (kod, _, _) = _hesap.EpostaIleSifirlamaKoduUret("ali@example.com")!.Value;
+        Assert.Null(_hesap.KullaniciSifirla(kod, "yeni-sifre-1234", out var k));
+        Assert.Equal(id, k!.IsletmeId);
+        Assert.NotNull(_hesap.KullaniciSifirla(kod, "baska-sifre-1234", out _)); // tek kullanımlık
+        Assert.NotNull(_hesap.KullaniciDogrula("ali@example.com", "yeni-sifre-1234", out _));
+
+        Assert.True(_hesap.DurumDegistir(id, askiya: true));
+        Assert.Null(_hesap.EpostaIleSifirlamaKoduUret("ali@example.com")); // askıdaki işletmeye bağlantı gitmez
+    }
+
+    [Fact]
+    public void Eposta_ayari_dogrulanir_sifresi_diskte_sifreli_durur()
+    {
+        var ayar = new EpostaAyari(_yollar, new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider());
+        Assert.False(ayar.Hazir);
+        Assert.NotNull(ayar.Kaydet("mail cevikpos", 587, "noreply@cevikpos.com", "posta-sifresi-1", "QR Menü"));
+        Assert.NotNull(ayar.Kaydet("mail.cevikpos.com", 8080, "noreply@cevikpos.com", "posta-sifresi-1", "QR Menü"));
+        Assert.NotNull(ayar.Kaydet("mail.cevikpos.com", 587, "noreply", "posta-sifresi-1", "QR Menü"));
+        Assert.NotNull(ayar.Kaydet("mail.cevikpos.com", 587, "noreply@cevikpos.com", "", "QR Menü")); // ilk kayıtta şifre şart
+        Assert.Null(ayar.Kaydet("Mail.CevikPos.com", 587, "noreply@cevikpos.com", "posta-sifresi-1", "QR Menü"));
+        Assert.True(ayar.Hazir);
+        Assert.Equal("mail.cevikpos.com", ayar.Oku().Sunucu);
+        Assert.Null(ayar.Kaydet("mail.cevikpos.com", 465, "noreply@cevikpos.com", "", "QR Menü")); // boş şifre: eskisi korunur
+        Assert.Equal(("posta-sifresi-1", 465), (ayar.Oku().Sifre, ayar.Oku().Port));
+        Assert.DoesNotContain("posta-sifresi-1", File.ReadAllText(Path.Combine(_klasor, "eposta-ayari.dat")));
+        ayar.Sil();
+        Assert.False(ayar.Hazir);
+    }
+
+    [Fact]
+    public void Sifre_epostasi_kullanici_adini_kacislar_baglantiyi_icerir()
+    {
+        var (metin, html) = SifreEpostasi.Olustur("<b>Ali</b>", "https://qrmenu.cevikpos.com/sifre-yenile?k=abc", "QR Menü");
+        Assert.Contains("https://qrmenu.cevikpos.com/sifre-yenile?k=abc", metin);
+        Assert.Contains("sifre-yenile?k=abc", html);
+        Assert.DoesNotContain("<b>Ali</b>", html);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
