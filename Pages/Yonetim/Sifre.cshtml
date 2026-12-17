@@ -6,11 +6,21 @@
     <p class="panel-aciklama">Şifre değişince diğer cihazlardaki oturumlar kapanır.</p>
     @if (Model.Tamam) { <p class="uyari-kutu iyi" role="status">Şifreniz değişti.</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
-    <form method="post" class="form">
+    <form method="post" asp-page-handler="Sifre" class="form">
         <div class="alan"><label for="m">Mevcut şifre</label><input id="m" type="password" asp-for="Mevcut" autocomplete="current-password" required></div>
         <div class="alan"><label for="y">Yeni şifre</label><input id="y" type="password" asp-for="Yeni" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
         <div class="alan"><label for="y2">Yeni şifre (tekrar)</label><input id="y2" type="password" asp-for="YeniTekrar" autocomplete="new-password" required></div>
         <button type="submit" class="dugme dugme-ana">Şifreyi değiştir</button>
     </form>
-    <p><a href="/yonetim">← İşletmelere dön</a></p>
 </div>
+
+<section class="kutu dar" aria-labelledby="kurtarma-baslik">
+    <h2 id="kurtarma-baslik">Kurtarma e-postası</h2>
+    <p class="panel-aciklama">Şifrenizi unutursanız sıfırlama kodu Plesk dosyasına ek olarak bu adrese de gönderilir. (Yönetim › E-posta ayarlı olmalı.)</p>
+    @if (Model.EpostaMesaji is not null) { <p class="uyari-kutu iyi" role="status">@Model.EpostaMesaji</p> }
+    <form method="post" asp-page-handler="Eposta" class="form">
+        <div class="alan"><label for="kurtarma">E-posta</label><input id="kurtarma" type="email" asp-for="Eposta" maxlength="120" autocomplete="email"></div>
+        <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
+    </form>
+    <p><a href="/yonetim">← İşletmelere dön</a></p>
+</section>

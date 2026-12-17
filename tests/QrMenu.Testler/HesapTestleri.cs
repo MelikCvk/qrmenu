@@ -263,6 +263,21 @@ public sealed class HesapTestleri : IDisposable
         Assert.Empty(_hesap.SifreTalepleri());
     }
 
+    [Fact]
+    public void Yonetici_kurtarma_epostasi_kaydedilir_yeni_kod_bir_kez_doner()
+    {
+        var kurulum = File.ReadAllText(_yollar.KurulumKoduDosyasi).Trim();
+        Assert.Null(_hesap.YoneticiKur(kurulum, "melik", "cok-guclu-sifre"));
+        Assert.Equal("", _hesap.YoneticiEpostasi());
+        Assert.NotNull(_hesap.YoneticiEpostasiKaydet("gecersiz"));
+        Assert.Null(_hesap.YoneticiEpostasiKaydet(" yonetici@example.com "));
+        Assert.Equal("yonetici@example.com", _hesap.YoneticiEpostasi());
+        var kod = _hesap.YoneticiSifirlamaKoduHazirla();
+        Assert.NotNull(kod);
+        Assert.Null(_hesap.YoneticiSifirlamaKoduHazirla()); // geçerli kod varken yenisi yok, e-posta tekrar gitmez
+        Assert.Null(_hesap.YoneticiSifirla(kod, "", "yeni-guclu-sifre", out _));
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

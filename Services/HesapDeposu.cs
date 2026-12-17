@@ -115,15 +115,35 @@ public sealed partial class HesapDeposu
     /// Yönetici şifresini unuttuysa: App_Data/sifre-sifirlama-kodu.txt dosyasına 30 dk geçerli kod yazar
     /// (yalnızca sunucuya, Plesk Dosya Yöneticisi ile erişen okuyabilir). Geçerli kod varsa yenisini üretmez.
     /// </summary>
-    public void YoneticiSifirlamaKoduHazirla()
+    /// <returns>Yeni kod üretildiyse kodun kendisi (kurtarma e-postasına gönderilmek için); geçerli kod zaten varsa null.</returns>
+    public string? YoneticiSifirlamaKoduHazirla()
     {
         lock (_kilit)
         {
-            if (!YoneticiKurulduMu || SifirlamaKodu() is not null) return;
+            if (!YoneticiKurulduMu || SifirlamaKodu() is not null) return null;
             var son = _zaman.GetUtcNow() + YoneticiSifirlamaSuresi;
-            File.WriteAllText(_yollar.SifirlamaKoduDosyasi, RandomNumberGenerator.GetString(KodHarfleri, 12) + "\n" + son.ToUnixTimeMilliseconds() + "\n");
+            var kod = RandomNumberGenerator.GetString(KodHarfleri, 12);
+            File.WriteAllText(_yollar.SifirlamaKoduDosyasi, kod + "\n" + son.ToUnixTimeMilliseconds() + "\n");
             _log.LogWarning("Yönetici şifre sıfırlama kodu oluşturuldu: App_Data/sifre-sifirlama-kodu.txt (30 dakika geçerli).");
+            return kod;
         }
+    }
+
+    /// <summary>Yönetici kurtarma e-postası (boş: yok).</summary>
+    public string YoneticiEpostasi()
+    {
+        if (!YoneticiKurulduMu) return "";
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, "SELECT Eposta FROM Yonetici WHERE Id = 1") as string ?? "";
+    }
+
+    public string? YoneticiEpostasiKaydet(string? eposta)
+    {
+        var e = (eposta ?? "").Trim();
+        if (e.Length > 0 && (e.Length > 120 || !EpostaDeseni().IsMatch(e))) return "Geçerli bir e-posta adresi yazın.";
+        using var b = _db.Ac();
+        Veritabani.Calistir(b, "UPDATE Yonetici SET Eposta = $e WHERE Id = 1", ("$e", e));
+        return null;
     }
 
     /// <summary>Süresi dolmamış sıfırlama kodu (yoksa null; süresi dolan dosya silinir).</summary>

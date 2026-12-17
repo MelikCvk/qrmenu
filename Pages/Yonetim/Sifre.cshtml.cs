@@ -12,10 +12,23 @@ public class SifreModel(HesapDeposu hesap) : PageModel
     public string? Hata { get; private set; }
     public bool Tamam { get; private set; }
 
-    public void OnGet() { }
+    [BindProperty] public string Eposta { get; set; } = "";
+    public string? EpostaMesaji { get; private set; }
 
-    public async Task<IActionResult> OnPostAsync()
+    public void OnGet() => Eposta = hesap.YoneticiEpostasi();
+
+    public IActionResult OnPostEposta()
     {
+        Hata = hesap.YoneticiEpostasiKaydet(Eposta);
+        if (Hata is null) EpostaMesaji = Eposta.Trim().Length > 0
+            ? "Kurtarma e-postası kaydedildi. Şifrenizi unutursanız sıfırlama kodu bu adrese de gider (Yönetim › E-posta ayarlıysa)."
+            : "Kurtarma e-postası kaldırıldı.";
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostSifreAsync()
+    {
+        Eposta = hesap.YoneticiEpostasi();
         if (Yeni != YeniTekrar) { Hata = "Yeni şifreler aynı değil."; return Page(); }
         Hata = hesap.YoneticiSifreDegistir(Mevcut, Yeni);
         if (Hata is not null) return Page();

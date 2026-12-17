@@ -3,6 +3,10 @@
 @{ ViewData["Baslik"] = "Şifremi unuttum"; }
 <div class="kutu dar">
     <h1>Yönetici şifresini sıfırla</h1>
+    @if (Model.EpostaIpucu is not null)
+    {
+        <p class="uyari-kutu iyi" role="status">Kod <strong>@Model.EpostaIpucu</strong> adresine de gönderildi (gereksiz klasörüne de bakın). E-posta gelmezse aşağıdaki yolla dosyadan alın.</p>
+    }
     <ol class="panel-aciklama adim-listesi">
         <li>Plesk → <strong>Dosya Yöneticisi</strong> → sitenin <span class="kod">App_Data</span> klasörünü açın.</li>
         <li><span class="kod">sifre-sifirlama-kodu.txt</span> dosyasının <strong>ilk satırındaki</strong> kodu aşağıya yazın.</li>
