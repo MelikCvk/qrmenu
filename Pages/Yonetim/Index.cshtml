@@ -33,22 +33,11 @@
             <input id="slug" type="text" asp-for="Slug" maxlength="40" required pattern="[a-z0-9\-]{3,40}" placeholder="deniz-kafe" autocomplete="off">
             <small>Menü adresi: qrmenu.cevikpos.com/<strong id="slug-onizleme">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</strong></small>
         </div>
-        @if (Model.AltAlanKoku is { } kok)
-        {
-            <div class="alan">
-                <label class="onay"><input type="checkbox" name="AltAlanVer" value="true" checked="@Model.AltAlanVer"><input type="hidden" name="AltAlanVer" value="false"> Alt alan adı ver: <strong><span id="slug-alt">@(string.IsNullOrEmpty(Model.Slug) ? "deniz-kafe" : Model.Slug)</span>.@kok</strong></label>
-                <small>Plesk, DNS ve SSL kendiliğinden kurulur; birkaç dakikada yayında olur.</small>
-            </div>
-            <div class="alan">
-                <label for="domain">Ayrı domain <span class="panel-aciklama">(isteğe bağlı)</span></label>
-                <input id="domain" type="text" asp-for="Domain" maxlength="253" placeholder="denizkafe.com" autocomplete="off" spellcheck="false">
-                <small>Yazarsanız alt alan adı yerine bu kullanılır.</small>
-            </div>
-        }
-        else
-        {
-            <p class="panel-aciklama">Alan adlarının kendiliğinden bağlanması için <a href="/yonetim/sunucu">Plesk'e bağlanın</a>.</p>
-        }
+        <div class="alan">
+            <label for="domain">Firmanın kendi domaini <span class="panel-aciklama">(isteğe bağlı)</span></label>
+            <input id="domain" type="text" asp-for="Domain" maxlength="253" placeholder="denizkafe.com ya da menu.denizkafe.com" autocomplete="off" spellcheck="false">
+            <small>Boş bırakın: menü yukarıdaki adreste açılır. Yazarsanız işletme sayfasında firmaya gönderilecek DNS kaydı çıkar.</small>
+        </div>
         <div><button type="submit" class="dugme dugme-ana">İşletme ekle ve anahtar üret</button></div>
     </form>
 </section>

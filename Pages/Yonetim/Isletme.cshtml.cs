@@ -21,6 +21,15 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     public bool PleskBagli { get; private set; }
     /// <summary>Plesk bağlı ve alt alan açıksa önerilen adres (kisa-ad.kök).</summary>
     public string? OnerilenAltAlan { get; private set; }
+    /// <summary>Firmanın alan adı firmasında açacağı DNS kaydı.</summary>
+    public AlanAdlari.DnsKaydi? Kayit { get; private set; }
+
+    /// <summary>Firmaya WhatsApp'tan gönderilecek hazır mesaj.</summary>
+    public string FirmaMesaji(string alan, AlanAdlari.DnsKaydi k) =>
+        $"Merhaba, QR menünüzü {alan} adresine bağlıyoruz. Alan adınızı aldığınız firmanın (hosting/domain) panelinde DNS ayarlarına şu kaydı ekleyin:\n\n" +
+        $"Tür: {k.Tur}\nAd / Host: {k.Ad}\nDeğer / Hedef: {k.Deger}\nTTL: varsayılan (3600)\n\n" +
+        (k.Kok ? $"Aynı ad için (\"@\") başka bir A kaydı varsa onu silin ya da bu değerle değiştirin. Not: Alan adınızda çalışan bir web siteniz varsa bunu yapmayın, bize yazın; menüyü menu.{alan} gibi bir adrese bağlayalım.\n\n" : "") +
+        "Kayıt eklendikten sonra 5 dakika ile birkaç saat içinde menünüz bu adreste açılır; güvenlik sertifikası (https) kendiliğinden kurulur.";
 
     public async Task<IActionResult> OnGetAsync(long id, CancellationToken iptal)
     {
@@ -34,7 +43,11 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
         Kurulum = kurulum.Durum(id);
         PleskBagli = plesk.Hazir;
         OnerilenAltAlan = plesk.AltAlan(i.Slug);
-        if (Alan is not null) DnsDogru = await alanlar.DnsYonleniyorMu(Alan.Alan, iptal);
+        if (Alan is not null)
+        {
+            DnsDogru = await alanlar.DnsYonleniyorMu(Alan.Alan, iptal);
+            Kayit = alanlar.KayitTarifi(Alan.Alan, await alanlar.SunucuIp(iptal));
+        }
         return Page();
     }
 

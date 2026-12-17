@@ -29,8 +29,8 @@ public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar,
         }
         // Anahtar yalnızca bir kez gösterilir; veritabanında özeti durur
         TempData["YeniAnahtar"] = yeni.Anahtar;
-        // Alan adı: ayrı domain yazıldıysa o, yoksa kisa-ad.kök. Plesk → DNS → SSL → yayın arka planda kendiliğinden yürür.
-        var alan = !string.IsNullOrWhiteSpace(Domain) ? Domain : AltAlanVer && plesk.Hazir ? plesk.AltAlan(Slug.Trim().ToLowerInvariant()) : null;
+        // Varsayılan: qrmenu.cevikpos.com/kisa-ad. Firmanın kendi domaini yazıldıysa o bağlanır (Plesk → DNS → SSL arka planda).
+        var alan = !string.IsNullOrWhiteSpace(Domain) ? Domain : null;
         if (alan is not null)
         {
             if (alanlar.Kaydet(yeni.Id, alan) is { } alanHata) TempData["AlanHata"] = alanHata;

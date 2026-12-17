@@ -193,7 +193,9 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         var altAlan = p.AltAlanKoku.Length > 0 && alan.EndsWith("." + p.AltAlanKoku, StringComparison.Ordinal);
         var tarif = altAlan
             ? $"DNS bekleniyor. {p.AltAlanKoku} DNS'i Plesk'te değilse alan adı firmasında bir kez *.{p.AltAlanKoku} → CNAME → {alanlar.AnaAlan} kaydı açın."
-            : $"DNS bekleniyor. Alan adı firmasında: nameserver'ları bu sunucuya yönlendirin ya da {alan} için CNAME → {alanlar.AnaAlan} (kök alan adıysa A kaydı → sunucu IP'si) açın.";
+            : alanlar.KayitTarifi(alan, await alanlar.SunucuIp(iptal)) is var t && t.Kok
+                ? $"DNS bekleniyor. Firmanın alan adı panelinde A kaydı: ad \"@\", değer {t.Deger}."
+                : $"DNS bekleniyor. Firmanın alan adı panelinde CNAME kaydı: ad \"{t.Ad}\", değer {t.Deger}.";
         if (zaman.GetUtcNow().ToUnixTimeMilliseconds() - baslangic > (long)DnsBekleme.TotalMilliseconds)
             Guncelle(id, AlanAdimi.Hata, "DNS 3 gün içinde yönlenmedi. " + tarif, null);
         else

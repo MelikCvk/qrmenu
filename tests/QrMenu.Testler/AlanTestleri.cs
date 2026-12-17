@@ -100,6 +100,19 @@ public sealed class AlanTestleri : IDisposable
         Assert.NotNull(_alanlar.Kaydet(k.IsletmeId, "menu.demo.com"));
     }
 
+    [Theory]
+    [InlineData("denizkafe.com", "A", "@", "104.247.162.18")]
+    [InlineData("denizkafe.com.tr", "A", "@", "104.247.162.18")]
+    [InlineData("menu.denizkafe.com", "CNAME", "menu", "qrmenu.cevikpos.com")]
+    [InlineData("menu.denizkafe.com.tr", "CNAME", "menu", "qrmenu.cevikpos.com")]
+    [InlineData("qr.menu.denizkafe.com", "CNAME", "qr.menu", "qrmenu.cevikpos.com")]
+    public void Dns_kaydi_kok_alanda_A_alt_alanda_CNAME(string alan, string tur, string ad, string deger)
+    {
+        var k = _alanlar.KayitTarifi(alan, "104.247.162.18");
+        Assert.Equal((tur, ad, deger), (k.Tur, k.Ad, k.Deger));
+        Assert.Equal(tur == "A", k.Kok);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

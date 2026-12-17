@@ -98,6 +98,41 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
         }
     }
 
+    /// <summary>Firmanın alan adı firmasına açtıracağı DNS kaydı.</summary>
+    public sealed record DnsKaydi(string Tur, string Ad, string Deger, bool Kok);
+
+    // İki seviyeli uzantılar: "denizkafe.com.tr" kök alan adıdır
+    private static readonly string[] IkiliUzantilar =
+        ["com.tr", "net.tr", "org.tr", "gen.tr", "web.tr", "biz.tr", "info.tr", "av.tr", "bel.tr", "tv.tr", "name.tr", "co.uk", "org.uk", "com.de"];
+
+    /// <summary>
+    /// Kök alan adı (denizkafe.com) → A kaydı "@" → sunucu IP'si (kökte CNAME olmaz);
+    /// alt alan (menu.denizkafe.com) → CNAME "menu" → ana adres (sunucu IP'si değişse de çalışır).
+    /// </summary>
+    public DnsKaydi KayitTarifi(string alan, string? sunucuIp)
+    {
+        var parcalar = alan.Split('.');
+        var uzanti = IkiliUzantilar.Any(u => alan.EndsWith("." + u, StringComparison.Ordinal)) ? 2 : 1;
+        var kokParca = uzanti + 1;
+        if (parcalar.Length <= kokParca) return new("A", "@", sunucuIp ?? "(sunucu IP adresi)", true);
+        return new("CNAME", string.Join('.', parcalar[..^kokParca]), AnaAlan, false);
+    }
+
+    private string? _ip;
+    /// <summary>Ana adresin IPv4 adresi (A kaydına yazılacak değer).</summary>
+    public async Task<string?> SunucuIp(CancellationToken iptal)
+    {
+        if (_ip is not null) return _ip;
+        try
+        {
+            using var sure = CancellationTokenSource.CreateLinkedTokenSource(iptal);
+            sure.CancelAfter(TimeSpan.FromSeconds(3));
+            var adresler = await Dns.GetHostAddressesAsync(AnaAlan, System.Net.Sockets.AddressFamily.InterNetwork, sure.Token);
+            return _ip = adresler.FirstOrDefault()?.ToString();
+        }
+        catch (Exception e) when (e is System.Net.Sockets.SocketException or OperationCanceledException or ArgumentException) { return null; }
+    }
+
     /// <summary>"https://Menü.ÖrnekKafe.com/" → "menu.xn--rnekkafe-....com"; geçersizse null.</summary>
     public static string? Normalle(string girilen)
     {

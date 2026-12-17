@@ -74,7 +74,7 @@ public sealed class AlanKurulumTestleri : IDisposable
         await Ilerle(2);
         var d = _kurulum.Durum(_a)!;
         Assert.Equal(AlanAdimi.Dns, d.Adim);
-        Assert.Contains("nameserver", d.Mesaj);
+        Assert.Contains("kaydı", d.Mesaj);
         Assert.DoesNotContain(_plesk.Komutlar, k => k.StartsWith("dns ")); // ayrı domain: kökte kayıt açılmaz
 
         await Ilerle(); // süre dolmadan yeniden bakmaz
