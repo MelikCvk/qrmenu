@@ -54,6 +54,24 @@
                 <input id="karsilamaen" name="KarsilamaEn" value="@Model.KarsilamaEn" maxlength="@PanelDeposu.KarsilamaSiniri" placeholder="Ör. Fresh from the grill, every day.">
             </div>
             <p class="panel-aciklama">İngilizce menü açıkken ürün, kategori ve kampanyalarınız <strong>kaydettiğiniz anda kendiliğinden çevrilir</strong> (birkaç saniye sürer). Beğenmediğiniz çeviriyi düzenleme sayfalarındaki "İngilizce" bölümünden düzeltebilirsiniz; elle düzelttiğiniz çeviri değiştirilmez.</p>
+
+            <h3 class="ek-dil-baslik">Diğer diller <span class="panel-aciklama">(isteğe bağlı)</span></h3>
+            <p class="panel-aciklama">Misafirleriniz için seçtiğiniz diller menüdeki dil düğmesine eklenir ve <strong>kendiliğinden çevrilir</strong>. Çevirisi henüz hazır olmayan metin o dilde Türkçe görünür.</p>
+            <div class="ek-diller">
+                @foreach (var d in MenuDili.Liste)
+                {
+                    var secili = Model.EkDiller.Contains(d.Kod);
+                    <label class="onay ek-dil">
+                        <input type="checkbox" name="EkDiller" value="@d.Kod" checked="@secili">
+                        <span>@d.Ad <span class="panel-aciklama" lang="@d.Kod" dir="@(d.Sag ? "rtl" : "ltr")">@d.Yerel</span></span>
+                        @if (secili && Model.Isletme.EkDilListesi.Contains(d.Kod))
+                        {
+                            var eksik = Model.EkEksik(d.Kod);
+                            <small class="ek-dil-durum @(eksik == 0 ? "hazir" : "")">@(eksik == 0 ? "✓ çevrildi" : $"{eksik} metin çevriliyor")</small>
+                        }
+                    </label>
+                }
+            </div>
         </fieldset>
 
         <div class="satir-dugmeler">

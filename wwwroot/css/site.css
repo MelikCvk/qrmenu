@@ -1755,7 +1755,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-sinema .menu-bolum { gap: 14px; counter-increment: sahne; scroll-margin-top: 56px; }
 .sablon-sinema .menu-bolum h2 { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 8px; font-size: 52px; font-weight: 400; line-height: .9; letter-spacing: .02em; }
 .sablon-sinema .menu-bolum h2::before { content: "SAHNE " counter(sahne, decimal-leading-zero); font-family: var(--yazi); font-size: 11px; font-weight: 700; letter-spacing: .4em; color: var(--v); line-height: 2.4; }
-.sablon-sinema:lang(en) .menu-bolum h2::before { content: "SCENE " counter(sahne, decimal-leading-zero); }
+.sablon-sinema:not(:lang(tr)) .menu-bolum h2::before { content: "SCENE " counter(sahne, decimal-leading-zero); }
 .sablon-sinema .menu-bolum h2 span { display: none; }
 .sablon-sinema .m-karolar { display: grid; grid-template-columns: 1fr; gap: 3px; margin-inline: 0; }
 .sablon-sinema .m-karo, .sablon-sinema .m-karo:nth-child(3n+1) { grid-column: auto; aspect-ratio: 21 / 9; border-radius: 0; background: #141414; counter-increment: karo; }
@@ -2533,7 +2533,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-cayocagi .m-kampanya-noktalar span.secili { background: var(--cay); }
 .sablon-cayocagi .menu-dipnot { font-family: var(--mono); text-transform: uppercase; letter-spacing: .04em; }
 .sablon-cayocagi .menu-dipnot::before { content: "TEŞEKKÜR EDERİZ"; padding-bottom: 6px; font-size: 13px; font-weight: 800; letter-spacing: .14em; color: var(--metin); }
-.sablon-cayocagi .menu-dipnot:lang(en)::before { content: "THANK YOU"; }
+.sablon-cayocagi .menu-dipnot:not(:lang(tr))::before { content: "THANK YOU"; }
 .sablon-cayocagi .menu-dipnot::after { content: ""; width: 70%; height: 38px; margin-top: 10px; background: repeating-linear-gradient(90deg, var(--metin) 0 2px, transparent 2px 4px, var(--metin) 4px 7px, transparent 7px 8px, var(--metin) 8px 9px, transparent 9px 12px); }
 .sablon-cayocagi .m-detay { border-radius: 0; background: var(--kagit); font-family: var(--mono); }
 .sablon-cayocagi .m-detay h2 { font-family: var(--mono); font-size: 20px; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
@@ -3499,3 +3499,24 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .ist-ozet dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ist-not { margin-top: 14px; font-size: 13px; }
 @media (max-width: 640px) { .ist-kutucuklar { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ist-sayi { font-size: 22px; } }
+
+/* Panel · ek menü dilleri */
+.ek-dil-baslik { font-size: 15px; font-weight: 700; margin: 18px 0 4px; }
+.ek-diller { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+.ek-dil { align-items: center; padding: 8px 12px; border: 1px solid var(--cizgi-2); border-radius: 10px; background: #fff; flex-wrap: wrap; }
+.ek-dil-durum { flex-basis: 100%; font-size: 12px; color: var(--gri-2); padding-left: 30px; }
+.ek-dil-durum.hazir { color: #047857; }
+
+/* Menü · üç ve daha fazla dil: açılır dil seçici */
+.m-dil-cok { position: relative; display: inline-block; padding: 0; }
+.m-dil-cok summary { list-style: none; cursor: pointer; min-width: 40px; height: 32px; margin: 3px; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--metin); background: var(--yuzey); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.m-dil-cok summary::-webkit-details-marker { display: none; }
+.m-dil-cok summary::after { content: "▾"; font-size: 11px; opacity: .7; }
+.m-dil-cok ul { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; margin: 0; padding: 6px; list-style: none; min-width: 160px; background: var(--yuzey); border: 1px solid var(--ayrac); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.m-dil-cok ul a { display: block; padding: 9px 12px; border-radius: 9px; color: var(--metin); text-decoration: none; font-size: 15px; font-weight: 600; text-align: start; }
+.m-dil-cok ul a.secili { background: var(--v-yumusak, var(--yuzey-2)); color: var(--metin); font-weight: 800; }
+.m-dil-cok ul a:hover { background: var(--yuzey-2); }
+.m-dil-kapak.m-dil-cok { background: transparent; backdrop-filter: none; }
+.m-dil-kapak.m-dil-cok summary { background: rgba(0, 0, 0, .35); color: #fff; backdrop-filter: blur(10px); box-shadow: none; }
+/* Sağdan sola diller: düzen aynı kalır, metinler kendi yönünde akar */
+:is(html:lang(ar), html:lang(fa)) :is(.menu-icerik, .menu-kategoriler, .m-giris, .m-detay, .m-yorum) :is(h1, h2, h3, p, li, a, button, strong) { unicode-bidi: plaintext; }

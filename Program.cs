@@ -71,6 +71,7 @@ builder.Services.AddSingleton(sp => new CeviriZinciri(
 ], TimeProvider.System, sp.GetRequiredService<ILogger<CeviriZinciri>>()));
 builder.Services.AddSingleton<ICevirmen>(sp => sp.GetRequiredService<CeviriZinciri>());
 builder.Services.AddSingleton<CeviriServisi>();
+builder.Services.AddSingleton<EkCeviriServisi>();
 builder.Services.AddSingleton<Istatistik>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<Istatistik>());
 builder.Services.AddSingleton<CeviriKuyrugu>();

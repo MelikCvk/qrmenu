@@ -38,4 +38,17 @@ public static class MenuDili
         string.Join(",", Coz(string.Join(",", (kodlar ?? []).Where(k => k is not null))));
 
     public static bool SagdanMi(string dil) => Bul(dil)?.Sag == true;
+
+    /// <summary>Azure Translator dil kodu (Çince yalnızca basitleştirilmiş yazıyla).</summary>
+    public static string AzureKodu(string dil) => dil == "zh" ? "zh-Hans" : dil;
+
+    /// <summary>MyMemory dil kodu.</summary>
+    public static string MyMemoryKodu(string dil) => dil == "zh" ? "zh-CN" : dil;
+
+    /// <summary>Claude talimatındaki dil adı.</summary>
+    public static string IngilizceAdi(string dil) => dil switch
+    {
+        "en" => "English", "ar" => "Arabic (Modern Standard)", "ru" => "Russian", "de" => "German", "fr" => "French",
+        "es" => "Spanish", "it" => "Italian", "fa" => "Persian (Farsi)", "zh" => "Simplified Chinese", _ => dil,
+    };
 }

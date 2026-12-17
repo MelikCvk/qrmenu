@@ -196,4 +196,44 @@ public sealed class OtomatikCeviriTestleri : IDisposable
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
         try { Directory.Delete(_klasor, true); } catch (IOException) { }
     }
+
+    [Fact]
+    public async Task Ek_dillerde_servislere_dogru_dil_kodu_gider()
+    {
+        Assert.Null(_ayar.AzureKaydet("azure-test-anahtari-0123456789", ""));
+        var azure = new SahteSunucu(_ => Json("""[{"translations":[{"text":"茶","to":"zh-Hans"}]}]"""));
+        var a = await new AzureCevirmen(_ayar, new HttpClient(azure), _sayac, NullLogger<AzureCevirmen>.Instance).Cevir([Oge("a", "Çay")], "zh", default);
+        Assert.Equal("茶", a["a"]);
+        Assert.Contains("from=tr&to=zh-Hans", azure.Istekler[0].RequestUri!.Query);
+
+        var mm = new SahteSunucu(_ => Json(MyMemoryYaniti("شاي")));
+        var m = await new MyMemoryCevirmen(_ayar, new HttpClient(mm), _sayac, NullLogger<MyMemoryCevirmen>.Instance).Cevir([Oge("a", "Çay")], "ar", default);
+        Assert.Equal("شاي", m["a"]);
+        Assert.Contains("langpair=tr%7Car", mm.Istekler[0].RequestUri!.Query);
+
+        // İngilizce çağrısı eskisi gibi
+        var en = new SahteSunucu(_ => Json(MyMemoryYaniti("Tea")));
+        await new MyMemoryCevirmen(_ayar, new HttpClient(en), _sayac, NullLogger<MyMemoryCevirmen>.Instance).Cevir([Oge("a", "Çay")], default);
+        Assert.Contains("langpair=tr%7Cen", en.Istekler[0].RequestUri!.Query);
+    }
+
+    [Fact]
+    public async Task Zincir_hedef_dili_iletir_yalnizca_ingilizce_bilen_servisi_atlar()
+    {
+        var yalnizEn = new SahteServis(o => o.ToDictionary(x => x.Kimlik, x => "EN " + x.Metin));
+        var z = Zincir(("en", yalnizEn), ("ek", new DilliServis()));
+        var s = await ((ICevirmen)z).Cevir([Oge("a", "Çay")], "de", default);
+        Assert.Equal("de:Çay", s["a"]);
+        // Arapça gibi büyük/küçük harfi olmayan yazı bozulmaz
+        Assert.Equal("شاي بالنعناع", CeviriZinciri.Duzelt("Naneli çay", "شاي بالنعناع"));
+        Assert.Equal("Mint Tea", CeviriZinciri.Duzelt("Naneli Çay", "MINT TEA"));
+    }
+
+    private sealed class DilliServis : ICevirmen
+    {
+        public bool Hazir => true;
+        public Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal) => Cevir(ogeler, "en", iptal);
+        public Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, string hedef, CancellationToken iptal) =>
+            Task.FromResult<IReadOnlyDictionary<string, string>>(ogeler.ToDictionary(o => o.Kimlik, o => $"{hedef}:{o.Metin}"));
+    }
 }

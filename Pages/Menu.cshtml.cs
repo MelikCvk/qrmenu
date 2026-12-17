@@ -10,7 +10,7 @@ namespace QrMenu.Pages;
 ///   /{isletme}             genel menü (çağrı düğmesi yok)
 ///   /{isletme}/m/{anahtar} masaya özel QR: garson / hesap çağrısı açık
 /// </summary>
-public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik) : PageModel
+public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik, EkCeviriServisi ekCeviri) : PageModel
 {
     public Isletme Isletme { get; private set; } = null!;
     public Masa? Masa { get; private set; }
@@ -21,8 +21,25 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
     /// <summary>Paneldeki "Görünüm" önizlemesi: ?sablon=gece&amp;renk=bordo kaydetmeden gösterir.</summary>
     public bool Onizleme { get; private set; }
     public IReadOnlyList<Kampanya> Kampanyalar { get; private set; } = [];
-    /// <summary>"tr" ya da "en" (?dil=en; yalnızca işletme İngilizce menüyü açtıysa).</summary>
+    /// <summary>"tr", "en" (?dil=en; yalnızca işletme İngilizce menüyü açtıysa) ya da işletmenin seçtiği bir ek dil (?dil=ar).</summary>
     public string Dil { get; private set; } = "tr";
+    private EkCeviriSozlugu _ek = EkCeviriSozlugu.Bos;
+
+    /// <summary>Ek dil seçili mi (Türkçe ve İngilizce dışında).</summary>
+    public bool EkDil => Dil is not ("tr" or "en");
+    public bool Sagdan => MenuDili.SagdanMi(Dil);
+
+    /// <summary>Dil seçicide gösterilecek diller: (kod, kısa etiket, kendi adı). Tek dilse boş.</summary>
+    public IReadOnlyList<(string Kod, string Etiket, string Yerel)> Diller
+    {
+        get
+        {
+            var l = new List<(string, string, string)> { ("tr", "TR", "Türkçe") };
+            if (Isletme.Ingilizce) l.Add(("en", "EN", "English"));
+            foreach (var k in Isletme.EkDilListesi) l.Add((k, k.ToUpperInvariant(), MenuDili.Bul(k)!.Yerel));
+            return l.Count > 1 ? l : [];
+        }
+    }
 
     /// <summary>Bu görüntüleme sayıldıysa misafirin ürün dokunuşları da sayılır (önizleme, sahibi, demo hariç).</summary>
     public bool Sayiliyor { get; private set; }
@@ -46,7 +63,10 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
 
         Kategoriler = menu.Menu(Isletme.Id);
         Kampanyalar = menu.Kampanyalar(Isletme.Id);
-        Dil = Isletme.Ingilizce && Request.Query["dil"] == "en" ? "en" : "tr";
+        string? istenen = Request.Query["dil"];
+        Dil = Isletme.Ingilizce && istenen == "en" ? "en"
+            : istenen is not null && Isletme.EkDilListesi.Contains(istenen) ? istenen : "tr";
+        if (EkDil) _ek = ekCeviri.Sozluk(Isletme.Id, Dil);
         string? s = Request.Query["sablon"], r = Request.Query["renk"];
         Onizleme = Tema.SablonVar(s) || Tema.RenkVar(r);
         Sablon = Tema.SablonVar(s) ? s! : Isletme.Sablon;
@@ -81,20 +101,32 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
 
     /// <summary>Sabit metin çevirisi.</summary>
     public string T(string metin) => Ceviri.M(Dil, metin);
-    public string Ad(MenuUrun u) => Ceviri.Sec(Dil, u.Ad, u.AdEn);
-    public string Aciklama(MenuUrun u) => Ceviri.Sec(Dil, u.Aciklama, u.AciklamaEn);
-    public string Ad(MenuKategori k) => Ceviri.Sec(Dil, k.Ad, k.AdEn);
-    public string Baslik(Kampanya k) => Ceviri.Sec(Dil, k.Baslik, k.BaslikEn);
-    public string Aciklama(Kampanya k) => Ceviri.Sec(Dil, k.Aciklama, k.AciklamaEn);
-    public string Karsilama => Ceviri.Sec(Dil, Isletme.Karsilama, Isletme.KarsilamaEn);
-    public string AlerjenAdi(AlerjenBilgisi a) => Dil == "en" ? a.En : a.Tr;
+    public string Ad(MenuUrun u) => EkDil ? _ek.Ver($"u{u.Id}.a", u.Ad) : Ceviri.Sec(Dil, u.Ad, u.AdEn);
+    public string Aciklama(MenuUrun u) => EkDil ? _ek.Ver($"u{u.Id}.d", u.Aciklama) : Ceviri.Sec(Dil, u.Aciklama, u.AciklamaEn);
+    public string Ad(MenuKategori k) => EkDil ? _ek.Ver($"k{k.Id}", k.Ad) : Ceviri.Sec(Dil, k.Ad, k.AdEn);
+    public string Baslik(Kampanya k) => EkDil ? _ek.Ver($"c{k.Id}.b", k.Baslik) : Ceviri.Sec(Dil, k.Baslik, k.BaslikEn);
+    public string Aciklama(Kampanya k) => EkDil ? _ek.Ver($"c{k.Id}.d", k.Aciklama) : Ceviri.Sec(Dil, k.Aciklama, k.AciklamaEn);
+    public string Karsilama => EkDil ? _ek.Ver("i.karsilama", Isletme.Karsilama) : Ceviri.Sec(Dil, Isletme.Karsilama, Isletme.KarsilamaEn);
+    public string AlerjenAdi(AlerjenBilgisi a) => Dil == "en" ? a.En : EkDil ? Ceviri.M(Dil, a.Tr) : a.Tr;
 
-    /// <summary>Dil düğmesinin adresi: aynı sayfa, öbür dil (önizleme parametreleri korunur).</summary>
+    /// <summary>Ek dilde menu.js'in çağrı mesajları için sözlük (Türkçe → seçili dil).</summary>
+    public IReadOnlyDictionary<string, string> BetikSozlugu => EkDil
+        ? BetikMetinleri.ToDictionary(m => m, m => Ceviri.M(Dil, m))
+        : new Dictionary<string, string>();
+
+    private static readonly string[] BetikMetinleri =
+    [
+        "Garson çağır", "Hesap iste", "Çağrınız iletildi", "Garson geliyor", "Hesap isteğiniz iletildi", "Hesabınız geliyor",
+        "Çağrı yanıtsız kaldı. Tekrar deneyebilirsiniz.", "Garson bilgilendirildi.", "Hesap isteğiniz iletildi.",
+        "Çağrı iletilemedi. Lütfen tekrar deneyin.", "İnternet bağlantınızı kontrol edip tekrar deneyin.",
+    ];
+
+    /// <summary>Dil düğmesinin adresi: aynı sayfa, seçilen dil (önizleme parametreleri korunur).</summary>
     public string DilAdresi(string dil)
     {
         var q = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Request.QueryString.Value)
             .Where(p => p.Key is "sablon" or "renk").ToDictionary(p => p.Key, p => (string?)p.Value.ToString());
-        if (dil == "en") q["dil"] = "en";
+        if (dil != "tr") q["dil"] = dil;
         return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Request.Path, q);
     }
 

@@ -101,10 +101,13 @@ public sealed class AzureCevirmen(CeviriAyari ayar, HttpClient http, CeviriSayac
 
     public bool Hazir => ayar.Oku().AzureAnahtar.Length > 0;
 
-    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal)
+    public Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal) =>
+        Cevir(ogeler, "en", iptal);
+
+    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, string hedef, CancellationToken iptal)
     {
         var d = ayar.Oku();
-        using var istek = new HttpRequestMessage(HttpMethod.Post, Adres + "/translate?api-version=3.0&from=tr&to=en&textType=plain")
+        using var istek = new HttpRequestMessage(HttpMethod.Post, Adres + $"/translate?api-version=3.0&from=tr&to={Uri.EscapeDataString(MenuDili.AzureKodu(hedef))}&textType=plain")
         {
             Content = new StringContent(JsonSerializer.Serialize(ogeler.Select(o => new { Text = o.Metin })), Encoding.UTF8, "application/json"),
         };
@@ -168,7 +171,10 @@ public sealed class MyMemoryCevirmen(CeviriAyari ayar, HttpClient http, CeviriSa
 
     public bool Hazir => ayar.Oku().MyMemoryAcik;
 
-    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal)
+    public Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal) =>
+        Cevir(ogeler, "en", iptal);
+
+    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, string hedef, CancellationToken iptal)
     {
         var sonuc = new ConcurrentDictionary<string, string>();
         CeviriHatasi? hata = null;
@@ -181,7 +187,7 @@ public sealed class MyMemoryCevirmen(CeviriAyari ayar, HttpClient http, CeviriSa
                 try
                 {
                     var parcalar = new List<string>();
-                    foreach (var p in Bol(o.Metin)) parcalar.Add(await Tek(p, t));
+                    foreach (var p in Bol(o.Metin)) parcalar.Add(await Tek(p, hedef, t));
                     sonuc[o.Kimlik] = string.Join(' ', parcalar);
                     sayac.Ekle(Ad, o.Metin.Length);
                 }
@@ -199,10 +205,10 @@ public sealed class MyMemoryCevirmen(CeviriAyari ayar, HttpClient http, CeviriSa
         return sonuc;
     }
 
-    private async Task<string> Tek(string metin, CancellationToken iptal)
+    private async Task<string> Tek(string metin, string hedef, CancellationToken iptal)
     {
         var eposta = ayar.Oku().MyMemoryEposta;
-        var adres = $"{Adres}/get?q={Uri.EscapeDataString(metin)}&langpair=tr%7Cen" + (eposta.Length > 0 ? "&de=" + Uri.EscapeDataString(eposta) : "");
+        var adres = $"{Adres}/get?q={Uri.EscapeDataString(metin)}&langpair=tr%7C{Uri.EscapeDataString(MenuDili.MyMemoryKodu(hedef))}" + (eposta.Length > 0 ? "&de=" + Uri.EscapeDataString(eposta) : "");
         string govde;
         try
         {
@@ -309,7 +315,7 @@ public sealed class CeviriZinciri(IReadOnlyList<(string Ad, ICevirmen Cevirmen)>
         var m = string.Join(' ', ceviri.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
         m = System.Text.RegularExpressions.Regex.Replace(m, @"\s*\.{2,}\s*$", "");
         m = System.Text.RegularExpressions.Regex.Replace(m, @"\.{4,}", "…");
-        static bool BuyukMu(string x) => x.Any(char.IsLetter) && !x.Any(char.IsLower);
+        static bool BuyukMu(string x) => x.Any(char.IsUpper) && !x.Any(char.IsLower);
         if (BuyukMu(m) && !BuyukMu(kaynak))
         {
             var kucuk = m.ToLowerInvariant();
@@ -323,7 +329,10 @@ public sealed class CeviriZinciri(IReadOnlyList<(string Ad, ICevirmen Cevirmen)>
         return m.Trim();
     }
 
-    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal)
+    public Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, CancellationToken iptal) =>
+        Cevir(ogeler, "en", iptal);
+
+    public async Task<IReadOnlyDictionary<string, string>> Cevir(IReadOnlyList<CeviriOgesi> ogeler, string hedef, CancellationToken iptal)
     {
         var sonuc = new Dictionary<string, string>();
         var kalan = ogeler;
@@ -334,7 +343,7 @@ public sealed class CeviriZinciri(IReadOnlyList<(string Ad, ICevirmen Cevirmen)>
             if (!cevirmen.Hazir || Durum(ad) is not null) continue;
             try
             {
-                var c = await cevirmen.Cevir(kalan, iptal);
+                var c = await cevirmen.Cevir(kalan, hedef, iptal);
                 foreach (var (k, m) in c) if (m.Length > 0) sonuc[k] = m;
                 if (c.Count > 0) SonServis = ad;
             }
@@ -357,10 +366,10 @@ public sealed class CeviriZinciri(IReadOnlyList<(string Ad, ICevirmen Cevirmen)>
 }
 
 /// <summary>
-/// Otomatik çeviri: panelde bir şey kaydedilince o işletmenin eksik İngilizcelerini arka planda doldurur;
-/// ayrıca 15 dakikada bir İngilizce menüsü açık tüm işletmeleri tarar (servis o an çalışmadıysa yeniden dener).
+/// Otomatik çeviri: panelde bir şey kaydedilince o işletmenin eksik İngilizcelerini (ve seçtiği ek dilleri) arka planda doldurur;
+/// ayrıca 15 dakikada bir çevirisi açık tüm işletmeleri tarar (servis o an çalışmadıysa yeniden dener).
 /// </summary>
-public sealed class CeviriKuyrugu(Veritabani db, CeviriServisi ceviri, IHostEnvironment ortam, ILogger<CeviriKuyrugu> log) : BackgroundService
+public sealed class CeviriKuyrugu(Veritabani db, CeviriServisi ceviri, EkCeviriServisi ekCeviri, IHostEnvironment ortam, ILogger<CeviriKuyrugu> log) : BackgroundService
 {
     public static readonly TimeSpan TaramaAraligi = TimeSpan.FromMinutes(15);
     private readonly Channel<long> _kuyruk = Channel.CreateBounded<long>(new BoundedChannelOptions(500) { FullMode = BoundedChannelFullMode.DropOldest });
@@ -380,7 +389,7 @@ public sealed class CeviriKuyrugu(Veritabani db, CeviriServisi ceviri, IHostEnvi
                 var bekleyen = new HashSet<long>();
                 if (DateTimeOffset.UtcNow - sonTarama >= TaramaAraligi)
                 {
-                    bekleyen.UnionWith(IngilizceIsletmeler());
+                    bekleyen.UnionWith(Acik().Keys);
                     sonTarama = DateTimeOffset.UtcNow;
                 }
                 else
@@ -397,8 +406,13 @@ public sealed class CeviriKuyrugu(Veritabani db, CeviriServisi ceviri, IHostEnvi
                 }
                 while (_kuyruk.Reader.TryRead(out var id)) bekleyen.Add(id);
 
-                var acik = IngilizceIsletmeler();
-                foreach (var id in bekleyen.Where(acik.Contains)) await Isle(id, iptal);
+                var acik = Acik();
+                foreach (var id in bekleyen)
+                {
+                    if (!acik.TryGetValue(id, out var d)) continue;
+                    if (d.Ingilizce) await Isle(id, iptal);
+                    foreach (var dil in d.EkDiller) if (!await EkIsle(id, dil, iptal)) break;
+                }
             }
         }
         catch (OperationCanceledException) when (iptal.IsCancellationRequested) { }
@@ -422,15 +436,36 @@ public sealed class CeviriKuyrugu(Veritabani db, CeviriServisi ceviri, IHostEnvi
         catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "İşletme {Id} otomatik çevirisi başarısız", isletmeId); }
     }
 
-    private HashSet<long> IngilizceIsletmeler()
+    /// <summary>Ek dilin eksiklerini doldurur; servisler kullanılamıyorsa false (sıradaki diller de beklesin).</summary>
+    private async Task<bool> EkIsle(long isletmeId, string dil, CancellationToken iptal)
+    {
+        if (!ekCeviri.Hazir) return false;
+        var once = int.MaxValue;
+        try
+        {
+            for (var tur = 0; tur < 20; tur++)
+            {
+                var kalan = await ekCeviri.Cevir(isletmeId, dil, iptal);
+                if (kalan == 0 || kalan >= once) break;
+                once = kalan;
+            }
+            return true;
+        }
+        catch (CeviriHatasi ex) { log.LogInformation("İşletme {Id} {Dil} çevirisi ertelendi: {Mesaj}", isletmeId, dil, ex.Message); return false; }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning(ex, "İşletme {Id} {Dil} çevirisi başarısız", isletmeId, dil); return false; }
+    }
+
+    /// <summary>Çevirisi açık (İngilizce ya da ek dil) etkin işletmeler.</summary>
+    private Dictionary<long, (bool Ingilizce, IReadOnlyList<string> EkDiller)> Acik()
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = "SELECT Id, Slug FROM Isletme WHERE Ingilizce = 1 AND Durum = 'aktif'";
+        k.CommandText = "SELECT Id, Slug, Ingilizce, EkDiller FROM Isletme WHERE (Ingilizce = 1 OR EkDiller <> '') AND Durum = 'aktif'";
         using var r = k.ExecuteReader();
-        var l = new HashSet<long>();
+        var l = new Dictionary<long, (bool, IReadOnlyList<string>)>();
         // Demo işletmeler ücretsiz kotayı harcamasın
-        while (r.Read()) if (!DemoPanel.DemoMu(r.GetString(1))) l.Add(r.GetInt64(0));
+        while (r.Read())
+            if (!DemoPanel.DemoMu(r.GetString(1))) l[r.GetInt64(0)] = (r.GetInt64(2) == 1, MenuDili.Coz(r.GetString(3)));
         return l;
     }
 }

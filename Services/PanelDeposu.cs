@@ -291,6 +291,13 @@ public sealed class PanelDeposu(Veritabani db)
         return null;
     }
 
+    /// <summary>Menünün ek dilleri (İngilizce hariç). Bilinmeyen kodlar atılır; boş liste ek dilleri kapatır.</summary>
+    public void EkDilKaydet(long isletmeId, IEnumerable<string?>? diller)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET EkDiller = $d WHERE Id = $i", ("$d", MenuDili.Temizle(diller)), ("$i", isletmeId));
+    }
+
     public const int YorumAdresiSiniri = 500;
 
     /// <summary>

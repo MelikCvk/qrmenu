@@ -29,7 +29,23 @@
     // Türkçe / İngilizce düğmesi (kapakta ve kapaksız şablonda üst satırda)
     void DilSec(string sinif)
     {
-        if (!Model.Isletme.Ingilizce) return;
+        var diller = Model.Diller;
+        if (diller.Count == 0) return;
+        if (diller.Count > 2)
+        {
+            // Üç ve daha fazla dil: açılır liste (betiksiz; <details>)
+            var secili = diller.First(d => d.Kod == Model.Dil);
+            <details class="m-dil m-dil-cok @sinif">
+                <summary aria-label="@Model.T("Dil"): @secili.Yerel"><span aria-hidden="true">🌐</span> @secili.Etiket</summary>
+                <ul>
+                    @foreach (var d in diller)
+                    {
+                        <li><a href="@Model.DilAdresi(d.Kod)" lang="@d.Kod" dir="@(MenuDili.SagdanMi(d.Kod) ? "rtl" : "ltr")" class="@(d.Kod == Model.Dil ? "secili" : "")" aria-current="@(d.Kod == Model.Dil ? "true" : null)">@d.Yerel</a></li>
+                    }
+                </ul>
+            </details>
+            return;
+        }
         <nav class="m-dil @sinif" aria-label="@Model.T("Dil")">
             <a href="@Model.DilAdresi("tr")" lang="tr" class="@(Model.Dil == "tr" ? "secili" : "")" aria-current="@(Model.Dil == "tr" ? "true" : null)">TR</a>
             <a href="@Model.DilAdresi("en")" lang="en" class="@(Model.Dil == "en" ? "secili" : "")" aria-current="@(Model.Dil == "en" ? "true" : null)">EN</a>
@@ -190,7 +206,7 @@
             @foreach (var u in k.Urunler)
             {
                 <article class="urun@(u.Gorsel is null ? "" : " gorselli")" id="u-@u.Id"
-                         data-ara="@($"{u.Ad} {u.Aciklama} {u.AdEn} {u.AciklamaEn}".ToLower(tr))"
+                         data-ara="@($"{u.Ad} {u.Aciklama} {u.AdEn} {u.AciklamaEn}{(Model.EkDil ? $" {Model.Ad(u)} {Model.Aciklama(u)}" : "")}".ToLower(tr))"
                          data-ad="@Model.Ad(u)" data-aciklama="@Model.Aciklama(u)" data-fiyat="@Saat.Fiyat(u.Fiyat)"
                          data-rozet="@Model.T(u.Rozet)" data-not="@u.Not" data-gorsel="@(u.Gorsel is null ? "" : "/g/" + u.Gorsel)"
                          data-ek="@Ek(u)">
@@ -314,5 +330,9 @@
 }
 
 @section Betik {
+    @if (Model.EkDil)
+    {
+        <script type="application/json" id="menu-sozluk">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BetikSozlugu))</script>
+    }
     <script src="~/js/menu.js" asp-append-version="true" defer></script>
 }

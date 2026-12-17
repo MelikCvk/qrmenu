@@ -2,7 +2,10 @@
 (() => {
     "use strict";
     const en = document.documentElement.lang === "en";
-    const t = (tr, ing) => (en ? ing : tr);
+    // Ek dillerde (ar, de…) sunucu çevirileri bir JSON bloğuyla gönderir; yoksa Türkçe kalır
+    let sozluk = null;
+    try { const j = document.getElementById("menu-sozluk"); if (j) sozluk = JSON.parse(j.textContent); } catch { sozluk = null; }
+    const t = (tr, ing) => (en ? ing : (sozluk && sozluk[tr]) || tr);
     const azHareket = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     // ---------- Yenileyince kaldığı yerden devam ----------
@@ -252,7 +255,7 @@
                 izle(tur, veri);
                 mesajYaz(tur === "garson" ? t("Garson bilgilendirildi.", "The waiter has been notified.") : t("Hesap isteğiniz iletildi.", "Your bill request was sent."), "iyi");
             } else {
-                mesajYaz(en ? "The call could not be sent. Please try again in a minute." : (veri.hata || "Çağrı iletilemedi. Lütfen tekrar deneyin."), "uyari");
+                mesajYaz(en ? "The call could not be sent. Please try again in a minute." : sozluk ? t("Çağrı iletilemedi. Lütfen tekrar deneyin.") : (veri.hata || "Çağrı iletilemedi. Lütfen tekrar deneyin."), "uyari");
             }
         } catch {
             mesajYaz(t("İnternet bağlantınızı kontrol edip tekrar deneyin.", "Check your connection and try again."), "uyari");
