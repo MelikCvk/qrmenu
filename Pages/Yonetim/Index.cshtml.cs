@@ -15,6 +15,8 @@ public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar,
     public string? AltAlanKoku => plesk.Oku() is { AltAlanKoku.Length: > 0 } b ? b.AltAlanKoku : null;
     public string? Hata { get; private set; }
 
+    public IReadOnlyList<HesapDeposu.SifreTalebi> SifreTalepleri => hesap.SifreTalepleri();
+
     public void OnGet() => Isletmeler = hesap.Isletmeler();
 
     public IActionResult OnPost()

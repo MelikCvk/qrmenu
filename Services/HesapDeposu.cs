@@ -185,13 +185,41 @@ public sealed partial class HesapDeposu
         return r.Read() ? (kod, r.GetString(0), r.GetString(1)) : null;
     }
 
+    public sealed record SifreTalebi(long IsletmeId, string IsletmeAd, string Eposta, long Zaman);
+
+    /// <summary>E-posta gönderilemiyorken: talep yönetim panelinde görünsün. Kayıtlı değilse sessizce hiçbir şey yapmaz.</summary>
+    public void SifreTalebiKaydet(string? eposta)
+    {
+        var e = (eposta ?? "").Trim();
+        if (e.Length is < 3 or > 120 || !e.Contains('@')) return;
+        using var b = _db.Ac();
+        Veritabani.Calistir(b, """
+            UPDATE Kullanici SET SifreTalebi = $z
+            WHERE Eposta = $e AND IsletmeId IN (SELECT Id FROM Isletme WHERE Durum = 'aktif' AND DemoBitis IS NULL)
+            """, ("$z", Saat.SimdiMs(_zaman)), ("$e", e));
+    }
+
+    public IReadOnlyList<SifreTalebi> SifreTalepleri()
+    {
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT i.Id, i.Ad, u.Eposta, u.SifreTalebi FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
+            WHERE u.SifreTalebi IS NOT NULL ORDER BY u.SifreTalebi DESC
+            """;
+        using var r = k.ExecuteReader();
+        var l = new List<SifreTalebi>();
+        while (r.Read()) l.Add(new(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt64(3)));
+        return l;
+    }
+
     /// <summary>İşletme kullanıcısı için 24 saat geçerli, tek kullanımlık şifre yenileme kodu üretir (öncekini geçersiz kılar).</summary>
     public string? KullaniciSifirlamaKoduUret(long isletmeId)
     {
         var kod = Anahtar.Uret(32);
         using var b = _db.Ac();
         return Veritabani.Calistir(b, """
-            UPDATE Kullanici SET SifirlamaOzet = $k, SifirlamaSonu = $s
+            UPDATE Kullanici SET SifirlamaOzet = $k, SifirlamaSonu = $s, SifreTalebi = NULL
             WHERE Id = (SELECT Id FROM Kullanici WHERE IsletmeId = $i AND Eposta NOT LIKE '%@sistem.invalid' ORDER BY Id LIMIT 1)
             RETURNING Id
             """, ("$k", Sifre.KodOzeti(kod)), ("$s", Saat.SimdiMs(_zaman) + (long)KullaniciSifirlamaSuresi.TotalMilliseconds), ("$i", isletmeId)) is long ? kod : null;
@@ -216,7 +244,7 @@ public sealed partial class HesapDeposu
         using var b = _db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            UPDATE Kullanici SET SifreOzet = $o, Damga = $d, SifirlamaOzet = NULL, SifirlamaSonu = NULL
+            UPDATE Kullanici SET SifreOzet = $o, Damga = $d, SifirlamaOzet = NULL, SifirlamaSonu = NULL, SifreTalebi = NULL
             WHERE SifirlamaOzet = $k AND SifirlamaSonu > $s
             RETURNING Id, IsletmeId, AdSoyad, Eposta
             """;

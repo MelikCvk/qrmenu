@@ -249,6 +249,20 @@ public sealed class HesapTestleri : IDisposable
         Assert.DoesNotContain("<b>Ali</b>", html);
     }
 
+    [Fact]
+    public void Eposta_ayarli_degilken_sifre_talebi_yoneticiye_duser_baglanti_uretilince_kapanir()
+    {
+        var (id, anahtar) = Ekle();
+        Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(anahtar, "Ali Liman", "ali@example.com", "liman-sifresi-1"));
+        _hesap.SifreTalebiKaydet("yok@example.com");
+        Assert.Empty(_hesap.SifreTalepleri());
+        _hesap.SifreTalebiKaydet("Ali@Example.com");
+        var t = Assert.Single(_hesap.SifreTalepleri());
+        Assert.Equal((id, "ali@example.com"), (t.IsletmeId, t.Eposta));
+        Assert.NotNull(_hesap.KullaniciSifirlamaKoduUret(id));
+        Assert.Empty(_hesap.SifreTalepleri());
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

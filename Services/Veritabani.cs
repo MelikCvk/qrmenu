@@ -82,6 +82,7 @@ public sealed class Veritabani
         if (surum < 12) Adim(b, 12, V12);
         if (surum < 13) Adim(b, 13, V13);
         if (surum < 14) Adim(b, 14, V14);
+        if (surum < 15) Adim(b, 15, V15);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -241,6 +242,11 @@ public sealed class Veritabani
             Karakter INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (Gun, Servis)
         );
+        """;
+
+    /// <summary>E-posta gönderimi ayarlı değilken "Şifremi unuttum" talebi: yönetim panelinde görünür.</summary>
+    private const string V15 = """
+        ALTER TABLE Kullanici ADD COLUMN SifreTalebi INTEGER NULL; -- UTC ms
         """;
 
     private const string V8 = """

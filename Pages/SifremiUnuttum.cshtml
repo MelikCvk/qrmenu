@@ -6,9 +6,9 @@
 }
 <div class="kutu dar">
     <h1>Şifremi unuttum</h1>
-    @if (!Model.Hazir)
+    @if (Model.Gonderildi && !Model.Hazir)
     {
-        <p class="panel-aciklama">Şifre yenileme bağlantısını ÇevikPos'tan isteyin; bağlantıyla yeni şifrenizi kendiniz belirlersiniz.</p>
+        <p class="uyari-kutu iyi" role="status">Talebiniz alındı. Bu e-posta kayıtlıysa şifre yenileme bağlantınız size en kısa sürede iletilecek.</p>
     }
     else if (Model.Gonderildi)
     {
@@ -16,7 +16,7 @@
     }
     else
     {
-        <p class="panel-aciklama">Kayıtlı e-posta adresinizi yazın; yeni şifre belirlemeniz için bir bağlantı gönderelim.</p>
+        <p class="panel-aciklama">Kayıtlı e-posta adresinizi yazın; yeni şifre belirlemeniz için size bir bağlantı gönderelim.</p>
         @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
         <form method="post" class="form">
             <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" autocomplete="email" maxlength="120" required></div>

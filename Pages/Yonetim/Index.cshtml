@@ -6,6 +6,20 @@
     <p class="panel-aciklama">Müşteri ekleyin; sistem tek kullanımlık kayıt anahtarı üretir. Müşteri bu anahtarla hesabını açar.</p>
 </div>
 
+@if (Model.SifreTalepleri is { Count: > 0 } talepler)
+{
+    <section class="kutu" aria-labelledby="talep-baslik">
+        <h2 id="talep-baslik">🔑 Şifre yenileme talepleri (@talepler.Count)</h2>
+        <p class="panel-aciklama">Bu müşteriler "Şifremi unuttum" dedi. İşletmeye girip <strong>“Şifre yenileme bağlantısı üret”</strong>e basın ve bağlantıyı müşteriye iletin. <a href="/yonetim/eposta">E-posta gönderimini ayarlarsanız</a> bağlantı müşteriye kendiliğinden gider.</p>
+        <ul>
+            @foreach (var t in talepler)
+            {
+                <li><a href="/yonetim/isletme/@t.IsletmeId">@t.IsletmeAd</a> · @t.Eposta · <span class="panel-aciklama">@DateTimeOffset.FromUnixTimeMilliseconds(t.Zaman).ToOffset(TimeSpan.FromHours(3)).ToString("dd.MM HH:mm")</span></li>
+            }
+        </ul>
+    </section>
+}
+
 <section class="kutu" aria-labelledby="yeni-baslik">
     <h2 id="yeni-baslik">Yeni işletme</h2>
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }

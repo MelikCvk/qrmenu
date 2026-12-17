@@ -18,6 +18,7 @@ public class SifremiUnuttumModel(HesapDeposu hesap, IEpostaGonderici eposta, Kay
 
     [BindProperty] public string Eposta { get; set; } = "";
     public bool Gonderildi { get; private set; }
+    /// <summary>E-posta gönderimi ayarlı değil: talep yöneticiye düşer.</summary>
     public bool Hazir => eposta.Hazir;
     public string? Hata { get; private set; }
 
@@ -25,12 +26,18 @@ public class SifremiUnuttumModel(HesapDeposu hesap, IEpostaGonderici eposta, Kay
 
     public IActionResult OnPost()
     {
-        if (!eposta.Hazir) return Page();
         var ip = "sifremi-unuttum:" + Oturum.Ip(HttpContext);
         if (sinir.Sinir.KilitliMi(ip)) { Hata = "Çok fazla istek yapıldı. 15 dakika sonra tekrar deneyin."; return Page(); }
         sinir.Sinir.Hata(ip); // her istek sayılır: bir IP'den 15 dakikada en çok 5 istek
         var adres = (Eposta ?? "").Trim();
         if (adres.Length is < 3 or > 120 || !adres.Contains('@')) { Hata = "Geçerli bir e-posta adresi yazın."; return Page(); }
+
+        if (!eposta.Hazir)
+        {
+            hesap.SifreTalebiKaydet(adres);
+            Gonderildi = true;
+            return Page();
+        }
 
         var simdi = DateTimeOffset.UtcNow;
         var bekle = SonGonderim.TryGetValue(adres, out var son) && simdi - son < AdresBeklemesi;
