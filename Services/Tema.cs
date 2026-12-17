@@ -30,9 +30,9 @@ public static class Tema
         new("neon", "Neon", "Gece moru zemin, parlayan neon tabela yazısı, ışıklı kartlar. Kokteyl bar, burger ve gece mekânları için."),
         new("kahvalti", "Kahvaltı", "Uygulama gibi: fotoğraf üstünde açılır alt sayfa, kademeli iki sütunlu fotoğraf kartları. Kahvaltı, brunch ve fırın için."),
         new("ocakbasi", "Ocakbaşı", "Kömür karası zemin, köz turuncusu ışık, fotoğraflı kategori kartları. Kebapçı, ocakbaşı ve ızgara için."),
-        new("bahce", "Bahçe", "Koyu yaprak yeşili ve altın, krem kartlar, botanik süslemeler. Bahçe restoranı, çay bahçesi ve kafe için."),
-        new("meyhane", "Meyhane", "Gece mavisi, pirinç vurgular, iki sütunlu meze defteri. Meyhane, balık ve meze restoranları için."),
-        new("kahveci", "Kahvehane", "Kavrulmuş kahve tonları, bakır süslemeli çerçeveler, iri serif başlıklar. Tarihi kahveci ve nargile kafe için."),
+        new("bahce", "Bahçe", "Yaprak biçimli fotoğraflar, altın dal süsleri, krem zemin ve koyu yeşil. Bahçe restoranı, çay bahçesi ve kafe için."),
+        new("meyhane", "Meyhane", "Şişe etiketi gibi oval madalyon kapak, oval fotoğraflar, pirinç levha fiyatlar. Meyhane, balık ve meze restoranları için."),
+        new("kahveci", "Kahvehane", "Dikey bölünmüş kapak: yan yatık isim ve tam boy fotoğraf, bakır para fiyatlar. Tarihi kahveci ve nargile kafe için."),
         new("sinema", "Sinematik", "Siyah perde, sinema şeridi kapak, tam genişlik fotoğraflı ürünler. Anlatısı güçlü restoranlar için."),
         new("atolye", "Atölye", "Kâğıt beyazı, iri numaralar, keskin ızgara ve grotesk yazı. Üçüncü dalga kahveci ve modern mutfak için."),
         new("bistro", "Bistro", "Krem zemin, siyah beyaz tente çizgileri, zarif Didone başlıklar. Bistro, brasserie ve şarap evi için."),
@@ -42,7 +42,7 @@ public static class Tema
         new("gunbatimi", "Gün Batımı", "Hikâye ekranı: tam ekran kapak, ilerleme çubukları, yana kayan dikey fotoğraf kartları. Sahil, beach bar ve genç mekânlar için."),
         new("kasap", "Kasap", "Çapraz kesilmiş fotoğraflar, delikli asma fiyat etiketleri, siyah tabela başlıklar. Burgerci, steakhouse ve kasap restoran için."),
         new("cayocagi", "Çay Ocağı", "Adisyon fişi: tırtıklı kâğıt, daktilo yazı, kesik çizgiler ve noktalı fiyat satırları. Çay ocağı, simitçi ve büfe için."),
-        new("otel", "Otel", "Fildişi zemin, lacivert ve ince çizgiler, zarif Garamond. Otel oda servisi ve fine dining için."),
+        new("otel", "Otel", "Oda servisi kartı: çift çizgili çerçeve, arma logo, küçük büyük harf tipografi. Otel, butik otel ve fine dining için."),
         new("trattoria", "Trattoria", "Krem kâğıt, fesleğen yeşili ve domates kırmızısı, fotoğraflı kategoriler. Pizza, makarna ve İtalyan mutfağı için.")
     ];
 
@@ -81,7 +81,7 @@ public static class Tema
         "neon" => "#0d0b16",
         "kahvalti" => "#fff6ec",
         "ocakbasi" => "#14110f",
-        "bahce" => "#173327",
+        "bahce" => "#f4efe1",
         "meyhane" => "#0f1d2b",
         "kahveci" => "#2a1a12",
         "sinema" => "#0a0a0a",
@@ -93,7 +93,7 @@ public static class Tema
         "gunbatimi" => "#fff6ef",
         "kasap" => "#e9dcc4",
         "cayocagi" => "#d9cbb8",
-        "otel" => "#faf8f3",
+        "otel" => "#1b2a41",
         "trattoria" => "#fbf6ec",
         _ => Renkler.FirstOrDefault(r => r.Kod == renk)?.Ornek ?? "#ffffff"
     };
