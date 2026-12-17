@@ -65,7 +65,7 @@ public sealed class PanelDeposu(Veritabani db)
         if (MetinHatasi(ad, "Kategori adı", 1, 40, out var temiz) is { } h) return h;
         if (MetinHatasi(adEn, "İngilizce ad", 0, 40, out var temizEn) is { } h2) return h2;
         using var b = db.Ac();
-        return Etkilenen(b, "UPDATE Kategori SET Ad = $a, AdEn = $e WHERE Id = $k AND IsletmeId = $i RETURNING Id",
+        return Etkilenen(b, "UPDATE Kategori SET Ad = $a, AdEn = CASE WHEN Ad <> $a AND AdEn = $e THEN '' ELSE $e END WHERE Id = $k AND IsletmeId = $i RETURNING Id",
             ("$a", temiz), ("$e", temizEn), ("$k", kategoriId), ("$i", isletmeId)) ? null : "Kategori bulunamadı.";
     }
 
@@ -137,7 +137,10 @@ public sealed class PanelDeposu(Veritabani db)
 
         return Etkilenen(b, """
             UPDATE Urun SET KategoriId = $k, Ad = $a, Aciklama = $c, Fiyat = $f, Rozet = $r, Not_ = $n, Gorunur = $g,
-                Alerjen = $al, Secenek = $se, AdEn = $ae, AciklamaEn = $ce,
+                Alerjen = $al, Secenek = $se,
+                -- Türkçe değişti, İngilizcesine elle dokunulmadı: eski çeviri silinir, otomatik yeniden çevrilir
+                AdEn = CASE WHEN Ad <> $a AND AdEn = $ae THEN '' ELSE $ae END,
+                AciklamaEn = CASE WHEN Aciklama <> $c AND AciklamaEn = $ce THEN '' ELSE $ce END,
                 Sira = CASE WHEN KategoriId = $k THEN Sira ELSE COALESCE((SELECT MAX(Sira) FROM Urun WHERE KategoriId = $k), 0) + 1 END
             WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)
             RETURNING Id
@@ -257,7 +260,9 @@ public sealed class PanelDeposu(Veritabani db)
             return null;
         }
         return Etkilenen(b, """
-            UPDATE Kampanya SET Baslik = $b, Aciklama = $a, BaslikEn = $be, AciklamaEn = $ae, Aktif = $ak
+            UPDATE Kampanya SET Baslik = $b, Aciklama = $a, Aktif = $ak,
+                BaslikEn = CASE WHEN Baslik <> $b AND BaslikEn = $be THEN '' ELSE $be END,
+                AciklamaEn = CASE WHEN Aciklama <> $a AND AciklamaEn = $ae THEN '' ELSE $ae END
             WHERE Id = $k AND IsletmeId = $i RETURNING Id
             """, ("$b", baslik), ("$a", aciklama), ("$be", baslikEn), ("$ae", aciklamaEn), ("$ak", k.Aktif ? 1 : 0), ("$k", id), ("$i", isletmeId))
             ? null : "Kampanya bulunamadı.";

@@ -81,6 +81,7 @@ public sealed class Veritabani
         if (surum < 11) Adim(b, 11, V11);
         if (surum < 12) Adim(b, 12, V12);
         if (surum < 13) Adim(b, 13, V13);
+        if (surum < 14) Adim(b, 14, V14);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -230,6 +231,16 @@ public sealed class Veritabani
     /// <summary>İşletme masadaki "Garson çağır / Hesap iste" düğmelerini kapatabilir.</summary>
     private const string V13 = """
         ALTER TABLE Isletme ADD COLUMN CagriAcik INTEGER NOT NULL DEFAULT 1;
+        """;
+
+    /// <summary>Ücretsiz çeviri servislerinin günlük kullanım sayacı.</summary>
+    private const string V14 = """
+        CREATE TABLE CeviriSayac (
+            Gun      TEXT    NOT NULL,
+            Servis   TEXT    NOT NULL,
+            Karakter INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (Gun, Servis)
+        );
         """;
 
     private const string V8 = """

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using QrMenu.Services;
 
@@ -21,4 +22,12 @@ public abstract class PanelSayfasi : PageModel
     }
 
     public string? TasinanHata => TempData["Hata"] as string;
+
+    /// <summary>Panelde bir şey kaydedildi: eksik İngilizceler arka planda kendiliğinden çevrilsin.</summary>
+    public override void OnPageHandlerExecuted(PageHandlerExecutedContext context)
+    {
+        if (HttpMethods.IsPost(Request.Method) && context.Exception is null && !Demo && User.Identity?.IsAuthenticated == true)
+            HttpContext.RequestServices.GetService<CeviriKuyrugu>()?.Durt(IsletmeId);
+        base.OnPageHandlerExecuted(context);
+    }
 }

@@ -25,6 +25,9 @@ public static class Saat
 
     public static long SimdiMs(TimeProvider zaman) => zaman.GetUtcNow().ToUnixTimeMilliseconds();
 
+    /// <summary>Türkiye saatiyle "14:05".</summary>
+    public static string YerelSaatDegeri(DateTimeOffset an) => TimeZoneInfo.ConvertTime(an, Turkiye).ToString("HH:mm");
+
     public static TimeOnly YerelSaat(TimeProvider zaman) =>
         TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), Turkiye).DateTime);
 

@@ -12,18 +12,18 @@
         <h2 id="ceviri-baslik">İngilizce çeviri</h2>
         @if (e.Toplam == 0)
         {
-            <p class="panel-aciklama">✓ Menünüzün İngilizcesi tam. Yeni ürün eklediğinizde burada uyarı çıkar.</p>
+            <p class="panel-aciklama">✓ Menünüzün İngilizcesi tam. Yeni eklediğiniz ürünler kendiliğinden çevrilir.</p>
         }
         else
         {
-            <p class="panel-aciklama">İngilizcesi eksik: <strong>@string.Join(", ", parcalar)</strong>. Eksikler misafire Türkçe görünür.</p>
+            <p class="panel-aciklama">İngilizcesi eksik: <strong>@string.Join(", ", parcalar)</strong>. İngilizce menü açıksa birkaç dakika içinde kendiliğinden çevrilir; beklemek istemezseniz düğmeye basın. Eksikler misafire Türkçe görünür.</p>
         }
     </div>
     @if (e.Toplam > 0 && Model.Hazir && !Model.Demo)
     {
         <form method="post" asp-page="/Panel/Gorunum" asp-page-handler="Cevir">
             @if (Model.Geri is not null) { <input type="hidden" name="geri" value="@Model.Geri"> }
-            <button type="submit" class="dugme dugme-ana" data-bekle="Çevriliyor… (yarım dakika sürebilir)">✨ Hepsini çevir</button>
+            <button type="submit" class="dugme dugme-ana" data-bekle="Çevriliyor… (yarım dakika sürebilir)">✨ Şimdi çevir</button>
             <small class="panel-aciklama">Yalnızca boş alanlar dolar; elle girdiğiniz çeviriler değişmez.</small>
         </form>
     }
@@ -33,6 +33,6 @@
     }
     else if (e.Toplam > 0)
     {
-        <p class="panel-aciklama">Gerçek panelinizde tek tıkla yapay zekâyla çevrilir.</p>
+        <p class="panel-aciklama">Gerçek panelinizde menünüz kaydettiğiniz anda kendiliğinden çevrilir.</p>
     }
 </section>

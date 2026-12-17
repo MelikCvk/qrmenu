@@ -41,7 +41,11 @@ public sealed class YapayZekaAyari(VeriYollari yollar, IDataProtectionProvider k
 public sealed record CeviriOgesi(string Kimlik, string Metin, int EnCok);
 
 /// <summary>Kullanıcıya gösterilecek Türkçe açıklamayla biten çeviri hatası.</summary>
-public sealed class CeviriHatasi(string mesaj, Exception? ic = null) : Exception(mesaj, ic);
+/// <param name="ara">Servis bu süre boyunca atlanır (sınır doldu, anahtar hatalı…); null: hemen yeniden denenebilir.</param>
+public sealed class CeviriHatasi(string mesaj, Exception? ic = null, TimeSpan? ara = null) : Exception(mesaj, ic)
+{
+    public TimeSpan? Ara => ara;
+}
 
 public interface ICevirmen
 {
@@ -123,11 +127,11 @@ public sealed class ClaudeCevirmen(YapayZekaAyari ayar, ILogger<ClaudeCevirmen> 
         }
         catch (AnthropicUnauthorizedException ex)
         {
-            throw new CeviriHatasi("Yapay zekâ anahtarı geçersiz. Yöneticiyle iletişime geçin.", ex);
+            throw new CeviriHatasi("Yapay zekâ anahtarı geçersiz. Yöneticiyle iletişime geçin.", ex, TimeSpan.FromMinutes(30));
         }
         catch (AnthropicRateLimitException ex)
         {
-            throw new CeviriHatasi("Çeviri servisi şu an yoğun. Bir dakika sonra tekrar deneyin.", ex);
+            throw new CeviriHatasi("Çeviri servisi şu an yoğun. Bir dakika sonra tekrar deneyin.", ex, TimeSpan.FromMinutes(1));
         }
         catch (AnthropicApiException ex)
         {
@@ -211,6 +215,12 @@ public sealed class CeviriServisi(Veritabani db, ICevirmen cevirmen, TimeProvide
             _sonCalisma[isletmeId] = simdi;
         }
 
+        return await ArkaPlandaCevir(isletmeId, iptal);
+    }
+
+    /// <summary>Kilitsiz çalıştırma: otomatik çeviri kuyruğu kullanır (tek iş parçacığı, sırayla).</summary>
+    public async Task<CeviriSonucu> ArkaPlandaCevir(long isletmeId, CancellationToken iptal = default)
+    {
         var alanlar = Alanlar(isletmeId);
         var sayac = Stopwatch.StartNew();
         var cevrilen = 0;

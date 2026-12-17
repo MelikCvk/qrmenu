@@ -27,6 +27,8 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
         Eksik = ceviri.Eksikler(IsletmeId);
+        // Karşılama değişti, İngilizcesine dokunulmadı: eski çeviri silinir, otomatik yeniden çevrilir
+        if ((Karsilama ?? "").Trim() != Isletme.Karsilama && (KarsilamaEn ?? "").Trim() == Isletme.KarsilamaEn) KarsilamaEn = "";
         Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama) ?? panel.DilKaydet(IsletmeId, Ingilizce, KarsilamaEn);
         if (Hata is not null) return Page();
         var s = Tema.Sablonlar.First(x => x.Kod == Sablon).Ad;

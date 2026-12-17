@@ -1,23 +1,85 @@
 @page
 @model QrMenu.Pages.Yonetim.YapayZekaModel
-@{ ViewData["Baslik"] = "Yapay zekâ çevirisi"; }
+@using QrMenu.Services
+@{
+    ViewData["Baslik"] = "Otomatik çeviri";
+    var d = Model.Degerler;
+    var tr = new System.Globalization.CultureInfo("tr-TR");
+    var azureDurum = Model.Durum(AzureCevirmen.Ad);
+    var myDurum = Model.Durum(MyMemoryCevirmen.Ad);
+}
 <div class="kutu dar">
-    <h1>Yapay zekâ çevirisi</h1>
-    <p class="panel-aciklama">İşletmeler "Hepsini çevir" düğmesiyle menülerini Claude ile İngilizceye çevirir. Bunun için bir Claude API anahtarı gerekir (console.anthropic.com → API Keys).</p>
+    <h1>Otomatik çeviri</h1>
+    <p class="panel-aciklama">İngilizce menüsü açık işletmelerin ürün, kategori ve kampanyaları kaydedildiği anda arka planda İngilizceye çevrilir. Servisler sırayla denenir: <strong>Azure → MyMemory → Claude</strong>. Biri çalışmazsa ya da ücretsiz sınırı dolarsa sıradaki devreye girer; hiçbiri çalışmazsa 15 dakikada bir kendiliğinden yeniden denenir.</p>
     @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
-    <p>Durum: <strong>@(Model.AnahtarVar ? "Açık · anahtar kayıtlı" : "Kapalı · anahtar yok")</strong></p>
-    <form method="post" class="form">
+    @if (Model.DenemeSonucu is not null) { <p class="uyari-kutu iyi" role="status">@Model.DenemeSonucu</p> }
+
+    <form method="post" asp-page-handler="Dene">
+        <button type="submit" class="dugme dugme-cizgi" data-bekle="Deneniyor…">Çeviriyi dene</button>
+    </form>
+</div>
+
+<section class="kutu dar" aria-labelledby="azure-baslik">
+    <h2 id="azure-baslik">1 · Microsoft Azure Translator <small class="panel-aciklama">ücretsiz · ayda 2 milyon karakter</small></h2>
+    <p>Durum: <strong>@(d.AzureAnahtar.Length > 0 ? (azureDurum is null ? "Açık" : "Hata · " + azureDurum) : "Kapalı · anahtar yok")</strong></p>
+    <p class="panel-aciklama">Bu ay: <strong>@Model.AzureBuAy.ToString("N0", tr)</strong> / @YapayZekaModel.AzureAylikSinir.ToString("N0", tr) karakter</p>
+    <details>
+        <summary>Anahtar nasıl alınır?</summary>
+        <ol class="panel-aciklama">
+            <li>portal.azure.com'da ücretsiz hesap açın.</li>
+            <li>"Kaynak oluştur" → <strong>Translator</strong> arayın → Oluştur.</li>
+            <li>Fiyatlandırma katmanı: <strong>Free F0</strong> seçin (ücret çıkmaz). Bölge: ör. West Europe.</li>
+            <li>Kaynak açılınca "Anahtarlar ve Uç Nokta" sayfasındaki <strong>Anahtar 1</strong> ve <strong>Konum/Bölge</strong> değerlerini buraya girin.</li>
+        </ol>
+    </details>
+    <form method="post" asp-page-handler="Azure" class="form">
         <div class="alan">
-            <label for="anahtar">@(Model.AnahtarVar ? "Yeni API anahtarı" : "API anahtarı")</label>
-            <input id="anahtar" type="password" name="Anahtar" autocomplete="off" spellcheck="false" required maxlength="300">
-            <small>Sunucuda şifrelenmiş olarak saklanır ve bir daha ekranda gösterilmez.</small>
+            <label for="azure-anahtar">@(d.AzureAnahtar.Length > 0 ? "Yeni anahtar" : "Anahtar")</label>
+            <input id="azure-anahtar" type="password" name="anahtar" autocomplete="off" spellcheck="false" required maxlength="200">
+        </div>
+        <div class="alan">
+            <label for="azure-bolge">Konum / bölge</label>
+            <input id="azure-bolge" type="text" name="bolge" value="@d.AzureBolge" maxlength="40" placeholder="ör. westeurope (global kaynakta boş)" autocomplete="off" spellcheck="false">
+            <small>Anahtar sunucuda şifrelenir ve bir daha ekranda gösterilmez.</small>
         </div>
         <button type="submit" class="dugme dugme-ana">Kaydet</button>
     </form>
-    @if (Model.AnahtarVar)
+    @if (d.AzureAnahtar.Length > 0)
     {
-        <form method="post" asp-page-handler="Sil"><button type="submit" class="baglanti-dugme">Anahtarı sil ve çeviriyi kapat</button></form>
+        <form method="post" asp-page-handler="AzureSil"><button type="submit" class="baglanti-dugme">Azure anahtarını sil</button></form>
+    }
+</section>
+
+<section class="kutu dar" aria-labelledby="mymemory-baslik">
+    <h2 id="mymemory-baslik">2 · MyMemory <small class="panel-aciklama">ücretsiz · anahtarsız</small></h2>
+    <p>Durum: <strong>@(d.MyMemoryAcik ? (myDurum is null ? "Açık" : "Bekliyor · " + myDurum) : "Kapalı")</strong></p>
+    <p class="panel-aciklama">Bugün: <strong>@Model.MyMemoryBugun.ToString("N0", tr)</strong> / @Model.MyMemoryGunlukSinir.ToString("N0", tr) karakter (yaklaşık sınır). E-posta girerseniz günlük sınır 10 katına çıkar.</p>
+    <form method="post" asp-page-handler="MyMemory" class="form">
+        <label class="onay"><input type="checkbox" name="acik" value="true" checked="@d.MyMemoryAcik"> MyMemory'yi kullan</label>
+        <input type="hidden" name="acik" value="false">
+        <div class="alan">
+            <label for="my-eposta">İletişim e-postası <small class="panel-aciklama">(isteğe bağlı)</small></label>
+            <input id="my-eposta" type="email" name="eposta" value="@d.MyMemoryEposta" maxlength="100" placeholder="bilgi@ornek.com">
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+</section>
+
+<section class="kutu dar" aria-labelledby="claude-baslik">
+    <h2 id="claude-baslik">3 · Claude <small class="panel-aciklama">ücretli · isteğe bağlı yedek</small></h2>
+    <p>Durum: <strong>@(Model.ClaudeVar ? "Açık · yalnızca ücretsizler çeviremezse" : "Kapalı")</strong></p>
+    <p class="panel-aciklama">Tamamen ücretsiz kullanmak için anahtarı boş bırakın ya da silin.</p>
+    <form method="post" asp-page-handler="Claude" class="form">
+        <div class="alan">
+            <label for="claude-anahtar">@(Model.ClaudeVar ? "Yeni API anahtarı" : "API anahtarı")</label>
+            <input id="claude-anahtar" type="password" name="anahtar" autocomplete="off" spellcheck="false" required maxlength="300">
+        </div>
+        <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
+    </form>
+    @if (Model.ClaudeVar)
+    {
+        <form method="post" asp-page-handler="ClaudeSil"><button type="submit" class="baglanti-dugme">Claude anahtarını sil (tamamen ücretsiz)</button></form>
     }
     <p><a href="/yonetim">← İşletmelere dön</a></p>
-</div>
+</section>

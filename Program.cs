@@ -42,12 +42,34 @@ builder.Services.AddSingleton<GorselDeposu>();
 builder.Services.AddSingleton<YapayZekaAyari>();
 builder.Services.AddSingleton<MarkaAyari>();
 builder.Services.AddSingleton<SiteDeposu>();
-builder.Services.AddSingleton<ICevirmen>(sp => new ClaudeCevirmen(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<ClaudeCevirmen>>())
+builder.Services.AddSingleton(sp => new ClaudeCevirmen(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<ClaudeCevirmen>>())
 {
     // Yalnızca geliştirmede: uçtan uca denemeler için sahte Claude sunucusu
     Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
 });
+// Ücretsiz otomatik çeviri: Azure (ücretsiz katman) → MyMemory (anahtarsız) → varsa Claude (ücretli yedek)
+builder.Services.AddSingleton<CeviriAyari>();
+builder.Services.AddSingleton<CeviriSayaci>();
+builder.Services.AddSingleton(_ =>
+{
+    var h = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
+    h.DefaultRequestHeaders.UserAgent.ParseAdd("QrMenu-Ceviri/1.0");
+    return new CeviriHttp(h);
+});
+builder.Services.AddSingleton(sp => new AzureCevirmen(sp.GetRequiredService<CeviriAyari>(), sp.GetRequiredService<CeviriHttp>().Istemci,
+    sp.GetRequiredService<CeviriSayaci>(), sp.GetRequiredService<ILogger<AzureCevirmen>>()));
+builder.Services.AddSingleton(sp => new MyMemoryCevirmen(sp.GetRequiredService<CeviriAyari>(), sp.GetRequiredService<CeviriHttp>().Istemci,
+    sp.GetRequiredService<CeviriSayaci>(), sp.GetRequiredService<ILogger<MyMemoryCevirmen>>()));
+builder.Services.AddSingleton(sp => new CeviriZinciri(
+[
+    (AzureCevirmen.Ad, sp.GetRequiredService<AzureCevirmen>()),
+    (MyMemoryCevirmen.Ad, sp.GetRequiredService<MyMemoryCevirmen>()),
+    ("claude", sp.GetRequiredService<ClaudeCevirmen>()),
+], TimeProvider.System, sp.GetRequiredService<ILogger<CeviriZinciri>>()));
+builder.Services.AddSingleton<ICevirmen>(sp => sp.GetRequiredService<CeviriZinciri>());
 builder.Services.AddSingleton<CeviriServisi>();
+builder.Services.AddSingleton<CeviriKuyrugu>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<CeviriKuyrugu>());
 // Firma alan adları: Plesk'e takma ad + DNS + SSL + yayın, kendiliğinden (dosya kopyalanmaz, tek uygulama)
 builder.Services.AddSingleton<PleskAyari>();
 builder.Services.AddSingleton<IPlesk>(sp => new PleskIstemcisi(sp.GetRequiredService<PleskAyari>()));

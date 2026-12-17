@@ -81,6 +81,45 @@ public sealed class CeviriTestleri : IDisposable
     }
 
     [Fact]
+    public async Task Turkcesi_degisen_yeniden_cevrilir_elle_duzeltilen_korunur()
+    {
+        var k = Kategori(_a, "Sıcak İçecekler");
+        Assert.Null(_panel.UrunKaydet(_a, null, new UrunBilgisi("Çay", "İnce belli", 3000, "", "", true, k), out var cay));
+        Assert.Null(_panel.UrunKaydet(_a, null, new UrunBilgisi("Sahlep", "Tarçınlı", 6000, "", "", true, k), out var sahlep));
+        await _ceviri.ArkaPlandaCevir(_a);
+        Assert.Equal("EN Çay", _panel.Urun(_a, cay)!.AdEn);
+
+        // Ad değişti, İngilizce formdaki eski haliyle geldi: çeviri silinir ve yeniden yapılır; açıklama aynı kaldığı için korunur
+        Assert.Null(_panel.UrunKaydet(_a, cay, new UrunBilgisi("Demlik Çay", "İnce belli", 3000, "", "", true, k, AdEn: "EN Çay", AciklamaEn: "EN İnce belli")));
+        Assert.Equal("", _panel.Urun(_a, cay)!.AdEn);
+        Assert.Equal("EN İnce belli", _panel.Urun(_a, cay)!.AciklamaEn);
+        await _ceviri.ArkaPlandaCevir(_a);
+        Assert.Equal("EN Demlik Çay", _panel.Urun(_a, cay)!.AdEn);
+
+        // Ad değişti ve İngilizcesi elle düzeltildi: elle girilen korunur
+        Assert.Null(_panel.UrunKaydet(_a, sahlep, new UrunBilgisi("Salep", "Tarçınlı", 6000, "", "", true, k, AdEn: "Salep (hot milk)", AciklamaEn: "EN Tarçınlı")));
+        Assert.Equal("Salep (hot milk)", _panel.Urun(_a, sahlep)!.AdEn);
+
+        // Kategori ve kampanya için de aynı kural
+        Assert.Null(_panel.KategoriAdDegistir(_a, k, "Sıcaklar", "EN Sıcak İçecekler"));
+        Assert.Equal("", _panel.Menu(_a)[0].AdEn);
+        Assert.Null(_panel.KampanyaKaydet(_a, null, new KampanyaBilgisi("Happy hour", "", true), out var c));
+        await _ceviri.ArkaPlandaCevir(_a);
+        Assert.Null(_panel.KampanyaKaydet(_a, c, new KampanyaBilgisi("Mutlu saat", "", true, "EN Happy hour"), out _));
+        Assert.Equal("", _panel.Kampanyalar(_a)[0].BaslikEn);
+    }
+
+    [Fact]
+    public async Task Arka_plan_cevirisi_bekleme_kilidine_takilmaz()
+    {
+        Kategori(_a, "Tatlılar");
+        await _ceviri.HepsiniCevir(_a);
+        Kategori(_a, "Soğuklar");
+        var s = await _ceviri.ArkaPlandaCevir(_a); // düğmeye 20 sn içinde basılsa hata verirdi
+        Assert.Equal(new CeviriSonucu(1, 0), s);
+    }
+
+    [Fact]
     public async Task Baska_isletmeye_dokunulmaz()
     {
         var ka = Kategori(_a, "Tatlılar");
