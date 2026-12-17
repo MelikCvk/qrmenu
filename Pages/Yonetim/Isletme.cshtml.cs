@@ -28,7 +28,8 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     public string FirmaMesaji(string alan, AlanAdlari.DnsKaydi k) =>
         $"Merhaba, QR menünüzü {alan} adresine bağlıyoruz. Alan adınızı aldığınız firmanın (hosting/domain) panelinde DNS ayarlarına şu kaydı ekleyin:\n\n" +
         $"Tür: {k.Tur}\nAd / Host: {k.Ad}\nDeğer / Hedef: {k.Deger}\nTTL: varsayılan (3600)\n\n" +
-        (k.Kok ? $"Aynı ad için (\"@\") başka bir A kaydı varsa onu silin ya da bu değerle değiştirin. Not: Alan adınızda çalışan bir web siteniz varsa bunu yapmayın, bize yazın; menüyü menu.{alan} gibi bir adrese bağlayalım.\n\n" : "") +
+        (AlanAdlari.WwwKaydi(alan) is { } w ? $"www ile yazanlar için ikinci kayıt:\nTür: {w.Tur}\nAd / Host: {w.Ad}\nDeğer / Hedef: {w.Deger}\n\n" : "") +
+        (k.Kok ? $"\"@\" ya da \"www\" için başka bir kayıt varsa onu silin ya da bu değerle değiştirin. Not: Alan adınızda çalışan bir web siteniz varsa bunu yapmayın, bize yazın; menüyü menu.{alan} gibi bir adrese bağlayalım.\n\n" : "") +
         "Kayıt eklendikten sonra 5 dakika ile birkaç saat içinde menünüz bu adreste açılır; güvenlik sertifikası (https) kendiliğinden kurulur.";
 
     public async Task<IActionResult> OnGetAsync(long id, CancellationToken iptal)

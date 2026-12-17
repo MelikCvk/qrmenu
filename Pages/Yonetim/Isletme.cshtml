@@ -156,13 +156,22 @@
         {
             var mesaj = Model.FirmaMesaji(a.Alan, kayit);
             <div class="dns-kutu">
-                <h3>Firmanın alan adı panelinde açılacak kayıt</h3>
+                <h3>Firmanın alan adı panelinde açılacak @(AlanAdlari.KokMu(a.Alan) ? "kayıtlar" : "kayıt")</h3>
                 <table class="dns-tablo">
                     <tr><th>Tür</th><td><span class="kod">@kayit.Tur</span></td></tr>
                     <tr><th>Ad / Host</th><td><span class="kod">@kayit.Ad</span></td></tr>
                     <tr><th>Değer / Hedef</th><td><span class="kod">@kayit.Deger</span></td></tr>
                     <tr><th>TTL</th><td>Varsayılan (3600)</td></tr>
                 </table>
+                @if (AlanAdlari.WwwKaydi(a.Alan) is { } www)
+                {
+                    <p class="panel-aciklama">“www.@a.Alan” yazanlar için ikinci kayıt (www'li adres <strong>@a.Alan</strong>'a yönlenir):</p>
+                    <table class="dns-tablo">
+                        <tr><th>Tür</th><td><span class="kod">@www.Tur</span></td></tr>
+                        <tr><th>Ad / Host</th><td><span class="kod">@www.Ad</span></td></tr>
+                        <tr><th>Değer / Hedef</th><td><span class="kod">@www.Deger</span></td></tr>
+                    </table>
+                }
                 @if (kayit.Kok)
                 {
                     <p class="panel-aciklama">⚠️ Firmanın bu domainde çalışan bir web sitesi varsa A kaydını değiştirmek o siteyi kapatır. O durumda domain olarak <span class="kod">menu.@a.Alan</span> yazın; kayıt CNAME olur ve siteye dokunmaz.</p>
@@ -192,7 +201,7 @@
                 <ol class="panel-aciklama adim-listesi">
                     <li>Firma yukarıdaki DNS kaydını açar.</li>
                     <li>Plesk → @Model.AnaAlan → <strong>Alan adı takma adı (alias)</strong> olarak <span class="kod">@a.Alan</span> eklenir.</li>
-                    <li>Plesk → SSL/TLS → Let's Encrypt sertifikasına bu alias da eklenir.</li>
+                    <li>Plesk → SSL/TLS → Let's Encrypt sertifikasına bu alias da eklenir@(AlanAdlari.KokMu(a.Alan) ? " (“www” seçeneği açık)" : "").</li>
                     <li><a href="https://@a.Alan/" target="_blank" rel="noopener">https://@a.Alan/</a> menüyü açıyorsa aşağıdan yayına alın.</li>
                 </ol>
             }

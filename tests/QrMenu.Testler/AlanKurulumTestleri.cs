@@ -87,6 +87,53 @@ public sealed class AlanKurulumTestleri : IDisposable
     }
 
     [Fact]
+    public async Task Kok_alanin_www_si_yalnizca_DNS_yonlendiyse_sertifikaya_girer()
+    {
+        Bagla();
+        _alanlar.Kaydet(_a, "denizkafe.com");
+        _kurulum.Baslat(_a);
+        _denetci.Yonlenen.Add("denizkafe.com"); // www kaydı henüz açılmadı
+        await Ilerle(4);
+        Assert.True(_kurulum.Durum(_a)!.Aktif);
+        Assert.Contains("extension --exec letsencrypt cli.php -d qrmenu.cevikpos.com -d denizkafe.com", _plesk.Komutlar);
+        Assert.DoesNotContain(_plesk.Komutlar, k => k.Contains("www."));   // yönlenmeyen www sertifikayı bozmasın
+
+        // İkinci işletme kurulurken birincinin www'si artık yönleniyor: sertifikada kalır
+        _denetci.Yonlenen.Add("www.denizkafe.com");
+        _alanlar.Kaydet(_b, "limanbalik.com.tr");
+        _kurulum.Baslat(_b);
+        _denetci.Yonlenen.Add("limanbalik.com.tr");
+        _denetci.Yonlenen.Add("www.limanbalik.com.tr");
+        await Ilerle(4);
+        Assert.True(_kurulum.Durum(_b)!.Aktif);
+        Assert.Equal("extension --exec letsencrypt cli.php -d qrmenu.cevikpos.com -d denizkafe.com -d www.denizkafe.com -d limanbalik.com.tr -d www.limanbalik.com.tr",
+            _plesk.Komutlar.Last(k => k.StartsWith("extension")));
+    }
+
+    [Fact]
+    public async Task Alt_alan_adina_www_eklenmez()
+    {
+        Bagla();
+        _alanlar.Kaydet(_a, "menu.denizkafe.com");
+        _kurulum.Baslat(_a);
+        _denetci.Yonlenen.Add("menu.denizkafe.com");
+        _denetci.Yonlenen.Add("www.menu.denizkafe.com");
+        await Ilerle(4);
+        Assert.True(_kurulum.Durum(_a)!.Aktif);
+        Assert.DoesNotContain(_plesk.Komutlar, k => k.Contains("www."));
+    }
+
+    [Fact]
+    public async Task Kok_alanda_DNS_talimati_www_kaydini_da_soyler()
+    {
+        Bagla();
+        _alanlar.Kaydet(_a, "denizkafe.com");
+        _kurulum.Baslat(_a);
+        await Ilerle(2);
+        Assert.Contains("\"www\", değer denizkafe.com", _kurulum.Durum(_a)!.Mesaj);
+    }
+
+    [Fact]
     public async Task Dns_uc_gunde_yonlenmezse_durur_ve_tekrar_denenebilir()
     {
         Bagla();

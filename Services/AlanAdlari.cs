@@ -39,6 +39,18 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
         return slug;
     }
 
+    /// <summary>
+    /// www.mardizon.com ile gelindiyse ve mardizon.com bir işletmenin alan adıysa tek adrese toplanması için
+    /// "mardizon.com"; değilse null. (www'li adres ayrıca tanımlıysa o kendi başına çalışır.)
+    /// </summary>
+    public string? WwwYonlendirmesi(string host)
+    {
+        host = host.ToLowerInvariant();
+        if (!host.StartsWith("www.", StringComparison.Ordinal) || Slug(host) is not null) return null;
+        var kok = host[4..];
+        return KokMu(kok) && Slug(kok) is not null ? kok : null;
+    }
+
     public OzelAlanBilgisi? Bilgi(long isletmeId)
     {
         using var b = db.Ac();
@@ -114,12 +126,19 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
     /// </summary>
     public DnsKaydi KayitTarifi(string alan, string? sunucuIp)
     {
+        if (KokMu(alan)) return new("A", "@", sunucuIp ?? "(sunucu IP adresi)", true);
         var parcalar = alan.Split('.');
-        var uzanti = IkiliUzantilar.Any(u => alan.EndsWith("." + u, StringComparison.Ordinal)) ? 2 : 1;
-        var kokParca = uzanti + 1;
-        if (parcalar.Length <= kokParca) return new("A", "@", sunucuIp ?? "(sunucu IP adresi)", true);
-        return new("CNAME", string.Join('.', parcalar[..^kokParca]), AnaAlan, false);
+        return new("CNAME", string.Join('.', parcalar[..^KokParcaSayisi(alan)]), AnaAlan, false);
     }
+
+    /// <summary>Kök alan adında "www" ile yazanlar için ikinci kayıt: www → kök (kök IP'ye yönlendiği için www de gelir).</summary>
+    public static DnsKaydi? WwwKaydi(string alan) => KokMu(alan) ? new("CNAME", "www", alan, false) : null;
+
+    /// <summary>denizkafe.com, denizkafe.com.tr → true; menu.denizkafe.com → false.</summary>
+    public static bool KokMu(string alan) => alan.Split('.').Length <= KokParcaSayisi(alan);
+
+    private static int KokParcaSayisi(string alan) =>
+        (IkiliUzantilar.Any(u => alan.EndsWith("." + u, StringComparison.Ordinal)) ? 2 : 1) + 1;
 
     private string? _ip;
     /// <summary>Ana adresin IPv4 adresi (A kaydına yazılacak değer).</summary>
@@ -145,7 +164,10 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
         s = s.TrimEnd('/').TrimEnd('.');
         try { s = new IdnMapping().GetAscii(s); }
         catch (ArgumentException) { return null; }
-        return AlanDeseni().IsMatch(s) ? s : null;
+        if (!AlanDeseni().IsMatch(s)) return null;
+        // "www.denizkafe.com" yazılırsa kök kaydedilir; www adresi kökün altında kendiliğinden çalışır
+        if (s.StartsWith("www.", StringComparison.Ordinal) && KokMu(s[4..])) s = s[4..];
+        return s;
     }
 
     [GeneratedRegex(@"^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,61}[a-z0-9]$")]
@@ -160,6 +182,12 @@ public static class AlanYonlendirme
     public static void Kullan(WebApplication app) => app.Use(async (ctx, next) =>
     {
         var alanlar = ctx.RequestServices.GetRequiredService<AlanAdlari>();
+        if (alanlar.WwwYonlendirmesi(ctx.Request.Host.Host) is { } kok)
+        {
+            // www.mardizon.com → mardizon.com: tek adres, tek sertifika kontrolü
+            ctx.Response.Redirect($"https://{kok}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: true);
+            return;
+        }
         if (alanlar.Slug(ctx.Request.Host.Host) is not { } slug)
         {
             await next();

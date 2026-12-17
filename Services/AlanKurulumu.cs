@@ -194,7 +194,7 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
         var tarif = altAlan
             ? $"DNS bekleniyor. {p.AltAlanKoku} DNS'i Plesk'te değilse alan adı firmasında bir kez *.{p.AltAlanKoku} → CNAME → {alanlar.AnaAlan} kaydı açın."
             : alanlar.KayitTarifi(alan, await alanlar.SunucuIp(iptal)) is var t && t.Kok
-                ? $"DNS bekleniyor. Firmanın alan adı panelinde A kaydı: ad \"@\", değer {t.Deger}."
+                ? $"DNS bekleniyor. Firmanın alan adı panelinde A kaydı: ad \"@\", değer {t.Deger}; ayrıca CNAME kaydı: ad \"www\", değer {alan}."
                 : $"DNS bekleniyor. Firmanın alan adı panelinde CNAME kaydı: ad \"{t.Ad}\", değer {t.Deger}.";
         if (zaman.GetUtcNow().ToUnixTimeMilliseconds() - baslangic > (long)DnsBekleme.TotalMilliseconds)
             Guncelle(id, AlanAdimi.Hata, "DNS 3 gün içinde yönlenmedi. " + tarif, null);
@@ -206,10 +206,16 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
     {
         // Let's Encrypt sertifikası sitenin bütün adlarını tek sertifikada taşır: yayındakiler de listede olmalı,
         // yoksa onların sertifikası düşer. DNS'i artık yönlenmeyen ad listeye girerse hepsi başarısız olur; onlar çıkarılır.
+        // Kök alan adlarının www'si de sertifikaya girer, ama yalnızca DNS'i bize yönlendiyse (yoksa hepsi başarısız olur).
         var adlar = new List<string> { p.Site };
         foreach (var a in SertifikadakiAdlar(id))
-            if (await denetci.Dns(a, iptal) == true) adlar.Add(a);
+            if (await denetci.Dns(a, iptal) == true)
+            {
+                adlar.Add(a);
+                if (AlanAdlari.KokMu(a) && await denetci.Dns("www." + a, iptal) == true) adlar.Add("www." + a);
+            }
         adlar.Add(alan);
+        if (AlanAdlari.KokMu(alan) && await denetci.Dns("www." + alan, iptal) == true) adlar.Add("www." + alan);
         adlar = adlar.Distinct().ToList();
         if (adlar.Count > 100)
         {
@@ -261,7 +267,7 @@ public sealed class AlanKurulumu(Veritabani db, AlanAdlari alanlar, PleskAyari a
     private static string SslElleTarif(PleskBilgi p, string alan) =>
         p.AltAlanKoku.Length > 0 && alan.EndsWith("." + p.AltAlanKoku, StringComparison.Ordinal)
             ? $"SSL: Plesk → {p.Site} → SSL/TLS Sertifikaları'nda *.{p.AltAlanKoku} sertifikası seçiliyse bu adres zaten kapsanır. Değilse Let's Encrypt ile yenileyip takma adları işaretleyin; adres https ile açılınca kendiliğinden yayına alınır."
-            : $"SSL: Plesk → {p.Site} → SSL/TLS Sertifikaları → Let's Encrypt → \"{alan}\" takma adını işaretleyip Yenile'ye basın; adres https ile açılınca kendiliğinden yayına alınır.";
+            : $"SSL: Plesk → {p.Site} → SSL/TLS Sertifikaları → Let's Encrypt → \"{alan}\" takma adını işaretleyip{(AlanAdlari.KokMu(alan) ? " \"www\" seçeneğini de açın," : "")} Yenile'ye basın; adres https ile açılınca kendiliğinden yayına alınır.";
 
     private IEnumerable<string> SertifikadakiAdlar(long haric)
     {

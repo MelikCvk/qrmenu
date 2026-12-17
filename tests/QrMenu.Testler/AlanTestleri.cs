@@ -39,6 +39,9 @@ public sealed class AlanTestleri : IDisposable
     [InlineData("menu.ornekkafe.com/m/abc", null)]
     [InlineData("-menu.ornekkafe.com", null)]
     [InlineData("1.2.3.4", null)]
+    [InlineData("www.ornekkafe.com", "ornekkafe.com")]
+    [InlineData("https://WWW.ornekkafe.com.tr/", "ornekkafe.com.tr")]
+    [InlineData("www.menu.ornekkafe.com", "www.menu.ornekkafe.com")]
     public void Alan_adi_normallestirilir(string girilen, string? beklenen) =>
         Assert.Equal(beklenen, AlanAdlari.Normalle(girilen));
 
@@ -111,6 +114,32 @@ public sealed class AlanTestleri : IDisposable
         var k = _alanlar.KayitTarifi(alan, "104.247.162.18");
         Assert.Equal((tur, ad, deger), (k.Tur, k.Ad, k.Deger));
         Assert.Equal(tur == "A", k.Kok);
+    }
+
+    [Theory]
+    [InlineData("denizkafe.com", true)]
+    [InlineData("denizkafe.com.tr", true)]
+    [InlineData("menu.denizkafe.com", false)]
+    [InlineData("menu.denizkafe.com.tr", false)]
+    public void Kok_alan_icin_www_kaydi_verilir(string alan, bool kok)
+    {
+        Assert.Equal(kok, AlanAdlari.KokMu(alan));
+        var w = AlanAdlari.WwwKaydi(alan);
+        if (kok) Assert.Equal(("CNAME", "www", alan), (w!.Tur, w.Ad, w.Deger));
+        else Assert.Null(w);
+    }
+
+    [Fact]
+    public void Www_ile_gelen_kok_alana_yonlenir()
+    {
+        Assert.Null(_alanlar.Kaydet(_a, "akafe.com"));
+        Assert.Null(_alanlar.Kaydet(_b, "menu.bkafe.com"));
+        Assert.Equal("akafe.com", _alanlar.WwwYonlendirmesi("WWW.akafe.com"));
+        Assert.Null(_alanlar.WwwYonlendirmesi("akafe.com"));           // kendisi zaten doğru adres
+        Assert.Null(_alanlar.WwwYonlendirmesi("www.bilinmeyen.com"));  // kimsenin alanı değil
+        Assert.Null(_alanlar.WwwYonlendirmesi("www.menu.bkafe.com"));  // alt alanın www'si yok
+        Assert.Null(_alanlar.WwwYonlendirmesi("qrmenu.cevikpos.com"));
+        Assert.Equal("a-kafe", _alanlar.Slug("akafe.com"));
     }
 
     public void Dispose()
