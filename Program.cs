@@ -50,6 +50,7 @@ builder.Services.AddSingleton(sp => new ClaudeCevirmen(sp.GetRequiredService<Yap
 // Ücretsiz otomatik çeviri: Azure (ücretsiz katman) → MyMemory (anahtarsız) → varsa Claude (ücretli yedek)
 builder.Services.AddSingleton<EpostaAyari>();
 builder.Services.AddSingleton<IEpostaGonderici, SmtpGonderici>();
+builder.Services.AddSingleton<SistemEpostalari>();
 builder.Services.AddSingleton<CeviriAyari>();
 builder.Services.AddSingleton<CeviriSayaci>();
 builder.Services.AddSingleton(_ =>

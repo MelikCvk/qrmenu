@@ -5,7 +5,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Yonetim;
 
 /// <summary>"Şifremi unuttum" e-postalarını gönderen hesap (ör. noreply@cevikpos.com). Şifre bir daha gösterilmez.</summary>
-public class EpostaModel(EpostaAyari ayar, IEpostaGonderici gonderici, AlanAdlari alanlar) : PageModel
+public class EpostaModel(EpostaAyari ayar, SistemEpostalari eposta, AlanAdlari alanlar) : PageModel
 {
     public EpostaAyari.Degerler Degerler => ayar.Oku();
     public bool Hazir => ayar.Hazir;
@@ -42,8 +42,7 @@ public class EpostaModel(EpostaAyari ayar, IEpostaGonderici gonderici, AlanAdlar
         if (alici.Length is < 3 or > 120 || !alici.Contains('@')) { Hata = "Deneme için geçerli bir e-posta yazın."; return Page(); }
         try
         {
-            await gonderici.Gonder(alici, "Deneme e-postası", "E-posta gönderimi çalışıyor. Müşterileriniz \"Şifremi unuttum\" ile kendi şifrelerini yenileyebilir.",
-                "<p>E-posta gönderimi çalışıyor. Müşterileriniz <strong>“Şifremi unuttum”</strong> ile kendi şifrelerini yenileyebilir.</p>", iptal);
+            await eposta.Deneme(alici, iptal);
             DenemeMesaji = $"✓ Deneme e-postası {alici} adresine gönderildi. Gelmediyse gereksiz (spam) klasörüne bakın.";
         }
         catch (EpostaHatasi ex) { Hata = ex.Message; }

@@ -5,7 +5,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Yonetim;
 
 /// <summary>Yönetici şifresini unuttuysa: kod App_Data/sifre-sifirlama-kodu.txt dosyasına yazılır (Plesk Dosya Yöneticisi).</summary>
-public class SifremiUnuttumModel(HesapDeposu hesap, GirisSiniri sinir, IEpostaGonderici eposta, ILogger<SifremiUnuttumModel> log) : PageModel
+public class SifremiUnuttumModel(HesapDeposu hesap, GirisSiniri sinir, SistemEpostalari eposta) : PageModel
 {
     [BindProperty] public string Kod { get; set; } = "";
     [BindProperty] public string KullaniciAdi { get; set; } = "";
@@ -30,17 +30,7 @@ public class SifremiUnuttumModel(HesapDeposu hesap, GirisSiniri sinir, IEpostaGo
         if (adres.Length == 0 || !eposta.Hazir) return;
         var at = adres.IndexOf('@');
         EpostaIpucu = adres[..Math.Min(1, at)] + "***" + adres[at..];
-        if (kod is null) return;
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await eposta.Gonder(adres, "Yönetici şifre sıfırlama kodu",
-                    $"Yönetici şifre sıfırlama kodunuz: {kod}\n\n30 dakika geçerlidir. Bu isteği siz yapmadıysanız yok sayın.",
-                    $"<p>Yönetici şifre sıfırlama kodunuz:</p><p style=\"font-size:24px;font-weight:bold;letter-spacing:2px\">{kod}</p><p>30 dakika geçerlidir. Bu isteği siz yapmadıysanız yok sayın.</p>");
-            }
-            catch (Exception ex) { log.LogWarning(ex, "Yönetici sıfırlama kodu e-postası gönderilemedi"); }
-        });
+        if (kod is not null) eposta.YoneticiKodu(adres, kod);
     }
 
     public async Task<IActionResult> OnPostAsync()

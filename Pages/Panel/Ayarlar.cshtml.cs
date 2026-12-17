@@ -3,7 +3,7 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Panel;
 
-public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller) : PanelSayfasi
+public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta) : PanelSayfasi
 {
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
@@ -65,6 +65,7 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         if (yeni != yeniTekrar) { SifreHata = "Yeni şifreler aynı değil."; return Page(); }
         SifreHata = hesap.KullaniciSifreDegistir(Oturum.KullaniciId(User), mevcut, yeni, out var guncel);
         if (SifreHata is not null) return Page();
+        eposta.SifreDegisti(guncel!.Eposta, guncel.AdSoyad);
         // Bu cihaz açık kalsın; diğer cihazlar damga değiştiği için çıkış yapar
         await Oturum.IsletmeGirisi(HttpContext, guncel!, hatirla: true);
         MesajVer("Şifreniz değişti. Diğer cihazlardaki oturumlar kapatıldı.");

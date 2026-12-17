@@ -5,7 +5,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages;
 
 /// <summary>İşletme kullanıcısı: yöneticinin ürettiği tek kullanımlık bağlantıyla yeni şifre.</summary>
-public class SifreYenileModel(HesapDeposu hesap, KayitSiniri sinir) : PageModel
+public class SifreYenileModel(HesapDeposu hesap, KayitSiniri sinir, SistemEpostalari eposta) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "k")] public string Kod { get; set; } = "";
     [BindProperty] public string Sifre { get; set; } = "";
@@ -24,6 +24,7 @@ public class SifreYenileModel(HesapDeposu hesap, KayitSiniri sinir) : PageModel
         if (Sifre != SifreTekrar) { Hata = "Şifreler aynı değil."; return Page(); }
         Hata = hesap.KullaniciSifirla(Kod, Sifre, out var k);
         if (k is null) return Page();
+        eposta.SifreDegisti(k.Eposta, k.AdSoyad);
         await Oturum.IsletmeGirisi(HttpContext, k, true);
         return Redirect("/panel");
     }

@@ -9,8 +9,7 @@ namespace QrMenu.Pages;
 /// İşletme kullanıcısı şifresini unuttu: kayıtlı e-postasına 1 saatlik tek kullanımlık bağlantı gider.
 /// E-posta kayıtlı olsun olmasın aynı yanıt verilir; gönderim arka planda yapılır (süreden de anlaşılmaz).
 /// </summary>
-public class SifremiUnuttumModel(HesapDeposu hesap, IEpostaGonderici eposta, KayitSiniri sinir, AlanAdlari alanlar, SiteDeposu site,
-    ILogger<SifremiUnuttumModel> log) : PageModel
+public class SifremiUnuttumModel(HesapDeposu hesap, SistemEpostalari eposta, KayitSiniri sinir) : PageModel
 {
     /// <summary>Aynı adrese art arda e-posta yağdırılmasın.</summary>
     private static readonly ConcurrentDictionary<string, DateTimeOffset> SonGonderim = new(StringComparer.OrdinalIgnoreCase);
@@ -44,13 +43,7 @@ public class SifremiUnuttumModel(HesapDeposu hesap, IEpostaGonderici eposta, Kay
         if (!bekle && hesap.EpostaIleSifirlamaKoduUret(adres) is var (kod, adSoyad, kayitli))
         {
             SonGonderim[adres] = simdi;
-            var baglanti = $"https://{alanlar.AnaAlan}/sifre-yenile?k={Uri.EscapeDataString(kod)}";
-            var (metin, html) = SifreEpostasi.Olustur(adSoyad, baglanti, site.Oku().MarkaAd);
-            _ = Task.Run(async () =>
-            {
-                try { await eposta.Gonder(kayitli, SifreEpostasi.Konu, metin, html); }
-                catch (Exception ex) { log.LogWarning(ex, "Şifre yenileme e-postası gönderilemedi"); }
-            });
+            eposta.SifreBaglantisi(kayitli, adSoyad, kod);
         }
         Gonderildi = true;
         return Page();

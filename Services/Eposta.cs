@@ -120,34 +120,155 @@ public sealed class SmtpGonderici(EpostaAyari ayar, ILogger<SmtpGonderici> log) 
     }
 }
 
-/// <summary>Şifre yenileme e-postası: metni ve HTML'i tek yerde.</summary>
+/// <summary>
+/// Tüm sistem e-postalarının ortak görünümü: üstte marka, beyaz kart, turuncu düğme, altta küçük not.
+/// E-posta istemcileri için tablo düzeni ve satır içi stil (Gmail, Outlook, iOS Mail).
+/// </summary>
+public static class EpostaSablonu
+{
+    private static readonly System.Text.Encodings.Web.HtmlEncoder Kod = System.Text.Encodings.Web.HtmlEncoder.Default;
+
+    /// <param name="logo">PNG/JPEG logonun tam adresi; yoksa marka adı yazıyla.</param>
+    /// <param name="paragraflar">Düz metin; HTML'e kaçışlanarak girer. "**kalın**" desteklenir.</param>
+    /// <param name="bilgi">Düğmenin altındaki gri bilgi kutusu satırları.</param>
+    public static string Html(string marka, string? logo, string baslik, IEnumerable<string> paragraflar,
+        (string Yazi, string Adres)? dugme = null, IEnumerable<string>? bilgi = null, string? altNot = null, string? yedekBaglanti = null)
+    {
+        static string Bicim(string metin) =>
+            System.Text.RegularExpressions.Regex.Replace(Kod.Encode(metin), @"\*\*(.+?)\*\*", "<strong>$1</strong>");
+
+        var ust = logo is null
+            ? $"""<span style="font-size:20px;font-weight:800;color:#ffffff;letter-spacing:.2px">{Kod.Encode(marka)}</span>"""
+            : $"""<img src="{Kod.Encode(logo)}" alt="{Kod.Encode(marka)}" height="40" style="height:40px;border-radius:8px;vertical-align:middle"> <span style="font-size:18px;font-weight:800;color:#ffffff;vertical-align:middle;margin-left:8px">{Kod.Encode(marka)}</span>""";
+
+        var govde = new System.Text.StringBuilder();
+        foreach (var p in paragraflar)
+            govde.Append($"""<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#292524">{Bicim(p)}</p>""");
+        if (dugme is { } d)
+            govde.Append($"""
+                <table role="presentation" cellpadding="0" cellspacing="0" style="margin:22px 0 20px"><tr><td style="border-radius:12px;background:#c2410c">
+                  <a href="{Kod.Encode(d.Adres)}" style="display:inline-block;padding:14px 28px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px">{Kod.Encode(d.Yazi)}</a>
+                </td></tr></table>
+                """);
+        if (bilgi?.ToList() is { Count: > 0 } satirlar)
+        {
+            govde.Append("""<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:4px 0 18px"><tr><td style="background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:14px 16px">""");
+            foreach (var b in satirlar)
+                govde.Append($"""<p style="margin:3px 0;font-size:13px;line-height:1.5;color:#7c2d12">• {Bicim(b)}</p>""");
+            govde.Append("</td></tr></table>");
+        }
+        if (altNot is not null)
+            govde.Append($"""<p style="margin:0;font-size:13px;line-height:1.55;color:#57534e">{Bicim(altNot)}</p>""");
+        if (yedekBaglanti is not null)
+            govde.Append($"""<p style="margin:16px 0 0;font-size:12px;line-height:1.5;color:#78716c">Düğme çalışmazsa bu adresi tarayıcınıza yapıştırın:<br><a href="{Kod.Encode(yedekBaglanti)}" style="color:#c2410c;word-break:break-all">{Kod.Encode(yedekBaglanti)}</a></p>""");
+
+        return $"""
+            <!DOCTYPE html>
+            <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><title>{Kod.Encode(baslik)}</title></head>
+            <body style="margin:0;padding:0;background:#f5f0ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f0ea"><tr><td align="center" style="padding:28px 14px">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+                <tr><td style="background:#1c1917;border-radius:16px 16px 0 0;padding:20px 26px">{ust}</td></tr>
+                <tr><td style="background:#ffffff;border-radius:0 0 16px 16px;padding:28px 26px 26px">
+                  <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:#1c1917">{Kod.Encode(baslik)}</h1>
+                  {govde}
+                </td></tr>
+                <tr><td align="center" style="padding:18px 10px 0;font-size:12px;line-height:1.5;color:#a8a29e">Bu e-posta {Kod.Encode(marka)} tarafından otomatik gönderildi; lütfen yanıtlamayın.</td></tr>
+              </table>
+            </td></tr></table>
+            </body></html>
+            """;
+    }
+}
+
+/// <summary>Şifre e-postaları: yenileme bağlantısı ve "şifreniz değişti" bildirimi.</summary>
 public static class SifreEpostasi
 {
-    public const string Konu = "Şifre yenileme bağlantınız";
+    public const string Konu = "Şifrenizi yenileyin";
+    public const string DegistiKonu = "Şifreniz değiştirildi";
 
-    public static (string Metin, string Html) Olustur(string adSoyad, string baglanti, string marka)
+    public static (string Metin, string Html) Olustur(string adSoyad, string baglanti, string marka, string? logo = null)
     {
-        var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
         var metin = $"""
             Merhaba {adSoyad},
 
-            {marka} işletme paneli için şifre yenileme isteği aldık. Yeni şifrenizi belirlemek için bağlantıyı açın:
+            {marka} işletme paneliniz için şifre yenileme isteği aldık. Yeni şifrenizi belirlemek için bu bağlantıyı açın:
 
             {baglanti}
 
-            Bağlantı 1 saat geçerlidir ve yalnızca bir kez kullanılabilir.
+            • Bağlantı 1 saat geçerlidir.
+            • Yalnızca bir kez kullanılabilir; şifrenizi değiştirdiğiniz anda geçersiz olur.
+            • Yeni bir bağlantı isterseniz bu bağlantı da geçersiz olur.
+
             Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.
             """;
-        var html = $"""
-            <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1c1917;line-height:1.5">
-              <p style="font-size:18px;font-weight:bold;margin:0 0 16px">{enc.Encode(marka)}</p>
-              <p>Merhaba {enc.Encode(adSoyad)},</p>
-              <p>İşletme paneliniz için şifre yenileme isteği aldık. Yeni şifrenizi belirlemek için düğmeye basın:</p>
-              <p style="margin:24px 0"><a href="{enc.Encode(baglanti)}" style="background:#c2410c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:10px;font-weight:bold;display:inline-block">Yeni şifre belirle</a></p>
-              <p style="font-size:13px;color:#57534e">Bağlantı 1 saat geçerlidir ve yalnızca bir kez kullanılabilir. Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.</p>
-              <p style="font-size:12px;color:#78716c;word-break:break-all">Düğme çalışmazsa: {enc.Encode(baglanti)}</p>
-            </div>
-            """;
+        var html = EpostaSablonu.Html(marka, logo, "Şifrenizi yenileyin",
+            [$"Merhaba **{adSoyad}**,", "İşletme paneliniz için şifre yenileme isteği aldık. Aşağıdaki düğmeyle yeni şifrenizi belirleyebilirsiniz."],
+            ("Yeni şifre belirle", baglanti),
+            ["Bağlantı **1 saat** geçerlidir.", "**Tek kullanımlıktır:** şifrenizi değiştirdiğiniz anda geçersiz olur.", "Yeni bir bağlantı isterseniz bu bağlantı da geçersiz olur."],
+            "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz; şifreniz değişmez.",
+            baglanti);
         return (metin, html);
     }
+
+    public static (string Metin, string Html) Degisti(string adSoyad, string zaman, string girisAdresi, string sifirlamaAdresi, string marka, string? logo = null)
+    {
+        var metin = $"""
+            Merhaba {adSoyad},
+
+            {marka} işletme panelinizin şifresi {zaman} tarihinde değiştirildi. Diğer cihazlardaki oturumlarınız kapatıldı.
+
+            Bu değişikliği siz yaptıysanız bir şey yapmanıza gerek yok.
+            Siz yapmadıysanız hemen yeni şifre belirleyin: {sifirlamaAdresi}
+            """;
+        var html = EpostaSablonu.Html(marka, logo, "Şifreniz değiştirildi",
+            [$"Merhaba **{adSoyad}**,", $"İşletme panelinizin şifresi **{zaman}** tarihinde değiştirildi. Güvenliğiniz için diğer cihazlardaki oturumlarınız kapatıldı."],
+            ("Panele giriş yap", girisAdresi),
+            ["Bu değişikliği siz yaptıysanız bir şey yapmanıza gerek yok.", $"**Siz yapmadıysanız** hemen “Şifremi unuttum” ile yeni şifre belirleyin."],
+            null, null);
+        return (metin, html);
+    }
+}
+
+/// <summary>Sistem e-postalarını hazırlayıp arka planda gönderir (istek beklemez; hata kayda düşer).</summary>
+public sealed class SistemEpostalari(IEpostaGonderici gonderici, AlanAdlari alanlar, MarkaAyari marka, TimeProvider zaman, ILogger<SistemEpostalari> log)
+{
+    public bool Hazir => gonderici.Hazir;
+
+    private string Ana => $"https://{alanlar.AnaAlan}";
+    private string MarkaAdi => marka.Oku().MarkaAdi;
+    /// <summary>E-posta istemcileri SVG/WebP göstermez: yalnızca PNG/JPEG logo kullanılır.</summary>
+    private string? Logo => marka.Logo() is (_, "image/png" or "image/jpeg") ? Ana + "/site-ikonu" : null;
+
+    private void Gonder(string alici, string konu, (string Metin, string Html) icerik) => _ = Task.Run(async () =>
+    {
+        try { await gonderici.Gonder(alici, konu, icerik.Metin, icerik.Html); }
+        catch (Exception ex) { log.LogWarning(ex, "\"{Konu}\" e-postası gönderilemedi", konu); }
+    });
+
+    public void SifreBaglantisi(string alici, string adSoyad, string kod) =>
+        Gonder(alici, SifreEpostasi.Konu, SifreEpostasi.Olustur(adSoyad, $"{Ana}/sifre-yenile?k={Uri.EscapeDataString(kod)}", MarkaAdi, Logo));
+
+    public void SifreDegisti(string alici, string adSoyad)
+    {
+        if (!Hazir) return;
+        var an = TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), TurkiyeSaati).ToString("dd.MM.yyyy HH:mm");
+        Gonder(alici, SifreEpostasi.DegistiKonu, SifreEpostasi.Degisti(adSoyad, an, Ana + "/giris", Ana + "/sifremi-unuttum", MarkaAdi, Logo));
+    }
+
+    public void YoneticiKodu(string alici, string kod) => Gonder(alici, "Yönetici şifre sıfırlama kodu", (
+        $"Yönetici şifre sıfırlama kodunuz: {kod}\n\n30 dakika geçerlidir ve bir kez kullanılır. Bu isteği siz yapmadıysanız yok sayın.",
+        EpostaSablonu.Html(MarkaAdi, Logo, "Yönetici şifre sıfırlama kodu",
+            ["Yönetim panelinin şifre sıfırlama sayfasına bu kodu yazın:", $"**{kod}**"],
+            null, ["Kod **30 dakika** geçerlidir ve bir kez kullanılır."], "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.")));
+
+    public async Task Deneme(string alici, CancellationToken iptal) => await gonderici.Gonder(alici, "Deneme e-postası",
+        "E-posta gönderimi çalışıyor. Müşterileriniz \"Şifremi unuttum\" ile kendi şifrelerini yenileyebilir.",
+        EpostaSablonu.Html(MarkaAdi, Logo, "E-posta gönderimi çalışıyor ✓",
+            ["Müşterileriniz giriş sayfasındaki **“Şifremi unuttum”** ile şifrelerini artık kendileri yenileyebilir."]), iptal);
+
+    private static readonly TimeZoneInfo TurkiyeSaati =
+        TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Istanbul", out var tz) ? tz
+        : TimeZoneInfo.TryFindSystemTimeZoneById("Turkey Standard Time", out tz) ? tz
+        : TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "TRT", "TRT");
 }
