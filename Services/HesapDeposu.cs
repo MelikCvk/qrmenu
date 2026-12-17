@@ -327,6 +327,11 @@ public sealed partial class HesapDeposu
                 hata = "Bu kısa adla bir işletme zaten var.";
                 return null;
             }
+            if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM EskiSlug WHERE Slug = $s", ("$s", slug))) > 0)
+            {
+                hata = "Bu kısa ad daha önce başka bir işletmede kullanıldı; eski QR'ları oraya yönlendiği için verilemez.";
+                return null;
+            }
             var anahtar = YeniKayitAnahtari();
             var simdi = Saat.SimdiMs(_zaman);
             var id = (long)Veritabani.Calistir(b, """
@@ -335,6 +340,37 @@ public sealed partial class HesapDeposu
                 """, ("$s", slug), ("$a", ad), ("$g", Anahtar.Uret(24)), ("$k", Sifre.KodOzeti(anahtar)),
                 ("$son", simdi + (long)AnahtarSuresi.TotalMilliseconds), ("$o", simdi))!;
             return (id, anahtar);
+        }
+    }
+
+    /// <summary>
+    /// Kısa adı (menü adresi) değiştirir. Eski ad bu işletmeye kalıcı olarak ayrılır ve yeni adrese yönlenir:
+    /// basılı QR'lar, garson ekranı ve paylaşılan bağlantılar çalışmaya devam eder.
+    /// </summary>
+    public string? SlugDegistir(long isletmeId, string? yeni)
+    {
+        var slug = (yeni ?? "").Trim().ToLowerInvariant();
+        if (!SlugDeseni().IsMatch(slug)) return "Kısa ad 3–40 karakter olmalı; yalnızca küçük harf (Türkçe karakter olmadan), rakam ve tire.";
+        if (AyrilmisAdlar.Contains(slug) || DemoPanel.DemoMu(slug)) return "Bu kısa ad sistemde kullanılıyor, başka bir ad seçin.";
+        lock (_kilit)
+        {
+            using var b = _db.Ac();
+            using var islem = b.BeginTransaction();
+            if (Veritabani.Calistir(b, "SELECT Slug FROM Isletme WHERE Id = $i AND DemoBitis IS NULL", ("$i", isletmeId)) is not string eski)
+                return "İşletme bulunamadı.";
+            if (eski == slug) return null;
+            if (eski == DemoVeri.Slug) return "Örnek Kafe'nin kısa adı değiştirilemez (demo paneller ona bağlı).";
+            if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Isletme WHERE Slug = $s", ("$s", slug))) > 0)
+                return "Bu kısa adla bir işletme zaten var.";
+            if (Veritabani.Calistir(b, "SELECT IsletmeId FROM EskiSlug WHERE Slug = $s", ("$s", slug)) is long sahibi && sahibi != isletmeId)
+                return "Bu kısa ad daha önce başka bir işletmede kullanıldı; eski QR'ları oraya yönlendiği için verilemez.";
+            Veritabani.Calistir(b, "DELETE FROM EskiSlug WHERE Slug = $s", ("$s", slug)); // kendi eski adına geri dönüyor
+            Veritabani.Calistir(b, "INSERT OR REPLACE INTO EskiSlug (Slug, IsletmeId, Tarih) VALUES ($e, $i, $t)",
+                ("$e", eski), ("$i", isletmeId), ("$t", Saat.SimdiMs(_zaman)));
+            Veritabani.Calistir(b, "UPDATE Isletme SET Slug = $s WHERE Id = $i", ("$s", slug), ("$i", isletmeId));
+            islem.Commit();
+            _log.LogInformation("İşletme {Id} kısa adı değişti: {Eski} → {Yeni}", isletmeId, eski, slug);
+            return null;
         }
     }
 

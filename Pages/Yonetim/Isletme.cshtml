@@ -80,6 +80,19 @@
     </section>
 </div>
 
+<section class="kutu" aria-labelledby="adres-baslik">
+    <h2 id="adres-baslik">Menü adresi</h2>
+    <p><a href="/@i.Slug" target="_blank" rel="noopener"><strong>@Model.AnaAlan/@i.Slug</strong> ↗</a></p>
+    <form method="post" asp-page-handler="Slug" asp-route-id="@i.Id" class="satir-form">
+        <div class="alan">
+            <label for="slug">Kısa adı değiştir</label>
+            <input id="slug" name="slug" type="text" value="@i.Slug" maxlength="40" pattern="[a-z0-9\-]{3,40}" required autocomplete="off" spellcheck="false">
+            <small>İşletme adını değiştirmek için gerek yok; ad menüde ayrıca yazar. Değiştirirseniz eski adres ve basılı QR'lar yeni adrese yönlenir.</small>
+        </div>
+        <button type="submit" class="dugme dugme-cizgi" data-onay="Menü adresi değişsin mi? Eski adres ve basılı QR'lar yeni adrese yönlenmeye devam eder.">Değiştir</button>
+    </form>
+</section>
+
 <section class="kutu" aria-labelledby="alan-baslik">
     <h2 id="alan-baslik">Alan adı</h2>
     @if (Model.AlanHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.AlanHata</p> }

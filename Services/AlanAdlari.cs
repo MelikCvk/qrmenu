@@ -21,6 +21,9 @@ public sealed partial class AlanAdlari(Veritabani db, IConfiguration ayar, TimeP
     private static readonly TimeSpan OnbellekSuresi = TimeSpan.FromMinutes(1);
     private readonly ConcurrentDictionary<string, (string? Slug, DateTimeOffset Bitis)> _onbellek = new();
 
+    /// <summary>Kısa ad değişince alan adı → kısa ad eşlemesi hemen yenilensin.</summary>
+    public void OnbellekTemizle() => _onbellek.Clear();
+
     /// <summary>Gelen Host bir müşterinin alan adıysa işletmenin kısa adı; değilse null.</summary>
     public string? Slug(string host)
     {

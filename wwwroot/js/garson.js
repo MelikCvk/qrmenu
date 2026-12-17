@@ -18,7 +18,12 @@
         if (!ios || uygulamada) history.replaceState(null, "", location.pathname);
     } else {
         anahtar = localStorage.getItem(DEPO) || "";
+        // Kısa ad değiştiyse eski adla kaydedilmiş anahtarı yeni ada taşı
+        const eski = new URLSearchParams(location.search).get("eski");
+        const eskiAnahtar = !anahtar && eski && localStorage.getItem(`garson:${eski}`);
+        if (eskiAnahtar) { anahtar = eskiAnahtar; localStorage.setItem(DEPO, anahtar); }
     }
+    if (location.search.includes("eski=")) history.replaceState(null, "", location.pathname + location.hash);
     // Android'de ana ekrana eklenen garson ekranı da anahtarla açılsın
     const bildirim = document.querySelector('link[rel="manifest"]');
     if (bildirim && anahtar) bildirim.href += "&k=" + encodeURIComponent(anahtar);

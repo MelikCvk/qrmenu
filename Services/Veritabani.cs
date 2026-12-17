@@ -84,6 +84,7 @@ public sealed class Veritabani
         if (surum < 14) Adim(b, 14, V14);
         if (surum < 15) Adim(b, 15, V15);
         if (surum < 16) Adim(b, 16, V16);
+        if (surum < 17) Adim(b, 17, V17);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -253,6 +254,18 @@ public sealed class Veritabani
     /// <summary>Yönetici kurtarma e-postası: şifre sıfırlama kodu buraya da gönderilir.</summary>
     private const string V16 = """
         ALTER TABLE Yonetici ADD COLUMN Eposta TEXT NOT NULL DEFAULT '';
+        """;
+
+    /// <summary>
+    /// Kısa adı değişen işletmenin eski adları: basılı QR'lar ve paylaşılan bağlantılar yeni adrese yönlenir.
+    /// Eski ad başka işletmeye asla verilmez (yoksa eski QR'lar başkasının menüsünü açardı).
+    /// </summary>
+    private const string V17 = """
+        CREATE TABLE EskiSlug (
+            Slug      TEXT    PRIMARY KEY COLLATE NOCASE,
+            IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Tarih     INTEGER NOT NULL
+        );
         """;
 
     private const string V8 = """

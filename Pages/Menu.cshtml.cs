@@ -27,12 +27,16 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
     {
         if (anahtar is not null)
         {
-            if (anahtar.Length > 64 || menu.AktifMasa(isletme, anahtar) is not ({ } i, { } m)) return NotFound();
+            if (anahtar.Length > 64) return NotFound();
+            if (menu.AktifMasa(isletme, anahtar) is not ({ } i, { } m))
+                // Kısa adı değişmiş işletmenin basılı QR'ı: yeni adrese
+                return menu.GuncelSlug(isletme) is { } yeni ? Redirect($"/{yeni}/m/{Uri.EscapeDataString(anahtar)}{Request.QueryString}") : NotFound();
             (Isletme, Masa) = (i, m);
         }
         else
         {
-            if (menu.AktifIsletme(isletme) is not { } i) return NotFound();
+            if (menu.AktifIsletme(isletme) is not { } i)
+                return menu.GuncelSlug(isletme) is { } yeni ? Redirect($"/{yeni}{Request.QueryString}") : NotFound();
             Isletme = i;
         }
 

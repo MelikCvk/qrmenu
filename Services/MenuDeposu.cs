@@ -20,6 +20,13 @@ public sealed class MenuDeposu(Veritabani db)
 
     public (Isletme, Masa)? AktifMasa(string slug, string anahtar) => MasaBul(slug, anahtar) is ({ Aktif: true }, _) s ? s : null;
 
+    /// <summary>Eski kısa ad ise işletmenin güncel kısa adı (yönlendirme için); değilse null.</summary>
+    public string? GuncelSlug(string eski)
+    {
+        using var b = db.Ac();
+        return Veritabani.Calistir(b, "SELECT i.Slug FROM EskiSlug e JOIN Isletme i ON i.Id = e.IsletmeId WHERE e.Slug = $s", ("$s", eski)) as string;
+    }
+
     public Isletme? IsletmeBul(long id)
     {
         using var b = db.Ac();

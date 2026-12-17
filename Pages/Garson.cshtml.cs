@@ -14,7 +14,8 @@ public class GarsonModel(MenuDeposu menu) : PageModel
 
     public IActionResult OnGet(string isletme)
     {
-        if (menu.AktifIsletme(isletme) is not { } i) return NotFound();
+        if (menu.AktifIsletme(isletme) is not { } i)
+            return menu.GuncelSlug(isletme) is { } yeni ? Redirect($"/garson/{yeni}?eski={Uri.EscapeDataString(isletme.ToLowerInvariant())}") : NotFound(); // #anahtar tarayıcıda kalır; ?eski= cihazda kayıtlı anahtarı taşır
         Isletme = i;
         return Page();
     }

@@ -86,6 +86,17 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
         return Redirect($"/yonetim/isletme/{id}");
     }
 
+    public IActionResult OnPostSlug(long id, string? slug)
+    {
+        if (hesap.SlugDegistir(id, slug) is { } hata) TempData["Mesaj"] = hata;
+        else
+        {
+            alanlar.OnbellekTemizle();
+            TempData["Mesaj"] = $"Menü adresi değişti: {alanlar.AnaAlan}/{(slug ?? "").Trim().ToLowerInvariant()}. Eski adres ve basılı QR'lar yeni adrese yönlenir.";
+        }
+        return Redirect($"/yonetim/isletme/{id}");
+    }
+
     public IActionResult OnPostAnahtarYenile(long id)
     {
         if (hesap.AnahtarYenile(id) is { } a) TempData["YeniAnahtar"] = a;

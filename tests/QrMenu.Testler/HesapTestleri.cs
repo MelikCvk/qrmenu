@@ -278,6 +278,71 @@ public sealed class HesapTestleri : IDisposable
         Assert.Null(_hesap.YoneticiSifirla(kod, "", "yeni-guclu-sifre", out _));
     }
 
+    [Fact]
+    public void Isletme_adi_degisince_kisa_ad_ve_QR_adresi_ayni_kalir()
+    {
+        var (id, anahtar) = Ekle("Liman Restoran", "liman");
+        Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(anahtar, "Ali Liman", "ali@example.com", "liman-sifresi-1"));
+        var panel = new PanelDeposu(new Veritabani(_yollar));
+        Assert.Null(panel.BilgileriKaydet(id, "Liman Balık Evi", null, null));
+        var i = _menu.IsletmeBul(id)!;
+        Assert.Equal(("Liman Balık Evi", "liman"), (i.Ad, i.Slug));
+        Assert.NotNull(_menu.AktifIsletme("liman"));
+    }
+
+    [Fact]
+    public void Kisa_ad_degisince_eski_ad_yeniye_yonlenir_ve_baskasina_verilmez()
+    {
+        var (a, anahtarA) = Ekle("Liman Restoran", "liman");
+        Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(anahtarA, "Ali Liman", "ali@example.com", "liman-sifresi-1"));
+        var (b, _) = Ekle("Deniz Kafe", "deniz");
+
+        Assert.Null(_hesap.SlugDegistir(a, " Liman-Balik "));
+        Assert.Equal("liman-balik", _menu.IsletmeBul(a)!.Slug);
+        Assert.Null(_menu.AktifIsletme("liman"));
+        Assert.Equal("liman-balik", _menu.GuncelSlug("liman"));          // eski adres → yeni adres
+        Assert.Equal("liman-balik", _menu.GuncelSlug("LIMAN"));
+        Assert.Null(_menu.GuncelSlug("deniz"));                          // güncel ad yönlendirme değildir
+
+        // İkinci değişiklikte de en eski ad güncel adrese gider (zincir yok)
+        Assert.Null(_hesap.SlugDegistir(a, "liman-balik-evi"));
+        Assert.Equal("liman-balik-evi", _menu.GuncelSlug("liman"));
+        Assert.Equal("liman-balik-evi", _menu.GuncelSlug("liman-balik"));
+
+        // Eski adlar başka işletmeye verilmez: eski QR'lar yanlış menüyü açmasın
+        Assert.Contains("başka bir işletmede", _hesap.SlugDegistir(b, "liman"));
+        Assert.Null(_hesap.IsletmeEkle("Yeni Yer", "liman-balik", out var hata));
+        Assert.Contains("başka bir işletmede", hata);
+        Assert.Contains("zaten var", _hesap.SlugDegistir(b, "liman-balik-evi"));
+
+        // Kendi eski adına dönebilir; yönlendirme kaydı kalkar
+        Assert.Null(_hesap.SlugDegistir(a, "liman"));
+        Assert.Null(_menu.GuncelSlug("liman"));
+        Assert.Equal("liman", _menu.GuncelSlug("liman-balik-evi"));
+        Assert.NotNull(_menu.AktifIsletme("liman"));
+    }
+
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("Çay Ocağı")]
+    [InlineData("panel")]
+    [InlineData("yonetim")]
+    [InlineData("sifremi-unuttum")]
+    public void Gecersiz_ya_da_ayrilmis_kisa_ad_reddedilir(string slug)
+    {
+        var (a, _) = Ekle("Liman Restoran", "liman");
+        Assert.NotNull(_hesap.SlugDegistir(a, slug));
+        Assert.Equal("liman", _menu.IsletmeBul(a)!.Slug);
+    }
+
+    [Fact]
+    public void Ornek_kafenin_kisa_adi_degistirilemez()
+    {
+        var (a, _) = Ekle("Örnek Kafe", DemoVeri.Slug);
+        Assert.NotNull(_hesap.SlugDegistir(a, "baska-kafe"));
+        Assert.Equal(DemoVeri.Slug, _menu.IsletmeBul(a)!.Slug);
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
