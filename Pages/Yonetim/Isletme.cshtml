@@ -8,69 +8,95 @@
 <p><a href="/yonetim">← İşletmeler</a></p>
 <div>
     <h1>@i.Ad <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span></h1>
+    <p class="panel-aciklama">@Model.AnaAlan/@i.Slug</p>
 </div>
 @if (Model.Mesaj is not null) { <p class="uyari-kutu bilgi" role="status">@Model.Mesaj</p> }
 
 @if (Model.YeniAnahtar is not null)
 {
+    var davet = $"Merhaba, {i.Ad} için QR menü hesabınız hazır.\n\nKayıt bağlantınız (14 gün geçerli, tek kullanımlık):\n{kayitAdresi}\n\nBağlantıyı açıp adınızı, e-postanızı ve şifrenizi belirlemeniz yeterli.";
     <section class="kutu kutu-koyu" aria-labelledby="anahtar-baslik">
-        <h2 id="anahtar-baslik">Kayıt anahtarı</h2>
-        <p class="panel-aciklama">Bu anahtar <strong>yalnızca şimdi</strong> gösteriliyor. Müşteriye iletin; 14 gün içinde ve bir kez kullanılabilir.</p>
-        <p class="anahtar-goster" id="anahtar">@Model.YeniAnahtar</p>
-        <div class="alan">
-            <span class="panel-aciklama">Doğrudan kayıt bağlantısı (anahtar içinde):</span>
-            <span class="kod" id="kayit-adresi">@kayitAdresi</span>
-        </div>
+        <h2 id="anahtar-baslik">Müşteriye gönderin</h2>
+        <p class="panel-aciklama">Kayıt bağlantısı <strong>yalnızca şimdi</strong> gösteriliyor. 14 gün içinde ve bir kez kullanılabilir.</p>
         <div class="satir-dugmeler">
-            <button type="button" class="dugme dugme-kucuk dugme-amber" data-kopyala="anahtar">Anahtarı kopyala</button>
-            <button type="button" class="dugme dugme-kucuk dugme-cizgi-acik" data-kopyala="kayit-adresi">Bağlantıyı kopyala</button>
+            <a class="dugme dugme-amber" href="https://wa.me/?text=@Uri.EscapeDataString(davet)" target="_blank" rel="noopener">WhatsApp'tan gönder</a>
+            <button type="button" class="dugme dugme-cizgi-acik" data-kopyala="kayit-adresi">Bağlantıyı kopyala</button>
         </div>
+        <details>
+            <summary class="panel-aciklama">Anahtarı ve bağlantıyı göster</summary>
+            <p class="anahtar-goster" id="anahtar">@Model.YeniAnahtar</p>
+            <span class="kod" id="kayit-adresi">@kayitAdresi</span>
+            <div class="satir-dugmeler"><button type="button" class="dugme dugme-kucuk dugme-cizgi-acik" data-kopyala="anahtar">Anahtarı kopyala</button></div>
+        </details>
     </section>
 }
 
 @if (Model.SifirlamaKodu is not null)
 {
+    var sifirlamaAdresi = Gorunum.TamAdres(Request, "/sifre-yenile?k=" + Uri.EscapeDataString(Model.SifirlamaKodu));
+    var sifreMesaji = $"Merhaba, {i.Ad} QR menü paneliniz için şifre yenileme bağlantınız (24 saat geçerli, tek kullanımlık):\n{sifirlamaAdresi}";
     <section class="kutu kutu-koyu" aria-labelledby="sifirlama-baslik">
         <h2 id="sifirlama-baslik">Şifre yenileme bağlantısı</h2>
         <p class="panel-aciklama">Bu bağlantı <strong>yalnızca şimdi</strong> gösteriliyor. @i.Eposta adresinin sahibine iletin; 24 saat içinde ve bir kez kullanılabilir. Yeni şifre kaydedilince açık oturumlar kapanır.</p>
-        <span class="kod" id="sifirlama-adresi">@Gorunum.TamAdres(Request, "/sifre-yenile?k=" + Uri.EscapeDataString(Model.SifirlamaKodu))</span>
+        <span class="kod" id="sifirlama-adresi">@sifirlamaAdresi</span>
         <div class="satir-dugmeler">
-            <button type="button" class="dugme dugme-kucuk dugme-amber" data-kopyala="sifirlama-adresi">Bağlantıyı kopyala</button>
+            <a class="dugme dugme-kucuk dugme-amber" href="https://wa.me/?text=@Uri.EscapeDataString(sifreMesaji)" target="_blank" rel="noopener">WhatsApp'tan gönder</a>
+            <button type="button" class="dugme dugme-kucuk dugme-cizgi-acik" data-kopyala="sifirlama-adresi">Bağlantıyı kopyala</button>
         </div>
     </section>
 }
+
+<section class="kutu" aria-labelledby="hizli-baslik">
+    <h2 id="hizli-baslik">Ne yapmak istiyorsunuz?</h2>
+    <div class="hizli-islemler">
+        @if (i.Durum == IsletmeDurumu.KayitBekliyor)
+        {
+            <form method="post" asp-page-handler="AnahtarYenile" asp-route-id="@i.Id">
+                <button type="submit" class="hizli-islem birincil"><strong>Kayıt bağlantısı gönder</strong><span>Müşteri hesabını bununla açar. Yenisi üretilince eskisi geçersiz olur.</span></button>
+            </form>
+        }
+        @if (i.Eposta is not null)
+        {
+            <form method="post" asp-page-handler="Panel" asp-route-id="@i.Id">
+                <button type="submit" class="hizli-islem @(i.Durum == IsletmeDurumu.Aktif ? "birincil" : "")"><strong>Menüsünü düzenle</strong><span>Müşterinin paneline girin: ürün, fiyat, fotoğraf, masa QR'ları.</span></button>
+            </form>
+        }
+        @if (i.Durum == IsletmeDurumu.Aktif)
+        {
+            <a class="hizli-islem" href="/@i.Slug" target="_blank" rel="noopener"><strong>Menüyü aç ↗</strong><span>Misafirin gördüğü menü.</span></a>
+        }
+        else if (i.Durum == IsletmeDurumu.KayitBekliyor)
+        {
+            <p class="panel-aciklama">Menü, müşteri kayıt olunca yayına girer. Anahtar bitişi: @Gorunum.Tarih(i.AnahtarSonu)</p>
+        }
+    </div>
+</section>
 
 <div class="izgara-2">
     <section class="kutu" aria-labelledby="bilgi-baslik">
         <h2 id="bilgi-baslik">Bilgiler</h2>
         <dl class="bilgi-listesi">
-            <dt>Menü adresi</dt><dd>@if (i.Durum == IsletmeDurumu.Aktif) { <a href="/@i.Slug" target="_blank" rel="noopener">/@i.Slug</a> } else { <span>/@i.Slug</span> }</dd>
             <dt>Hesap sahibi</dt><dd>@(i.Eposta is null ? "Henüz kayıt olmadı" : $"{i.AdSoyad} · {i.Eposta}")</dd>
             <dt>Son giriş</dt><dd>@Gorunum.Tarih(i.SonGiris)</dd>
             <dt>Eklenme</dt><dd>@Gorunum.Tarih(i.Olusturma)</dd>
-            @if (i.Durum == IsletmeDurumu.KayitBekliyor)
-            {
-                <dt>Anahtar bitişi</dt><dd>@Gorunum.Tarih(i.AnahtarSonu)</dd>
-            }
         </dl>
     </section>
 
     <section class="kutu" aria-labelledby="islem-baslik">
-        <h2 id="islem-baslik">İşlemler</h2>
+        <h2 id="islem-baslik">Hesap</h2>
         @if (i.Durum == IsletmeDurumu.KayitBekliyor)
         {
-            <p class="panel-aciklama">Müşteri anahtarı kaybettiyse ya da süresi dolduysa yeni anahtar üretin. Eski anahtar geçersiz olur.</p>
-            <form method="post" asp-page-handler="AnahtarYenile" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana">Yeni anahtar üret</button></form>
+            <p class="panel-aciklama">Müşteri henüz kayıt olmadı. Bağlantıyı kaybettiyse ya da süresi dolduysa yukarıdan yenisini gönderin.</p>
         }
         else if (i.Durum == IsletmeDurumu.Aktif)
         {
-            <p class="panel-aciklama">Askıya alınan işletmenin menüsü, garson çağrıları ve paneli kapanır. Veriler silinmez.</p>
-            <form method="post" asp-page-handler="Durum" asp-route-id="@i.Id" asp-route-askiya="true"><button type="submit" class="dugme dugme-cizgi">Askıya al</button></form>
             @if (i.Eposta is not null)
             {
-                <p class="panel-aciklama">Müşteri şifresini unuttuysa yenileme bağlantısı üretin (24 saat, tek kullanım). Önceki bağlantı geçersiz olur.</p>
-                <form method="post" asp-page-handler="Sifirlama" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana">Şifre yenileme bağlantısı üret</button></form>
+                <p class="panel-aciklama">Müşteri şifresini unuttuysa yenileme bağlantısı üretin (24 saat, tek kullanım).</p>
+                <form method="post" asp-page-handler="Sifirlama" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-cizgi dugme-kucuk">Şifre yenileme bağlantısı üret</button></form>
             }
+            <p class="panel-aciklama">Askıya alınan işletmenin menüsü, garson çağrıları ve paneli kapanır. Veriler silinmez.</p>
+            <form method="post" asp-page-handler="Durum" asp-route-id="@i.Id" asp-route-askiya="true"><button type="submit" class="dugme dugme-cizgi dugme-kucuk" data-onay="@i.Ad askıya alınsın mı? Menüsü kapanır, veriler silinmez.">Askıya al</button></form>
         }
         else
         {
@@ -80,21 +106,23 @@
     </section>
 </div>
 
-<section class="kutu" aria-labelledby="adres-baslik">
-    <h2 id="adres-baslik">Menü adresi</h2>
+<details class="kutu katlanir" @(Model.Alan is not null || Model.AlanHata is not null ? "open" : "")>
+<summary><h2>Menü adresi ve alan adı</h2><span class="panel-aciklama">@Model.AnaAlan/@i.Slug@(Model.Alan is { } oa ? " · " + oa.Alan : "")</span></summary>
+<section aria-labelledby="adres-baslik">
+    <h3 id="adres-baslik">Menü adresi</h3>
     <p><a href="/@i.Slug" target="_blank" rel="noopener"><strong>@Model.AnaAlan/@i.Slug</strong> ↗</a></p>
     <form method="post" asp-page-handler="Slug" asp-route-id="@i.Id" class="satir-form">
         <div class="alan">
             <label for="slug">Kısa adı değiştir</label>
             <input id="slug" name="slug" type="text" value="@i.Slug" maxlength="40" pattern="[a-z0-9\-]{3,40}" required autocomplete="off" spellcheck="false">
-            <small>İşletme adını değiştirmek için gerek yok; ad menüde ayrıca yazar. Değiştirirseniz eski adres ve basılı QR'lar yeni adrese yönlenir.</small>
+            <small>İşletme adı değişince bunu değiştirmeye gerek yok. Değiştirirseniz eski adres ve basılı QR'lar yeni adrese yönlenir.</small>
         </div>
         <button type="submit" class="dugme dugme-cizgi" data-onay="Menü adresi değişsin mi? Eski adres ve basılı QR'lar yeni adrese yönlenmeye devam eder.">Değiştir</button>
     </form>
 </section>
 
-<section class="kutu" aria-labelledby="alan-baslik">
-    <h2 id="alan-baslik">Alan adı</h2>
+<section aria-labelledby="alan-baslik">
+    <h3 id="alan-baslik">Firmanın kendi domaini</h3>
     @if (Model.AlanHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.AlanHata</p> }
     @{
         var k = Model.Kurulum;
@@ -172,7 +200,7 @@
         <div class="satir-dugmeler">
             <form method="post" asp-page-handler="AlanYayin" asp-route-id="@i.Id" asp-route-aktif="@(!a.Aktif)">
                 <button type="submit" class="dugme dugme-kucuk dugme-cizgi"
-                        data-onay="@(a.Aktif ? "Yayından alınsın mı? Yeni QR'lar ana adresle üretilir; basılmış QR'lar bu alan adı çalıştıkça çalışmaya devam eder." : "Elle yayına alınsın mı? Müşterinin QR'ları bundan sonra bu adresle üretilir. (Adres açılmıyorsa menü açılmaz.)")">
+                        data-onay="@(a.Aktif ? "Yayından alınsın mı? Menü bu alan adında açılmaz; masa QR'ları ana adresle çalışmaya devam eder." : "Elle yayına alınsın mı? Menü bu alan adında da açılır; masa QR'ları ana adresle kalır.")">
                     @(a.Aktif ? "Yayından al" : "Elle yayına al")
                 </button>
             </form>
@@ -180,7 +208,7 @@
     }
     else
     {
-        <p class="panel-aciklama">Menü <strong>@Model.AnaAlan/@i.Slug</strong> adresinde açılıyor; ek bir şey gerekmez. Firmanın <strong>kendi domaini</strong> varsa aşağıya yazın: firmaya göndereceğiniz DNS kaydı çıkar, kayıt açılınca @(Model.PleskBagli ? "Plesk ve SSL kendiliğinden kurulur" : "Plesk bağlıysa Plesk ve SSL kendiliğinden kurulur"). Basılı QR'lar her iki adreste de çalışır.</p>
+        <p class="panel-aciklama">Menü <strong>@Model.AnaAlan/@i.Slug</strong> adresinde açılıyor; ek bir şey gerekmez. Firmanın <strong>kendi domaini</strong> varsa aşağıya yazın: firmaya göndereceğiniz DNS kaydı çıkar, kayıt açılınca @(Model.PleskBagli ? "Plesk ve SSL kendiliğinden kurulur" : "Plesk bağlıysa Plesk ve SSL kendiliğinden kurulur"). Masa QR'ları her zaman ana adresle basılır; domainin süresi dolsa da çalışır.</p>
     }
     <form method="post" asp-page-handler="Alan" asp-route-id="@i.Id" class="satir-form">
         <div class="alan">
@@ -191,6 +219,7 @@
         <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
     </form>
 </section>
+</details>
 
 @section Betik {
     <script src="~/js/yonetim.js" asp-append-version="true" defer></script>

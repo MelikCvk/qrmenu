@@ -492,6 +492,20 @@ public sealed partial class HesapDeposu
     /// Örnek Kafe'yi (ana sayfa ve demoların şablonu) yönetimden düzenlemek için sistem kullanıcısı.
     /// Şifresi yok; yalnızca yönetici oturumundan açılır.
     /// </summary>
+    /// <summary>Yöneticinin müşterinin paneline girmesi için işletmenin hesap sahibi (kayıt olmadıysa null).</summary>
+    public Kullanici? IsletmeKullanicisi(long isletmeId)
+    {
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT u.Id, u.AdSoyad, u.Eposta, u.Damga FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
+            WHERE u.IsletmeId = $i AND i.DemoBitis IS NULL ORDER BY u.Id LIMIT 1
+            """;
+        k.Parameters.AddWithValue("$i", isletmeId);
+        using var r = k.ExecuteReader();
+        return r.Read() ? new Kullanici(r.GetInt64(0), isletmeId, r.GetString(1), r.GetString(2), r.GetString(3)) : null;
+    }
+
     public Kullanici? OrnekKullanicisi()
     {
         lock (_kilit)

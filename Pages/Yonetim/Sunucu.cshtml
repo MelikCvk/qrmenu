@@ -1,6 +1,7 @@
 @page
 @model QrMenu.Pages.Yonetim.SunucuModel
 @{ ViewData["Baslik"] = "Sunucu (Plesk)"; var b = Model.Bagli; }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
 <div class="kutu dar">
     <h1>Sunucu (Plesk)</h1>
     <p class="panel-aciklama">Plesk'e bir kez bağlanın. Bundan sonra firmaya alan adı yazdığınızda sistem kendisi Plesk'e takma ad ekler, DNS'i bekler, SSL alır ve menüyü yayına alır. Dosya kopyalanmaz: bütün firmalar aynı uygulamada çalışır.</p>
@@ -40,22 +41,20 @@
         <form method="post" asp-page-handler="Kaldir"><button type="submit" class="baglanti-dugme" data-onay="Plesk bağlantısı kaldırılsın mı? Yayındaki alan adları çalışmaya devam eder.">Plesk bağlantısını kaldır</button></form>
     }
 
+    <h2>Firmanın domaini nasıl bağlanır?</h2>
+    <p class="panel-aciklama">İşletme sayfasında domaini yazın; firmaya gönderilecek DNS kaydı (A ya da CNAME) hazır çıkar, “WhatsApp'tan firmaya gönder” ile iletin. Kayıt yönlenince @(b is null ? "Plesk'e takma adı ve SSL'i elle eklersiniz (adımlar işletme sayfasında yazar)" : "Plesk'e takma ad ve SSL kendiliğinden eklenir"). Masa QR'ları her zaman ana adresle basılır.</p>
+
     @if (b is { Xml: true })
     {
-        <h2>Bir kez yapılacak SSL ayarı (bayi hesabı)</h2>
-        <ol class="panel-aciklama adim-listesi">
-            <li>Plesk → <strong>@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</strong> → <strong>SSL/TLS Sertifikaları</strong> → Let's Encrypt → <strong>"Joker karakterli alan adını koru (*.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku))"</strong> işaretli → Ücretsiz al.</li>
-            <li>Plesk → <strong>@b.Site</strong> → <strong>Barındırma Ayarları</strong> → Sertifika: az önce alınan <strong>*.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</strong> sertifikasını seçin → Tamam.</li>
-            <li>Böylece bütün <span class="kod">firma.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</span> adresleri tek sertifikayla kendiliğinden güvenli olur. Ayrı domain alan firmada SSL'i o firmanın sayfasındaki talimatla tek tıkla alırsınız.</li>
-        </ol>
+        <details>
+            <summary class="panel-aciklama">Eski alt alan adları için SSL ayarı (firma.@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku))</summary>
+            <ol class="panel-aciklama adim-listesi">
+                <li>Plesk → <strong>@(string.IsNullOrEmpty(b.AltAlanKoku) ? "cevikpos.com" : b.AltAlanKoku)</strong> → <strong>SSL/TLS Sertifikaları</strong> → Let's Encrypt → <strong>"Joker karakterli alan adını koru"</strong> işaretli → Ücretsiz al.</li>
+                <li>Plesk → <strong>@b.Site</strong> → <strong>Barındırma Ayarları</strong> → Sertifika: az önce alınan joker sertifikayı seçin → Tamam.</li>
+            </ol>
+        </details>
     }
-
-    <h2>Bir kez yapılacak DNS ayarı</h2>
-    <ul class="panel-aciklama adim-listesi">
-        <li><strong>Alt alan adı</strong> (deniz-kafe.@(string.IsNullOrEmpty(Model.AltAlanKoku) ? "cevikpos.com" : Model.AltAlanKoku)): kökün DNS'i Plesk'teyse kayıt kendiliğinden açılır. Değilse alan adı firmasında bir kez <span class="kod">*.@(string.IsNullOrEmpty(Model.AltAlanKoku) ? "cevikpos.com" : Model.AltAlanKoku) → CNAME → @Model.Site</span> kaydı açın.</li>
-        <li><strong>Firmaya alınan ayrı domain</strong> (denizkafe.com): satın alırken nameserver'ları bu sunucunun nameserver'ları yapın; DNS kaydını Plesk kendisi açar.</li>
-    </ul>
-    <p><a href="/yonetim">← İşletmelere dön</a></p>
+    <p><a href="/yonetim/ayarlar">← Ayarlara dön</a></p>
 </div>
 @section Betik {
     <script src="~/js/yonetim.js" asp-append-version="true" defer></script>

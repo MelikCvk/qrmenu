@@ -4,7 +4,7 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu kurulum, PleskAyari plesk) : PageModel
+public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu kurulum, PleskAyari plesk, ILogger<IsletmeModel> logger) : PageModel
 {
     public IsletmeSatiri Isletme { get; private set; } = null!;
     /// <summary>Yalnızca oluşturma / yenileme sonrası ilk açılışta dolu.</summary>
@@ -95,6 +95,19 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
             TempData["Mesaj"] = $"Menü adresi değişti: {alanlar.AnaAlan}/{(slug ?? "").Trim().ToLowerInvariant()}. Eski adres ve basılı QR'lar yeni adrese yönlenir.";
         }
         return Redirect($"/yonetim/isletme/{id}");
+    }
+
+    /// <summary>Yönetici müşterinin paneline girer (menüyü onun yerine düzenlemek için).</summary>
+    public async Task<IActionResult> OnPostPanelAsync(long id)
+    {
+        if (hesap.IsletmeKullanicisi(id) is not { } k)
+        {
+            TempData["Mesaj"] = "Bu işletme henüz kayıt olmadı; menüsü müşteri kayıt olduktan sonra düzenlenebilir.";
+            return Redirect($"/yonetim/isletme/{id}");
+        }
+        await Oturum.IsletmeGirisi(HttpContext, k, hatirla: false, yonetici: true);
+        logger.LogInformation("Yönetici {Yonetici} işletme {Id} paneline girdi", User.Identity?.Name, id);
+        return Redirect("/panel/menu");
     }
 
     public IActionResult OnPostAnahtarYenile(long id)

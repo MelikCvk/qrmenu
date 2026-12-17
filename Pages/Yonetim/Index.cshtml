@@ -1,9 +1,8 @@
 @page
 @model QrMenu.Pages.Yonetim.IndexModel
 @{ ViewData["Baslik"] = "İşletmeler"; }
-<div>
+<div class="yonetim-bas">
     <h1>İşletmeler</h1>
-    <p class="panel-aciklama">Müşteri ekleyin; sistem tek kullanımlık kayıt anahtarı üretir. Müşteri bu anahtarla hesabını açar.</p>
 </div>
 
 @if (Model.SifreTalepleri is { Count: > 0 } talepler)
@@ -20,8 +19,9 @@
     </section>
 }
 
-<section class="kutu" aria-labelledby="yeni-baslik">
-    <h2 id="yeni-baslik">Yeni işletme</h2>
+<details class="kutu katlanir" id="yeni" @(Model.Hata is not null || Model.Isletmeler.Count <= 1 ? "open" : "")>
+    <summary><h2 id="yeni-baslik">+ Yeni işletme ekle</h2><span class="panel-aciklama">Ad ve menü adresi yeter; müşteriye kayıt bağlantısı gönderirsiniz.</span></summary>
+    <section aria-labelledby="yeni-baslik">
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     <form method="post" class="form izgara-2">
         <div class="alan">
@@ -38,37 +38,41 @@
             <input id="domain" type="text" asp-for="Domain" maxlength="253" placeholder="denizkafe.com ya da menu.denizkafe.com" autocomplete="off" spellcheck="false">
             <small>Boş bırakın: menü yukarıdaki adreste açılır. Yazarsanız işletme sayfasında firmaya gönderilecek DNS kaydı çıkar.</small>
         </div>
-        <div><button type="submit" class="dugme dugme-ana">İşletme ekle ve anahtar üret</button></div>
+        <div><button type="submit" class="dugme dugme-ana">İşletmeyi ekle</button></div>
     </form>
+    </section>
+</details>
+
+<section class="kutu" aria-labelledby="liste-baslik">
+    <h2 id="liste-baslik">Tüm işletmeler · @Model.Isletmeler.Count</h2>
+    @if (Model.Isletmeler.Count > 5)
+    {
+        <input type="search" class="arama-kutu" data-ara-liste="isletme-listesi" placeholder="İşletme ara: ad, adres ya da e-posta" aria-label="İşletme ara" autocomplete="off">
+    }
+    <ul class="isletme-listesi" id="isletme-listesi">
+        @foreach (var i in Model.Isletmeler)
+        {
+            <li data-ara="@($"{i.Ad} {i.Slug} {i.AdSoyad} {i.Eposta}".ToLowerInvariant())">
+                <a class="satir" href="/yonetim/isletme/@i.Id">
+                    <span class="ad">
+                        <strong>@i.Ad</strong>
+                        <small>/@i.Slug · @(i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
+                    </span>
+                    <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span>
+                    <span class="ok" aria-hidden="true">›</span>
+                </a>
+            </li>
+        }
+    </ul>
+    <p class="panel-aciklama" data-ara-bos hidden>Eşleşen işletme yok.</p>
 </section>
 
 <section class="kutu ornek-kutu" aria-labelledby="ornek-baslik">
     <div>
-        <h2 id="ornek-baslik">Örnek Kafe</h2>
-        <p class="panel-aciklama">Ana sayfadaki telefon ve ziyaretçilerin açtığı demo paneller bu menüden kopyalanır. Fotoğraf, ürün ve fiyatları buradan güncelleyin.</p>
+        <h2 id="ornek-baslik">Örnek Kafe (demo menüsü)</h2>
+        <p class="panel-aciklama">Ana sayfadaki telefon ve ziyaretçilerin açtığı demo paneller bu menüden kopyalanır.</p>
     </div>
     <form method="post" asp-page-handler="Ornek"><button type="submit" class="dugme dugme-amber">Örnek Kafe'yi düzenle</button></form>
-</section>
-
-<section class="kutu" aria-labelledby="liste-baslik">
-    <h2 id="liste-baslik">Tüm işletmeler · @Model.Isletmeler.Count</h2>
-    <div class="tablo-kap">
-        <table class="tablo">
-            <thead><tr><th>İşletme</th><th>Durum</th><th>Hesap sahibi</th><th>Son giriş</th><th>Eklenme</th></tr></thead>
-            <tbody>
-            @foreach (var i in Model.Isletmeler)
-            {
-                <tr>
-                    <td><a href="/yonetim/isletme/@i.Id">@i.Ad</a><br><span class="panel-aciklama">/@i.Slug</span></td>
-                    <td><span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span></td>
-                    <td>@(i.Eposta is null ? "—" : $"{i.AdSoyad} · {i.Eposta}")</td>
-                    <td>@Gorunum.Tarih(i.SonGiris)</td>
-                    <td>@Gorunum.Tarih(i.Olusturma)</td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    </div>
 </section>
 
 @section Betik {

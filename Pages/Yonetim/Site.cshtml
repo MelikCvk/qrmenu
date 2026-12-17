@@ -72,7 +72,7 @@
     }
     else
     {
-    <fieldset class="kutu">
+    <fieldset class="kutu" data-katla>
         <legend>Marka ve görünüm</legend>
         <div class="izgara-2">
             <div class="alan"><label for="marka">Marka adı</label><input id="marka" name="Icerik.MarkaAd" value="@s.MarkaAd" maxlength="40" required></div>
@@ -94,7 +94,7 @@
         </div>
     </fieldset>
 
-    <fieldset class="kutu">
+    <fieldset class="kutu" data-katla>
         <legend>Arama motoru</legend>
         <div class="alan"><label for="seob">Sayfa başlığı (tarayıcı sekmesi)</label><input id="seob" name="Icerik.SeoBaslik" value="@s.SeoBaslik" maxlength="70"></div>
         <div class="alan"><label for="seoa">Google'da görünen açıklama</label><textarea id="seoa" name="Icerik.SeoAciklama" maxlength="160" rows="2">@s.SeoAciklama</textarea></div>
@@ -119,7 +119,7 @@
         <input type="hidden" name="Icerik.WhatsappDugmesi" value="false">
     </fieldset>
 
-    <fieldset class="kutu">
+    <fieldset class="kutu" data-katla>
         <legend>Yasal bilgiler (KVKK)</legend>
         <p class="panel-aciklama"><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a> ve <a href="/gizlilik" target="_blank" rel="noopener">Gizlilik ve Çerez Politikası</a> sayfalarında görünür. Şirketiniz yoksa veri sorumlusu olarak kendi adınızı soyadınızı yazın.</p>
         @if (string.IsNullOrWhiteSpace(s.VeriSorumlusu)) { <p class="uyari-kutu hata">Veri sorumlusu boş: metinde şimdilik marka adı görünüyor. Yasal olarak ad soyad (ya da şirket unvanı) yazılmalı.</p> }
@@ -130,7 +130,7 @@
         <div class="alan"><label for="kvkka">Yazılı başvuru adresi</label><input id="kvkka" name="Icerik.KvkkAdres" value="@s.KvkkAdres" maxlength="250" placeholder="Boşsa iletişim adresi"></div>
     </fieldset>
 
-    <fieldset class="kutu">
+    <fieldset class="kutu" data-katla>
         <legend>Üst menü</legend>
         <p class="panel-aciklama">Bir bölüme götürmek için adrese <code>#</code> ile bölümün bağlantı adını yazın (ör. <code>#nasil</code>).</p>
         @{ Baglantilar(s.UstBaglantilar, "Icerik.UstBaglantilar", "ust-sil"); }
@@ -262,7 +262,7 @@
 
     @if (sf is null)
     {
-        <fieldset class="kutu">
+        <fieldset class="kutu" data-katla>
             <legend>Alt bilgi</legend>
             <div class="alan"><label for="altmetin">Yazı</label><input id="altmetin" name="Icerik.AltMetin" value="@s.AltMetin" maxlength="80"></div>
             @{ Baglantilar(s.AltBaglantilar, "Icerik.AltBaglantilar", "alt-sil"); }
@@ -270,7 +270,7 @@
             <small class="panel-aciklama">Yayındaki rehber sayfalarının bağlantıları alt bilgiye kendiliğinden eklenir.</small>
         </fieldset>
 
-        <fieldset class="kutu">
+        <fieldset class="kutu" data-katla>
             <legend>Rehber sayfaları (Google için)</legend>
             <p class="panel-aciklama">Her sayfa bir arama kelimesini hedefler (ör. “restoran QR menü”). Google bu sayfaları <code>/sitemap.xml</code> üzerinden bulur.</p>
             @foreach (var r in s.Sayfalar ?? [])

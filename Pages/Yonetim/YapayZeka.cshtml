@@ -8,6 +8,7 @@
     var azureDurum = Model.Durum(AzureCevirmen.Ad);
     var myDurum = Model.Durum(MyMemoryCevirmen.Ad);
 }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
 <div class="kutu dar">
     <h1>Otomatik çeviri</h1>
     <p class="panel-aciklama">İngilizce menüsü açık işletmelerin ürün, kategori ve kampanyaları kaydedildiği anda arka planda İngilizceye çevrilir. Servisler sırayla denenir: <strong>Azure → MyMemory → Claude</strong>. Biri çalışmazsa ya da ücretsiz sınırı dolarsa sıradaki devreye girer; hiçbiri çalışmazsa 15 dakikada bir kendiliğinden yeniden denenir.</p>
@@ -81,5 +82,5 @@
     {
         <form method="post" asp-page-handler="ClaudeSil"><button type="submit" class="baglanti-dugme">Claude anahtarını sil (tamamen ücretsiz)</button></form>
     }
-    <p><a href="/yonetim">← İşletmelere dön</a></p>
+    <p><a href="/yonetim/ayarlar">← Ayarlara dön</a></p>
 </section>

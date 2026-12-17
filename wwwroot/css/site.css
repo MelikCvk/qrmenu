@@ -3411,3 +3411,52 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
 .toplu-yardim { margin-top: 16px; }
 .toplu-yardim ul { padding-left: 18px; line-height: 1.6; }
 .toplu-ornek { margin: 8px 0 0; padding: 10px 12px; border-radius: 8px; background: rgba(0,0,0,.04); font-size: 13px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+
+/* ---------- Yönetim: hızlı işlemler, katlanır bölümler, liste ---------- */
+.hizli-islemler { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.hizli-islemler form { margin: 0; display: flex; }
+.hizli-islem {
+    flex: 1; display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 16px; min-height: 88px;
+    border: 1.5px solid #e7e0d6; border-radius: 14px; background: #fbf8f3; color: var(--murekkep);
+    font: inherit; cursor: pointer; text-decoration: none;
+}
+.hizli-islem strong { font-size: 16px; font-weight: 800; }
+.hizli-islem span { color: var(--gri); font-size: 14px; line-height: 1.4; }
+.hizli-islem:hover { border-color: var(--murekkep); }
+.hizli-islem.birincil { background: var(--turuncu-koyu); border-color: var(--turuncu-koyu); color: #fff; }
+.hizli-islem.birincil span { color: #fde7d9; }
+details.katlanir > summary { list-style: none; cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding-right: 28px; position: relative; }
+details.katlanir > summary::-webkit-details-marker { display: none; }
+details.katlanir > summary::after { content: "▾"; position: absolute; right: 0; top: 2px; color: var(--gri); transition: transform .2s; }
+details.katlanir[open] > summary::after { transform: rotate(180deg); }
+details.katlanir > summary h2 { margin: 0; font-size: 18px; }
+details.katlanir > section { display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #efe9df; padding-top: 14px; }
+details.katlanir h3 { margin: 0; font-size: 16px; }
+.yonetim-bas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.yonetim-bas h1 { margin: 0; }
+.arama-kutu { width: 100%; height: 48px; border: 1px solid #d6d3d1; border-radius: 12px; padding: 0 14px; font: 16px var(--yazi); background: #fff; }
+.arama-kutu:focus { border-color: var(--turuncu-koyu); outline: 2px solid var(--amber-acik); }
+.isletme-listesi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.isletme-listesi li { border-top: 1px solid #efe9df; }
+.isletme-listesi li:first-child { border-top: 0; }
+.isletme-listesi a.satir { display: flex; align-items: center; gap: 12px; padding: 14px 4px; color: var(--murekkep); text-decoration: none; }
+.isletme-listesi a.satir:hover { background: #fbf8f3; }
+.isletme-listesi .ad { flex: 1; min-width: 0; }
+.isletme-listesi .ad strong { display: block; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isletme-listesi .ad small { color: var(--gri); font-size: 13px; }
+.isletme-listesi .ok { color: var(--gri); font-size: 20px; }
+.ayar-kartlari { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
+.ayar-karti { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: #fff; border: 1px solid #e7e0d6; border-radius: 16px; color: var(--murekkep); text-decoration: none; }
+.ayar-karti:hover { border-color: var(--murekkep); }
+.ayar-karti strong { font-size: 17px; font-weight: 800; }
+.ayar-karti span { color: var(--gri); font-size: 14px; line-height: 1.45; }
+.ayar-karti .etiket { align-self: flex-start; }
+.geri-baglanti { max-width: 440px; width: 100%; margin: 8px auto 0; }
+.geri-baglanti + .dar { margin-top: 8px; }
+fieldset[data-katla] > legend {
+    float: left; width: 100%; padding: 0 28px 0 0; position: relative;
+    cursor: pointer; user-select: none; font-size: 17px; font-weight: 800; color: var(--murekkep);
+}
+fieldset[data-katla] > legend::after { content: "▾"; position: absolute; right: 0; top: 0; color: var(--gri); transition: transform .2s; }
+fieldset[data-katla]:not(.kapali) > legend::after { transform: rotate(180deg); }
+fieldset[data-katla].kapali > :not(legend) { display: none; }

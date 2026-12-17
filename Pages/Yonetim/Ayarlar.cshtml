@@ -1,0 +1,34 @@
+@page
+@model QrMenu.Pages.Yonetim.AyarlarModel
+@{ ViewData["Baslik"] = "Ayarlar"; }
+<div>
+    <h1>Ayarlar</h1>
+    <p class="panel-aciklama">Bunlar bir kez kurulur. Yeşil olanlara dokunmanız gerekmez.</p>
+</div>
+
+<div class="ayar-kartlari">
+    <a class="ayar-karti" href="/yonetim/eposta">
+        <strong>E-posta gönderimi</strong>
+        <span>Müşteri "şifremi unuttum" deyince bağlantı kendiliğinden gider.</span>
+        @if (Model.EpostaHazir) { <span class="etiket aktif">Çalışıyor</span> } else { <span class="etiket kayit-bekliyor">Kurulmadı</span> }
+    </a>
+    <a class="ayar-karti" href="/yonetim/sifre">
+        <strong>Yönetici şifresi</strong>
+        <span>Şifrenizi değiştirin; unutursanız kodun gideceği e-postayı yazın.</span>
+        @if (Model.KurtarmaVar) { <span class="etiket aktif">Kurtarma e-postası var</span> } else { <span class="etiket kayit-bekliyor">Kurtarma e-postası yok</span> }
+    </a>
+    <a class="ayar-karti" href="/yonetim/yapayzeka">
+        <strong>Otomatik çeviri</strong>
+        <span>İngilizce menüsü açık işletmelerde ürünler kendiliğinden çevrilir.</span>
+        @if (Model.CeviriHazir) { <span class="etiket aktif">Çalışıyor</span> } else { <span class="etiket askida">Kapalı</span> }
+    </a>
+    <a class="ayar-karti" href="/yonetim/marka">
+        <strong>Logo ve marka</strong>
+        <span>Panelde, sekme simgesinde ve ana ekran uygulamasında görünen logo ve ad.</span>
+    </a>
+    <a class="ayar-karti" href="/yonetim/sunucu">
+        <strong>Sunucu (Plesk)</strong>
+        <span>Firmaların kendi domainleri için. Bağlıysa domain ve SSL kendiliğinden kurulur.</span>
+        @if (Model.PleskHazir) { <span class="etiket aktif">Bağlı</span> } else { <span class="etiket gri">Bağlı değil · isteğe bağlı</span> }
+    </a>
+</div>

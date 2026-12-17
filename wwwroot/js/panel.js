@@ -36,6 +36,19 @@
         window.addEventListener("beforeunload", (e) => { if (degisti) { e.preventDefault(); e.returnValue = ""; } });
     }
 
+    // Bir kez ayarlanan bölümler katlı gelir; başlığa dokununca açılır. Hatalı alan varsa kendiliğinden açılır.
+    document.querySelectorAll("fieldset[data-katla]").forEach((f) => {
+        const legend = f.querySelector(":scope > legend");
+        if (!legend) return;
+        f.classList.add("kapali");
+        legend.setAttribute("role", "button");
+        legend.tabIndex = 0;
+        legend.setAttribute("aria-expanded", "false");
+        const degistir = () => { const acik = f.classList.toggle("kapali") === false; legend.setAttribute("aria-expanded", String(acik)); };
+        legend.addEventListener("click", degistir);
+        legend.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); degistir(); } });
+        f.addEventListener("invalid", () => { f.classList.remove("kapali"); legend.setAttribute("aria-expanded", "true"); }, true);
+    });
     document.querySelectorAll("[data-kopyala]").forEach((d) => {
         d.addEventListener("click", async () => {
             const hedef = document.getElementById(d.dataset.kopyala);

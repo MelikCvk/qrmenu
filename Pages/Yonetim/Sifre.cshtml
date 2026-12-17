@@ -1,6 +1,7 @@
 @page
 @model QrMenu.Pages.Yonetim.SifreModel
 @{ ViewData["Baslik"] = "Şifre değiştir"; }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
 <div class="kutu dar">
     <h1>Şifre değiştir</h1>
     <p class="panel-aciklama">Şifre değişince diğer cihazlardaki oturumlar kapanır.</p>
@@ -22,5 +23,5 @@
         <div class="alan"><label for="kurtarma">E-posta</label><input id="kurtarma" type="email" asp-for="Eposta" maxlength="120" autocomplete="email"></div>
         <button type="submit" class="dugme dugme-cizgi">Kaydet</button>
     </form>
-    <p><a href="/yonetim">← İşletmelere dön</a></p>
+    <p><a href="/yonetim/ayarlar">← Ayarlara dön</a></p>
 </section>

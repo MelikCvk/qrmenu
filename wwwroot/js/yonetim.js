@@ -21,6 +21,19 @@
         ad.addEventListener("input", () => { if (!elle) { slug.value = uret(ad.value); goster(); } });
         slug.addEventListener("input", () => { elle = slug.value.length > 0; goster(); });
     }
+    // İşletme listesinde arama
+    const ara = document.querySelector("[data-ara-liste]");
+    if (ara) {
+        const kucuk = (t) => t.toLocaleLowerCase("tr");
+        const satirlar = [...document.querySelectorAll(`#${ara.dataset.araListe} [data-ara]`)];
+        const bos = document.querySelector("[data-ara-bos]");
+        ara.addEventListener("input", () => {
+            const q = kucuk(ara.value.trim());
+            let gorunen = 0;
+            satirlar.forEach((li) => { const g = !q || kucuk(li.dataset.ara).includes(q); li.hidden = !g; if (g) gorunen++; });
+            if (bos) bos.hidden = gorunen > 0;
+        });
+    }
     // Alan adı kurulumu sürerken sayfa kendini yeniler (adımlar arka planda ilerler)
     const yenile = document.querySelector("[data-yenile]");
     if (yenile) setTimeout(() => location.reload(), Number(yenile.dataset.yenile) || 20000);

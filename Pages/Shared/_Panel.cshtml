@@ -31,15 +31,6 @@
             <nav class="panel-nav" aria-label="Hesap">
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
                 <button type="button" class="baglanti-dugme" data-uygulama-yukle hidden>Uygulamayı yükle</button>
-                @if (yonetimde)
-                {
-                    <a href="/yonetim/site">Site</a>
-                    <a href="/yonetim/marka"><span class="sekme-uzun">Logo ve marka</span><span class="sekme-kisa" aria-hidden="true">Marka</span></a>
-                    <a href="/yonetim/yapayzeka">Çeviri</a>
-                    <a href="/yonetim/eposta">E-posta</a>
-                    <a href="/yonetim/sunucu">Sunucu</a>
-                    <a href="/yonetim/sifre">Şifre</a>
-                }
                 <form method="post" action="@(yonetimde ? "/yonetim/cikis" : "/panel/cikis")" asp-antiforgery="true">
                     <button type="submit" class="baglanti-dugme">@(demoBitis is null ? "Çıkış" : "Demodan çık")</button>
                 </form>
@@ -61,6 +52,25 @@
             <strong>Örnek Kafe</strong>
             <span>Değişiklikler ana sayfadaki telefona ve yeni açılan demo panellere yansır.</span>
             <a href="/yonetim">Yönetime dön</a>
+        </div>
+    }
+    @if (girisli && yonetimde)
+    {
+        var yyol = Context.Request.Path.Value?.ToLowerInvariant() ?? "";
+        var ayarda = new[] { "/yonetim/ayarlar", "/yonetim/marka", "/yonetim/yapayzeka", "/yonetim/eposta", "/yonetim/sunucu", "/yonetim/sifre" }.Any(yyol.StartsWith);
+        var sitede = yyol.StartsWith("/yonetim/site");
+        <nav class="panel-sekmeler" aria-label="Yönetim">
+            <a class="@(!ayarda && !sitede ? "secili" : "")" href="/yonetim"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12H4zM9 21v-6h6v6" /></svg><span>İşletmeler</span></a>
+            <a class="@(sitede ? "secili" : "")" href="/yonetim/site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 7h.01" /></svg><span>Site</span></a>
+            <a class="@(ayarda ? "secili" : "")" href="/yonetim/ayarlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg><span>Ayarlar</span></a>
+        </nav>
+    }
+    @if (girisli && !yonetimde && QrMenu.Services.Oturum.YoneticiMi(User))
+    {
+        <div class="demo-serit" role="note">
+            <strong>Yönetici modu</strong>
+            <span>Bu işletmenin panelindesiniz; yaptığınız değişiklikler müşterinin menüsüne yansır.</span>
+            <a href="/yonetim/isletme/@QrMenu.Services.Oturum.IsletmeId(User)">Yönetime dön</a>
         </div>
     }
     @if (girisli && !yonetimde)

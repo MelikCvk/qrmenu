@@ -77,7 +77,8 @@ public static class Oturum
             new AuthenticationProperties { IsPersistent = true });
 
     /// <param name="demoBitis">Demo panelse kopyanın silineceği zaman (UTC ms); oturum tarayıcı kapanınca biter.</param>
-    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null, bool ornek = false)
+    /// <param name="yonetici">Yönetici müşterinin paneline girdi (oturum tarayıcı kapanınca biter).</param>
+    public static Task IsletmeGirisi(HttpContext http, Kullanici k, bool hatirla, long? demoBitis = null, bool ornek = false, bool yonetici = false)
     {
         List<Claim> c =
         [
@@ -88,11 +89,14 @@ public static class Oturum
         ];
         if (demoBitis is { } d) c.Add(new("demo", d.ToString()));
         if (ornek) c.Add(new("ornek", "1"));
+        if (yonetici) c.Add(new("yonetici", "1"));
         return http.SignInAsync(Panel, new ClaimsPrincipal(new ClaimsIdentity(c, Panel)),
-            new AuthenticationProperties { IsPersistent = hatirla && demoBitis is null });
+            new AuthenticationProperties { IsPersistent = hatirla && demoBitis is null && !yonetici });
     }
 
     public static bool OrnekMi(ClaimsPrincipal u) => u.HasClaim("ornek", "1");
+
+    public static bool YoneticiMi(ClaimsPrincipal u) => u.HasClaim("yonetici", "1");
 
     /// <summary>Demo oturumunda kopyanın silineceği zaman; gerçek hesapta null.</summary>
     public static long? DemoBitis(ClaimsPrincipal u) => long.TryParse(u.FindFirstValue("demo"), out var d) ? d : null;
