@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using QrMenu.Services;
@@ -9,7 +10,7 @@ namespace QrMenu.Pages;
 ///   /{isletme}             genel menü (çağrı düğmesi yok)
 ///   /{isletme}/m/{anahtar} masaya özel QR: garson / hesap çağrısı açık
 /// </summary>
-public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
+public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik) : PageModel
 {
     public Isletme Isletme { get; private set; } = null!;
     public Masa? Masa { get; private set; }
@@ -23,7 +24,10 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
     /// <summary>"tr" ya da "en" (?dil=en; yalnızca işletme İngilizce menüyü açtıysa).</summary>
     public string Dil { get; private set; } = "tr";
 
-    public IActionResult OnGet(string isletme, string? anahtar)
+    /// <summary>Bu görüntüleme sayıldıysa misafirin ürün dokunuşları da sayılır (önizleme, sahibi, demo hariç).</summary>
+    public bool Sayiliyor { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(string isletme, string? anahtar)
     {
         if (anahtar is not null)
         {
@@ -48,7 +52,17 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman) : PageModel
         Sablon = Tema.SablonVar(s) ? s! : Isletme.Sablon;
         Renk = Tema.RenkVar(r) ? r! : Isletme.Renk;
         Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Saat.YerelSaat(zaman));
+        Sayiliyor = !Onizleme && Isletme.Slug != DemoVeri.Slug && !DemoPanel.DemoMu(Isletme.Slug)
+            && !HttpMethods.IsHead(Request.Method) && !Istatistik.SayilmazMi(Request) && !await SahibiMi();
+        if (Sayiliyor) istatistik.Ziyaret(Isletme.Id, Masa is not null);
         return Page();
+    }
+
+    /// <summary>İşletme sahibi (ya da yönetici) kendi menüsüne bakıyorsa sayılmaz.</summary>
+    private async Task<bool> SahibiMi()
+    {
+        var sonuc = await HttpContext.AuthenticateAsync(Oturum.Panel);
+        return sonuc.Succeeded && sonuc.Principal.FindFirst("isletme")?.Value == Isletme.Id.ToString();
     }
 
     public bool KapakVar => Tema.KapakVar(Sablon);

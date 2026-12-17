@@ -74,7 +74,7 @@ public static class Secenekler
 /// <summary>Misafir menüsünün sabit metinleri (Türkçe / İngilizce).</summary>
 public static class Ceviri
 {
-    public static bool Gecerli(string? dil) => dil is "tr" or "en";
+    public static bool Gecerli(string? dil) => dil is "tr" or "en" || MenuDili.Bul(dil) is not null;
 
     private static readonly Dictionary<string, string> En = new()
     {
@@ -122,14 +122,25 @@ public static class Ceviri
     /// <summary>Seçenek adı (ör. "1,5 Porsiyon" → "1.5 Portions"); bilinmeyen ad olduğu gibi kalır.</summary>
     public static string Secenek(string dil, string ad)
     {
-        if (dil != "en") return ad;
+        if (dil == "tr") return ad;
+        if (dil != "en")
+        {
+            // "2 Porsiyon" → "2 Portion" / "2 Порция"; bilinen boy adları sözlükten
+            var p = System.Text.RegularExpressions.Regex.Match(ad.Trim(), @"^(\d+(?:[.,]\d+)?)\s*Porsiyon$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return p.Success ? $"{p.Groups[1].Value} {M(dil, "Porsiyon")}" : M(dil, ad.Trim());
+        }
         var m = System.Text.RegularExpressions.Regex.Match(ad.Trim(), @"^(\d+(?:[.,]\d+)?)\s*Porsiyon$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (m.Success) { var n = m.Groups[1].Value.Replace(',', '.'); return n + (n == "1" ? " Portion" : " Portions"); }
         return M(dil, ad.Trim());
     }
 
     /// <summary>Çevirisi olmayan metin olduğu gibi döner (ör. işletmenin yazdığı özel rozet).</summary>
-    public static string M(string dil, string metin) => dil == "en" && En.TryGetValue(metin, out var c) ? c : metin;
+    public static string M(string dil, string metin) => dil switch
+    {
+        "tr" => metin,
+        "en" => En.TryGetValue(metin, out var c) || MenuSozlugu.EnEk.TryGetValue(metin, out c) ? c : metin,
+        _ => MenuSozlugu.Diller.TryGetValue(dil, out var s) && s.TryGetValue(metin, out var d) ? d : metin,
+    };
 
     /// <summary>İşletmenin girdiği İngilizce metin boşsa Türkçesi gösterilir.</summary>
     public static string Sec(string dil, string tr, string? en) => dil == "en" && !string.IsNullOrWhiteSpace(en) ? en : tr;

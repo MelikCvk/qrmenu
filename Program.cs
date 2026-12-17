@@ -71,6 +71,8 @@ builder.Services.AddSingleton(sp => new CeviriZinciri(
 ], TimeProvider.System, sp.GetRequiredService<ILogger<CeviriZinciri>>()));
 builder.Services.AddSingleton<ICevirmen>(sp => sp.GetRequiredService<CeviriZinciri>());
 builder.Services.AddSingleton<CeviriServisi>();
+builder.Services.AddSingleton<Istatistik>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<Istatistik>());
 builder.Services.AddSingleton<CeviriKuyrugu>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<CeviriKuyrugu>());
 // Firma alan adları: Plesk'e takma ad + DNS + SSL + yayın, kendiliğinden (dosya kopyalanmaz, tek uygulama)
@@ -129,6 +131,9 @@ builder.Services.AddRateLimiter(o =>
     // Restoranın Wi-Fi'ındaki bütün misafirler aynı IP'den gelir: sınır geniş, amaç kötüye kullanımı kesmek
     o.AddPolicy(CagriApi.MisafirSiniri, http => RateLimitPartition.GetFixedWindowLimiter(Ip(http),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) }));
+    // Ürün detayı sayımı: aynı Wi-Fi'daki bütün masalar tek IP; sınır yalnızca kötüye kullanımı keser
+    o.AddPolicy(QrMenu.Api.OlayApi.Sinir, http => RateLimitPartition.GetFixedWindowLimiter(Ip(http),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(CagriApi.GarsonSiniri, http => RateLimitPartition.GetFixedWindowLimiter(Ip(http),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
 });
@@ -197,6 +202,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapRazorPages();
 CagriApi.Esle(app);
+QrMenu.Api.OlayApi.Esle(app);
 
 // Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir
 app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>

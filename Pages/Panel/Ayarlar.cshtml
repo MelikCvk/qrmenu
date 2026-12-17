@@ -76,6 +76,19 @@
             </form>
         </section>
 
+        <section class="kutu" aria-labelledby="yorum-baslik">
+            <h2 id="yorum-baslik">Google yorumları</h2>
+            <p class="panel-aciklama">Bağlantınızı eklerseniz menünün sonunda <strong>“Google'da değerlendir”</strong> düğmesi çıkar; memnun misafir tek dokunuşla yorum yazar.</p>
+            <form method="post" asp-page-handler="Yorum" class="form">
+                <div class="alan">
+                    <label for="yorum-adres">Google yorum bağlantısı</label>
+                    <input id="yorum-adres" name="adres" type="text" inputmode="url" value="@Model.Isletme.GoogleYorum" maxlength="@PanelDeposu.YorumAdresiSiniri" placeholder="https://g.page/r/.../review" autocomplete="off" spellcheck="false">
+                    <small>Bağlantıyı almak için: Google'da işletmenizi aratın → <strong>“Yorum isteyin”</strong> (ya da Google İşletme Profili → <strong>Yorum iste</strong>) → bağlantıyı kopyalayın. Kaldırmak için boş bırakıp kaydedin.</small>
+                </div>
+                <button type="submit" class="dugme @(Model.Isletme.GoogleYorum.Length > 0 ? "dugme-cizgi" : "dugme-ana")">Kaydet</button>
+            </form>
+        </section>
+
         <section class="kutu" aria-labelledby="garson-baslik">
             <h2 id="garson-baslik">Garson bağlantısı</h2>
             <p class="panel-aciklama">Ayrılan bir personel bağlantıyı biliyorsa yenileyin. Açık garson ekranları çalışmayı bırakır; yeni bağlantıyı Özet sayfasından alırsınız.</p>

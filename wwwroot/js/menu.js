@@ -72,6 +72,14 @@
         document.querySelectorAll(".urun, .m-karo, .m-vitrin-kart, .menu-bolum h2").forEach((el) => gozcu.observe(el));
     }
 
+    // ---------- Sayım: hangi ürüne bakıldı, yorum düğmesine basıldı (yalnızca sayı; işletmenin istatistiği) ----------
+    const sayac = document.querySelector("[data-sayac]")?.dataset.sayac;
+    const say = (tur, urun) => {
+        if (!sayac || !navigator.sendBeacon) return;
+        try { navigator.sendBeacon("/api/olay", new Blob([JSON.stringify({ i: sayac, t: tur, u: urun })], { type: "application/json" })); } catch { /* sayım menüyü bozmasın */ }
+    };
+    document.addEventListener("click", (e) => { if (e.target.closest("[data-olay='yorum']")) say("yorum"); });
+
     // ---------- Ürün detayı (karta ya da vitrine dokununca) ----------
     const detay = document.getElementById("detay");
     if (detay && typeof detay.showModal === "function") {
@@ -105,6 +113,8 @@
             liste("detay-alerjen-kutu", "detay-alerjen", ek.a, (li, o) => { li.textContent = o; });
             detay.showModal();
             detay.scrollTop = 0;
+            const id = Number((urun.id || "").replace("u-", ""));
+            if (id > 0) say("urun", id);
         };
         document.addEventListener("click", (e) => {
             if (e.target.closest("#detay")) return;

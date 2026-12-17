@@ -28,6 +28,9 @@ public static class Saat
     /// <summary>Türkiye saatiyle "14:05".</summary>
     public static string YerelSaatDegeri(DateTimeOffset an) => TimeZoneInfo.ConvertTime(an, Turkiye).ToString("HH:mm");
 
+    /// <summary>Türkiye saatiyle şu an (gün ve saat istatistikleri için).</summary>
+    public static DateTime YerelZaman(TimeProvider zaman) => TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), Turkiye).DateTime;
+
     public static TimeOnly YerelSaat(TimeProvider zaman) =>
         TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), Turkiye).DateTime);
 

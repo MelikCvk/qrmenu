@@ -50,6 +50,90 @@ else
     </div>
 </section>
 
+@{
+    var r = Model.Rapor;
+    var enCok = r.Gunler.Count == 0 ? 0 : r.Gunler.Max(g => g.Sayi);
+    var trk = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // Satır içi stil CSP'ye takılır; çubuklar SVG öznitelikleriyle çizilir
+    const int gen = 20, cub = 16, yuk = 120;
+}
+<section class="kutu istatistik" aria-labelledby="ist-baslik">
+    <h2 id="ist-baslik">Menü istatistikleri</h2>
+    @if (r.Son30 == 0)
+    {
+        <p class="panel-aciklama">Henüz görüntülenme yok. Misafirler menünüzü açtıkça burada görünür; sizin kendi bakışlarınız sayılmaz.</p>
+    }
+    else
+    {
+        <div class="ist-kutucuklar">
+            <div class="ist-kutucuk"><span class="ist-sayi">@r.Bugun.ToString("N0", trk)</span><span class="ist-etiket">Bugün</span></div>
+            <div class="ist-kutucuk"><span class="ist-sayi">@r.Son7.ToString("N0", trk)</span><span class="ist-etiket">Son 7 gün</span></div>
+            <div class="ist-kutucuk"><span class="ist-sayi">@r.Son30.ToString("N0", trk)</span><span class="ist-etiket">Son 30 gün</span></div>
+            <div class="ist-kutucuk"><span class="ist-sayi">%@(r.Son30 == 0 ? 0 : (int)Math.Round(100.0 * r.Masadan30 / r.Son30))</span><span class="ist-etiket">Masa QR'ından</span></div>
+        </div>
+
+        <h3 class="ist-alt">Son 14 gün · günlük görüntülenme</h3>
+        <div class="ist-grafik-alan">
+            <svg class="ist-grafik" viewBox="0 0 @(gen * r.Gunler.Count) @yuk" preserveAspectRatio="none" role="img" aria-label="Son 14 günün günlük görüntülenmeleri: @string.Join(", ", r.Gunler.Select(g => $"{g.Gun.ToString("d MMM", trk)} {g.Sayi}"))">
+                @for (var n = 0; n < r.Gunler.Count; n++)
+                {
+                    var g = r.Gunler[n];
+                    var h = enCok == 0 || g.Sayi == 0 ? 0 : Math.Max(3, (yuk - 4) * (double)g.Sayi / enCok);
+                    <g class="ist-sutun">
+                        <title>@g.Gun.ToString("d MMMM ddd", trk): @g.Sayi.ToString("N0", trk) görüntülenme</title>
+                        <rect class="ist-isabet" x="@(n * gen)" y="0" width="@gen" height="@yuk" />
+                        @if (h > 0)
+                        {
+                            <rect class="ist-cubuk" x="@((n * gen + (gen - cub) / 2.0).ToString(inv))" y="@((yuk - h).ToString("0.##", inv))" width="@cub" height="@h.ToString("0.##", inv)" />
+                        }
+                    </g>
+                }
+            </svg>
+            <div class="ist-gunler" aria-hidden="true">@foreach (var g in r.Gunler) { <span>@g.Gun.Day</span> }</div>
+        </div>
+
+        <div class="izgara-2 ist-alt-izgara">
+            <div>
+                <h3 class="ist-alt">En çok bakılan ürünler (30 gün)</h3>
+                @if (r.EnCokBakilan.Count == 0)
+                {
+                    <p class="panel-aciklama">Misafirler ürün ayrıntısı açtıkça burada listelenir.</p>
+                }
+                else
+                {
+                    var ust = r.EnCokBakilan.Max(u => u.Sayi);
+                    <ol class="ist-liste">
+                        @foreach (var u in r.EnCokBakilan)
+                        {
+                            <li>
+                                <span class="ist-liste-ad">@u.Ad</span>
+                                <span class="ist-liste-sayi">@u.Sayi.ToString("N0", trk)</span>
+                                <svg class="ist-liste-cubuk" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="@Math.Max(1, 100.0 * u.Sayi / ust).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)" height="6" /></svg>
+                            </li>
+                        }
+                    </ol>
+                }
+            </div>
+            <dl class="ist-ozet">
+                @if (r.YogunSaat is int s)
+                {
+                    <div><dt>En yoğun saat</dt><dd>@s.ToString("00"):00–@(((s + 1) % 24).ToString("00")):00</dd></div>
+                }
+                @if (Model.Isletme.CagriAcik || r.Cagri30 > 0)
+                {
+                    <div><dt>Garson çağrısı (30 gün)</dt><dd>@r.Cagri30.ToString("N0", trk)</dd></div>
+                }
+                @if (!string.IsNullOrEmpty(Model.Isletme.GoogleYorum))
+                {
+                    <div><dt>“Google'da değerlendir” tıklaması</dt><dd>@r.YorumTiklama30.ToString("N0", trk)</dd></div>
+                }
+            </dl>
+        </div>
+        <p class="panel-aciklama ist-not">Sizin kendi bakışlarınız ve arama motoru botları sayılmaz.</p>
+    }
+</section>
+
 @section Betik {
     <script src="~/js/panel.js" asp-append-version="true" defer></script>
 }

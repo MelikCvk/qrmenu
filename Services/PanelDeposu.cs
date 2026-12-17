@@ -291,6 +291,36 @@ public sealed class PanelDeposu(Veritabani db)
         return null;
     }
 
+    public const int YorumAdresiSiniri = 500;
+
+    /// <summary>
+    /// Google yorum bağlantısı: menünün sonunda "Google'da değerlendir" düğmesi çıkar. Boşsa düğme yok.
+    /// Yalnızca Google adresleri kabul edilir (misafiri başka bir siteye yönlendirmek için kullanılamasın).
+    /// </summary>
+    public static string? YorumAdresiHatasi(string? girilen, out string temiz)
+    {
+        temiz = (girilen ?? "").Trim();
+        if (temiz.Length == 0) return null;
+        if (temiz.Length > YorumAdresiSiniri) return "Bağlantı çok uzun.";
+        if (!temiz.Contains("://")) temiz = "https://" + temiz;
+        if (!Uri.TryCreate(temiz, UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"))
+            return "Geçerli bir bağlantı yapıştırın (ör. https://g.page/r/.../review).";
+        var h = u.IdnHost.ToLowerInvariant();
+        static bool Alan(string host, string kok) => host == kok || host.EndsWith("." + kok, StringComparison.Ordinal);
+        if (!(Alan(h, "g.page") || Alan(h, "goo.gl") || h == "g.co" || Alan(h, "google.com") || Alan(h, "google.com.tr")))
+            return "Yalnızca Google bağlantısı eklenebilir (g.page, maps.app.goo.gl ya da google.com).";
+        temiz = new UriBuilder(u) { Scheme = "https", Port = -1 }.Uri.AbsoluteUri;
+        return null;
+    }
+
+    public string? GoogleYorumKaydet(long isletmeId, string? adres)
+    {
+        if (YorumAdresiHatasi(adres, out var temiz) is { } h) return h;
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET GoogleYorum = $g WHERE Id = $i", ("$g", temiz), ("$i", isletmeId));
+        return null;
+    }
+
     /// <summary>Masadaki garson çağır / hesap iste düğmeleri açık mı.</summary>
     public void CagriKaydet(long isletmeId, bool acik)
     {

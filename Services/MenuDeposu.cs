@@ -3,9 +3,12 @@ using Microsoft.Data.Sqlite;
 namespace QrMenu.Services;
 
 /// <param name="OzelAlan">Yalnızca yayına alınmış özel alan adı; yoksa null.</param>
-public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null, string? Logo = null, string Sablon = Tema.VarsayilanSablon, string Renk = Tema.VarsayilanRenk, string? Kapak = null, string Karsilama = "", bool Ingilizce = false, string KarsilamaEn = "", bool CagriAcik = true)
+public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null, string? Logo = null, string Sablon = Tema.VarsayilanSablon, string Renk = Tema.VarsayilanRenk, string? Kapak = null, string Karsilama = "", bool Ingilizce = false, string KarsilamaEn = "", bool CagriAcik = true,
+    string GoogleYorum = "", string EkDiller = "", long? Bitis = null, bool Deneme = false)
 {
     public bool Aktif => Durum == IsletmeDurumu.Aktif;
+    /// <summary>Menüde seçilebilen ek diller (İngilizce hariç; o ayrı açılır).</summary>
+    public IReadOnlyList<string> EkDilListesi => MenuDili.Coz(EkDiller);
 }
 public sealed record Masa(long Id, long IsletmeId, string Ad, string Anahtar);
 public sealed record MenuUrun(long Id, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, string? Gorsel = null,
@@ -31,7 +34,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik FROM Isletme WHERE Id = $i";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, GoogleYorum, EkDiller, Bitis, Deneme FROM Isletme WHERE Id = $i";
         k.Parameters.AddWithValue("$i", id);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -53,7 +56,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik FROM Isletme WHERE Slug = $s";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, GoogleYorum, EkDiller, Bitis, Deneme FROM Isletme WHERE Slug = $s";
         k.Parameters.AddWithValue("$s", slug);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -66,7 +69,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var k = b.CreateCommand();
         k.CommandText = """
             SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar,
-                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END, i.Logo, i.Sablon, i.Renk, i.Kapak, i.Karsilama, i.Ingilizce, i.KarsilamaEn, i.CagriAcik
+                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END, i.Logo, i.Sablon, i.Renk, i.Kapak, i.Karsilama, i.Ingilizce, i.KarsilamaEn, i.CagriAcik, i.GoogleYorum, i.EkDiller, i.Bitis, i.Deneme
             FROM Masa m JOIN Isletme i ON i.Id = m.IsletmeId
             WHERE m.Anahtar = $a AND m.Aktif = 1
             """;
@@ -77,6 +80,13 @@ public sealed class MenuDeposu(Veritabani db)
         // Anahtar sabit zamanlı karşılaştırılır; slug uyuşmazsa başka işletmenin QR'ı demektir
         if (isletme.Slug != slug || !Anahtar.EsitMi(r.GetString(9), anahtar)) return null;
         return (isletme, new Masa(r.GetInt64(7), isletme.Id, r.GetString(8), r.GetString(9)));
+    }
+
+    public bool UrunIsletmeninMi(long isletmeId, long urunId)
+    {
+        using var b = db.Ac();
+        return Veritabani.Calistir(b, "SELECT 1 FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE u.Id = $u AND c.IsletmeId = $i",
+            ("$u", urunId), ("$i", isletmeId)) is not null;
     }
 
     public IReadOnlyList<MenuKategori> Menu(long isletmeId)
@@ -129,5 +139,6 @@ public sealed class MenuDeposu(Veritabani db)
         r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6),
         r.IsDBNull(alan) ? null : r.GetString(alan), r.IsDBNull(alan + 1) ? null : r.GetString(alan + 1),
         Tema.Sablon(r.GetString(alan + 2)), Tema.Renk(r.GetString(alan + 3)),
-        r.IsDBNull(alan + 4) ? null : r.GetString(alan + 4), r.GetString(alan + 5), r.GetInt64(alan + 6) == 1, r.GetString(alan + 7), r.GetInt64(alan + 8) == 1);
+        r.IsDBNull(alan + 4) ? null : r.GetString(alan + 4), r.GetString(alan + 5), r.GetInt64(alan + 6) == 1, r.GetString(alan + 7), r.GetInt64(alan + 8) == 1,
+        r.GetString(alan + 9), r.GetString(alan + 10), r.IsDBNull(alan + 11) ? null : r.GetInt64(alan + 11), r.GetInt64(alan + 12) == 1);
 }

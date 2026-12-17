@@ -1,0 +1,41 @@
+namespace QrMenu.Services;
+
+/// <param name="Kod">ISO 639-1 kodu; adreste ?dil= ile gelir ve çeviri servislerine gider.</param>
+/// <param name="Ad">Panelde görünen Türkçe adı.</param>
+/// <param name="Yerel">Misafirin dil seçicisinde gördüğü kendi adı.</param>
+/// <param name="Sag">Sağdan sola yazılır.</param>
+public sealed record DilBilgisi(string Kod, string Ad, string Yerel, bool Sag = false);
+
+/// <summary>
+/// Menünün ek dilleri. İngilizce eskisi gibi ayrı açılır (Isletme.Ingilizce, *En sütunları, elle düzeltilebilir);
+/// buradaki diller işletmenin seçimine bağlıdır (Isletme.EkDiller: "ar,ru") ve otomatik çevrilir.
+/// </summary>
+public static class MenuDili
+{
+    public static readonly IReadOnlyList<DilBilgisi> Liste =
+    [
+        new("ar", "Arapça", "العربية", true),
+        new("ru", "Rusça", "Русский"),
+        new("de", "Almanca", "Deutsch"),
+        new("fr", "Fransızca", "Français"),
+        new("es", "İspanyolca", "Español"),
+        new("it", "İtalyanca", "Italiano"),
+        new("fa", "Farsça", "فارسی", true),
+        new("zh", "Çince", "中文"),
+    ];
+
+    public static DilBilgisi? Bul(string? kod) => Liste.FirstOrDefault(d => d.Kod == kod);
+
+    /// <summary>Kayıttaki dilleri listedeki sırayla döndürür; bilinmeyen kodu atar.</summary>
+    public static IReadOnlyList<string> Coz(string? kayit)
+    {
+        if (string.IsNullOrWhiteSpace(kayit)) return [];
+        var kume = kayit.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet();
+        return Liste.Where(d => kume.Contains(d.Kod)).Select(d => d.Kod).ToList();
+    }
+
+    public static string Temizle(IEnumerable<string?>? kodlar) =>
+        string.Join(",", Coz(string.Join(",", (kodlar ?? []).Where(k => k is not null))));
+
+    public static bool SagdanMi(string dil) => Bul(dil)?.Sag == true;
+}

@@ -109,7 +109,7 @@
     }
 </nav>
 
-<main class="menu-icerik">
+<main class="menu-icerik" data-sayac="@(Model.Sayiliyor ? Model.Isletme.Slug : null)">
     @if (Model.Kampanyalar.Count > 0)
     {
         <section class="m-kampanyalar" id="kampanyalar" aria-labelledby="kampanya-baslik">
@@ -246,6 +246,18 @@
     @if (Model.Kategoriler.Count == 0)
     {
         <p class="menu-bos">@Model.T("Menü henüz hazırlanıyor.")</p>
+    }
+    @if (Model.Isletme.GoogleYorum.Length > 0)
+    {
+        <section class="m-yorum" aria-labelledby="yorum-baslik">
+            <p class="m-yorum-yildiz" aria-hidden="true">★★★★★</p>
+            <h2 id="yorum-baslik">@Model.T("Bizi beğendiniz mi?")</h2>
+            <p>@Model.T("Google'da birkaç saniyelik değerlendirmeniz bize çok yardımcı olur.")</p>
+            <a class="m-yorum-dugme" href="@Model.Isletme.GoogleYorum" target="_blank" rel="noopener noreferrer" data-olay="yorum">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" /></svg>
+                <span>@Model.T("Google'da değerlendir")</span>
+            </a>
+        </section>
     }
     <footer class="menu-dipnot">
         <span>@Model.T("Fiyatlara KDV dahildir.")</span>

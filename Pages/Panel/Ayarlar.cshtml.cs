@@ -58,6 +58,15 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         return RedirectToPage();
     }
 
+    public IActionResult OnPostYorum(string? adres)
+    {
+        var hata = panel.GoogleYorumKaydet(IsletmeId, adres);
+        SonucVer(hata, string.IsNullOrWhiteSpace(adres)
+            ? "Google yorum düğmesi kaldırıldı."
+            : "Kaydedildi: menünüzün sonunda \"Google'da değerlendir\" düğmesi görünüyor.");
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostSifre(string? mevcut, string? yeni, string? yeniTekrar)
     {
         OnGet();

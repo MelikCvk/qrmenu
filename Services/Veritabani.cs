@@ -85,6 +85,7 @@ public sealed class Veritabani
         if (surum < 15) Adim(b, 15, V15);
         if (surum < 16) Adim(b, 16, V16);
         if (surum < 17) Adim(b, 17, V17);
+        if (surum < 18) Adim(b, 18, V18);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -265,6 +266,47 @@ public sealed class Veritabani
             Slug      TEXT    PRIMARY KEY COLLATE NOCASE,
             IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
             Tarih     INTEGER NOT NULL
+        );
+        """;
+
+    /// <summary>
+    /// Büyüme özellikleri (hepsi boş/kapalı başlar, mevcut işletmeler etkilenmez):
+    /// Google yorum bağlantısı, ek menü dilleri ve çevirileri, ziyaret istatistikleri,
+    /// deneme/abonelik süresi (Bitis NULL = süresiz) ve sistem ayarları.
+    /// </summary>
+    private const string V18 = """
+        ALTER TABLE Isletme ADD COLUMN GoogleYorum TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN EkDiller TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN Bitis INTEGER;
+        ALTER TABLE Isletme ADD COLUMN Deneme INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE Isletme ADD COLUMN Telefon TEXT NOT NULL DEFAULT '';
+        CREATE TABLE EkCeviri (
+            IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Dil       TEXT    NOT NULL,
+            Kimlik    TEXT    NOT NULL,   -- u12.a (ürün adı), u12.d (açıklama), k3, c5.b, c5.d, i.karsilama
+            Kaynak    TEXT    NOT NULL,   -- çevrildiği andaki Türkçe metin: değişince yeniden çevrilir
+            Metin     TEXT    NOT NULL,
+            PRIMARY KEY (IsletmeId, Dil, Kimlik)
+        ) WITHOUT ROWID;
+        CREATE TABLE Ziyaret (
+            IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Gun       TEXT    NOT NULL,   -- yerel gün: 2026-12-18
+            Saat      INTEGER NOT NULL,   -- yerel saat 0-23
+            Masali    INTEGER NOT NULL,   -- 1: masa QR'ı, 0: genel bağlantı
+            Sayi      INTEGER NOT NULL,
+            PRIMARY KEY (IsletmeId, Gun, Saat, Masali)
+        ) WITHOUT ROWID;
+        CREATE TABLE Olay (
+            IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Gun       TEXT    NOT NULL,
+            Tur       TEXT    NOT NULL,   -- urun (ürün detayı açıldı), yorum (Google yorum düğmesi)
+            Hedef     INTEGER NOT NULL,   -- ürün Id'si; yorumda 0
+            Sayi      INTEGER NOT NULL,
+            PRIMARY KEY (IsletmeId, Gun, Tur, Hedef)
+        ) WITHOUT ROWID;
+        CREATE TABLE SistemAyari (
+            Ad    TEXT PRIMARY KEY,
+            Deger TEXT NOT NULL
         );
         """;
 
