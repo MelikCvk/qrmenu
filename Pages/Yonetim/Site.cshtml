@@ -215,7 +215,19 @@
                             <span class="site-oge-no">@(j + 1)</span>
                             <div class="site-oge-alanlar">
                                 <input name="@($"{on}.Ogeler[{j}].Baslik")" value="@o.Baslik" maxlength="100" placeholder="@(t.Kod == "sss" ? "Soru" : "Başlık")" aria-label="@t.OgeAdi başlığı">
-                                <textarea name="@($"{on}.Ogeler[{j}].Metin")" maxlength="500" rows="2" placeholder="@(t.Kod == "sss" ? "Cevap" : "Metin")" aria-label="@t.OgeAdi metni">@o.Metin</textarea>
+                                @if (t.Kod == "fiyatlar")
+                                {
+                                    <div class="izgara-2">
+                                        <input name="@($"{on}.Ogeler[{j}].Fiyat")" value="@o.Fiyat" maxlength="30" placeholder="Fiyat (ör. ₺499)" aria-label="Paket fiyatı">
+                                        <input name="@($"{on}.Ogeler[{j}].Donem")" value="@o.Donem" maxlength="30" placeholder="Dönem (ör. / ay)" aria-label="Paket dönemi">
+                                    </div>
+                                }
+                                <textarea name="@($"{on}.Ogeler[{j}].Metin")" maxlength="500" rows="@(t.Kod == "fiyatlar" ? 4 : 2)" placeholder="@(t.Kod switch { "sss" => "Cevap", "fiyatlar" => "Özellikler: her satır bir madde", _ => "Metin" })" aria-label="@t.OgeAdi metni">@o.Metin</textarea>
+                                @if (t.Kod == "fiyatlar")
+                                {
+                                    <label class="onay"><input type="checkbox" name="@($"{on}.Ogeler[{j}].OneCikan")" value="true" checked="@o.OneCikan"> Öne çıkar (“Önerilen” etiketi)</label>
+                                    <input type="hidden" name="@($"{on}.Ogeler[{j}].OneCikan")" value="false">
+                                }
                             </div>
                             <span class="site-oge-araclar">
                                 <button type="submit" name="islem" value="oge-yukari:@i:@j" class="baglanti-dugme" disabled="@(j == 0)" aria-label="Yukarı taşı">↑</button>

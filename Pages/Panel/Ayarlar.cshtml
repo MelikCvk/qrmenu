@@ -66,6 +66,16 @@
             }
         </section>
 
+        <section class="kutu" aria-labelledby="cagri-baslik">
+            <h2 id="cagri-baslik">Garson çağrısı</h2>
+            <p class="panel-aciklama">Açıkken masa QR'ını okutan misafir menünün altında "Garson çağır" ve "Hesap iste" düğmelerini görür. Kapalıyken menü yalnızca menüyü gösterir.</p>
+            <form method="post" asp-page-handler="Cagri" class="form">
+                <input type="hidden" name="acik" value="@(Model.Isletme.CagriAcik ? "false" : "true")">
+                <p><strong>Durum: @(Model.Isletme.CagriAcik ? "Açık" : "Kapalı")</strong></p>
+                <button type="submit" class="dugme @(Model.Isletme.CagriAcik ? "dugme-cizgi" : "dugme-ana")">@(Model.Isletme.CagriAcik ? "Garson çağrısını kapat" : "Garson çağrısını aç")</button>
+            </form>
+        </section>
+
         <section class="kutu" aria-labelledby="garson-baslik">
             <h2 id="garson-baslik">Garson bağlantısı</h2>
             <p class="panel-aciklama">Ayrılan bir personel bağlantıyı biliyorsa yenileyin. Açık garson ekranları çalışmayı bırakır; yeni bağlantıyı Özet sayfasından alırsınız.</p>

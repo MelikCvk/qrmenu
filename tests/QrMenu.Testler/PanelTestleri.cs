@@ -158,6 +158,17 @@ public sealed class PanelTestleri : IDisposable
     }
 
     [Fact]
+    public void Garson_cagrisi_isletmeye_ozel_acilip_kapanir()
+    {
+        Assert.True(_menu.IsletmeBul(_a)!.CagriAcik);
+        _panel.CagriKaydet(_a, false);
+        Assert.False(_menu.IsletmeBul(_a)!.CagriAcik);
+        Assert.True(_menu.IsletmeBul(_b)!.CagriAcik);
+        _panel.CagriKaydet(_a, true);
+        Assert.True(_menu.IsletmeBul(_a)!.CagriAcik);
+    }
+
+    [Fact]
     public void Masa_etiketi() =>
         Assert.Equal(["Masa 7", "Bahçe 3", "Teras"], new[] { "7", "Bahçe 3", "Teras" }.Select(Gorunum.MasaEtiketi));
 

@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 namespace QrMenu.Services;
 
 /// <param name="OzelAlan">Yalnızca yayına alınmış özel alan adı; yoksa null.</param>
-public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null, string? Logo = null, string Sablon = Tema.VarsayilanSablon, string Renk = Tema.VarsayilanRenk, string? Kapak = null, string Karsilama = "", bool Ingilizce = false, string KarsilamaEn = "")
+public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnahtari, string? Acilis, string? Kapanis, string Durum = IsletmeDurumu.Aktif, string? OzelAlan = null, string? Logo = null, string Sablon = Tema.VarsayilanSablon, string Renk = Tema.VarsayilanRenk, string? Kapak = null, string Karsilama = "", bool Ingilizce = false, string KarsilamaEn = "", bool CagriAcik = true)
 {
     public bool Aktif => Durum == IsletmeDurumu.Aktif;
 }
@@ -24,7 +24,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn FROM Isletme WHERE Id = $i";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik FROM Isletme WHERE Id = $i";
         k.Parameters.AddWithValue("$i", id);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -46,7 +46,7 @@ public sealed class MenuDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn FROM Isletme WHERE Slug = $s";
+        k.CommandText = $"SELECT Id, Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, {AlanSutunu}, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik FROM Isletme WHERE Slug = $s";
         k.Parameters.AddWithValue("$s", slug);
         using var r = k.ExecuteReader();
         return r.Read() ? IsletmeOku(r) : null;
@@ -59,7 +59,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var k = b.CreateCommand();
         k.CommandText = """
             SELECT i.Id, i.Slug, i.Ad, i.GarsonAnahtari, i.Acilis, i.Kapanis, i.Durum, m.Id, m.Ad, m.Anahtar,
-                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END, i.Logo, i.Sablon, i.Renk, i.Kapak, i.Karsilama, i.Ingilizce, i.KarsilamaEn
+                   CASE WHEN i.OzelAlanAktif = 1 THEN i.OzelAlan END, i.Logo, i.Sablon, i.Renk, i.Kapak, i.Karsilama, i.Ingilizce, i.KarsilamaEn, i.CagriAcik
             FROM Masa m JOIN Isletme i ON i.Id = m.IsletmeId
             WHERE m.Anahtar = $a AND m.Aktif = 1
             """;
@@ -122,5 +122,5 @@ public sealed class MenuDeposu(Veritabani db)
         r.IsDBNull(4) ? null : r.GetString(4), r.IsDBNull(5) ? null : r.GetString(5), r.GetString(6),
         r.IsDBNull(alan) ? null : r.GetString(alan), r.IsDBNull(alan + 1) ? null : r.GetString(alan + 1),
         Tema.Sablon(r.GetString(alan + 2)), Tema.Renk(r.GetString(alan + 3)),
-        r.IsDBNull(alan + 4) ? null : r.GetString(alan + 4), r.GetString(alan + 5), r.GetInt64(alan + 6) == 1, r.GetString(alan + 7));
+        r.IsDBNull(alan + 4) ? null : r.GetString(alan + 4), r.GetString(alan + 5), r.GetInt64(alan + 6) == 1, r.GetString(alan + 7), r.GetInt64(alan + 8) == 1);
 }

@@ -50,6 +50,14 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         return Redirect("/panel");
     }
 
+    public IActionResult OnPostCagri(bool acik)
+    {
+        panel.CagriKaydet(IsletmeId, acik);
+        MesajVer(acik ? "Garson çağrısı açıldı: masadaki QR menüde \"Garson çağır\" ve \"Hesap iste\" düğmeleri görünür."
+                      : "Garson çağrısı kapatıldı: QR menü yalnızca menüyü gösterir.");
+        return RedirectToPage();
+    }
+
     public async Task<IActionResult> OnPostSifre(string? mevcut, string? yeni, string? yeniTekrar)
     {
         OnGet();

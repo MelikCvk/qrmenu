@@ -26,6 +26,7 @@ public static class CagriApi
             if (!CagriTuru.GecerliMi(istek.Tur)) return Hata(400, "Geçersiz çağrı türü.");
             if (MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
                 return Hata(404, "Bu QR kod geçersiz ya da yenilenmiş. Lütfen masadaki güncel kodu okutun.");
+            if (!isletme.CagriAcik) return Hata(409, "Bu işletmede garson çağrısı kapalı.");
 
             return cagrilar.Olustur(isletme, masa, istek.Tur!) switch
             {

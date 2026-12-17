@@ -137,6 +137,41 @@
             </section>
             break;
 
+        case "kampanya":
+            <section class="t-kampanya @(b.Gorsel is null ? "" : "t-kampanya-gorselli")" id="@capa">
+                <div class="t-kampanya-metin">
+                    @if (b.Rozet.Length > 0) { <p class="t-kampanya-rozet">@b.Rozet</p> }
+                    @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                    @{ Paragraflar(b.Aciklama, ""); }
+                    @{ Dugmeler(b.Dugmeler); }
+                </div>
+                @if (b.Gorsel is not null) { <img class="t-kampanya-gorsel" src="/g/@b.Gorsel" alt="" loading="lazy"> }
+            </section>
+            break;
+
+        case "fiyatlar":
+            <section class="t-bolum t-fiyat-bolum" id="@capa">
+                @if (b.Rozet.Length > 0) { <p class="t-rozet">@b.Rozet</p> }
+                @if (b.Baslik.Length > 0) { <h2>@b.Baslik</h2> }
+                @{ Paragraflar(b.Aciklama, "t-bolum-aciklama"); }
+                <div class="t-fiyatlar">
+                    @foreach (var o in b.Ogeler)
+                    {
+                        <div class="t-fiyat @(o.OneCikan ? "t-fiyat-one" : "")">
+                            @if (o.OneCikan) { <span class="t-fiyat-etiket">Önerilen</span> }
+                            @if (o.Baslik.Length > 0) { <h3>@o.Baslik</h3> }
+                            @if (o.Fiyat.Length > 0) { <p class="t-fiyat-tutar"><strong>@o.Fiyat</strong>@if (o.Donem.Length > 0) { <span>@o.Donem</span> }</p> }
+                            @if (Site.Paragraflar(o.Metin).ToList() is { Count: > 0 } maddeler)
+                            {
+                                <ul>@foreach (var m in maddeler) { <li>@m</li> }</ul>
+                            }
+                        </div>
+                    }
+                </div>
+                @{ Dugmeler(b.Dugmeler); }
+            </section>
+            break;
+
         case "gorsel":
             <section class="t-bolum t-gorsel-bolum @(b.Yon == "sol" ? "t-gorsel-sol" : "")" id="@capa">
                 <div class="t-gorsel-metin">

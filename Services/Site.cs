@@ -22,6 +22,10 @@ public sealed class SiteOge
 {
     public string Baslik { get; set; } = "";
     public string Metin { get; set; } = "";
+    /// <summary>Fiyat paketlerinde: "₺499" gibi tutar ve "/ ay" gibi dönem; öne çıkan paket vurgulanır.</summary>
+    public string Fiyat { get; set; } = "";
+    public string Donem { get; set; } = "";
+    public bool OneCikan { get; set; }
 }
 
 public sealed class SiteBolum
@@ -104,6 +108,8 @@ public static class Site
         new("gorsel", "Görsel + metin", "Bir yanda fotoğraf, öbür yanda başlık, metin ve düğmeler.", false, true, ""),
         new("sss", "Sıkça sorulan sorular", "Açılır kapanır soru-cevap listesi.", true, false, "Soru"),
         new("metin", "Düz metin", "Başlık ve paragraflar.", false, false, ""),
+        new("kampanya", "Kampanya / duyuru", "Dikkat çeken renkli bant: indirim rozeti, başlık, metin, düğmeler; istersen yanında fotoğraf.", false, true, ""),
+        new("fiyatlar", "Fiyat paketleri", "Paket kartları: ad, fiyat, dönem ve madde madde özellikler; bir paketi öne çıkarabilirsin.", true, false, "Paket"),
         new("cagri", "Çağrı bandı (koyu)", "Ortalanmış koyu bant: başlık, kısa metin, düğmeler.", false, false, ""),
         new("iletisim", "İletişim", "WhatsApp, telefon, e-posta ve adres kartları (bilgiler “İletişim bilgileri”nden gelir).", false, false, ""),
     ];
@@ -151,6 +157,12 @@ public static class Site
     public static SiteBolum YeniBolum(string tur)
     {
         var t = Tur(tur);
+        if (t.Kod is "kampanya" or "fiyatlar")
+        {
+            var hazir = t.Kod == "kampanya" ? KampanyaBolumu() : FiyatBolumu();
+            (hazir.Gorunur, hazir.Capa) = (true, "");
+            return hazir;
+        }
         var b = new SiteBolum { Kimlik = YeniKimlik(), Tur = t.Kod, Baslik = "Yeni bölüm" };
         if (t.Ogeler) b.Ogeler = [new SiteOge { Baslik = t.OgeAdi + " başlığı", Metin = "Kısa açıklama" }];
         if (t.Kod is "hero" or "cagri" or "gorsel") b.Dugmeler = [new SiteBaglanti { Metin = "Bilgi al", Adres = "/", Stil = t.Kod == "cagri" ? "amber" : "ana" }];
@@ -272,6 +284,8 @@ public static class Site
             {
                 o.Baslik = Kirp(o.Baslik, 100, $"{yer}: {t.OgeAdi.ToLowerInvariant()} başlığı");
                 o.Metin = Kirp(o.Metin, 500, $"{yer}: {t.OgeAdi.ToLowerInvariant()} metni");
+                if (t.Kod == "fiyatlar") { o.Fiyat = Kirp(o.Fiyat, 30, $"{yer}: paket fiyatı"); o.Donem = Kirp(o.Donem, 30, $"{yer}: paket dönemi"); }
+                else (o.Fiyat, o.Donem, o.OneCikan) = ("", "", false);
                 if (o.Baslik.Length > 0 || o.Metin.Length > 0) ogeler.Add(o);
             }
             if (ogeler.Count > AzamiOge) { hatalar.Add($"{yer}: en fazla {AzamiOge} öğe olabilir."); ogeler = ogeler.Take(AzamiOge).ToList(); }
@@ -284,6 +298,13 @@ public static class Site
 
     /// <summary>Kurulumda gelen içerik: sitenin elle yazılmış ilk hâli.</summary>
     public static SiteIcerigi Varsayilan()
+    {
+        var s = VarsayilanHam();
+        YeniBolumleriEkle(s);
+        return s;
+    }
+
+    private static SiteIcerigi VarsayilanHam()
     {
         SiteBaglanti B(string m, string a, string s = "ana") => new() { Metin = m, Adres = a, Stil = s };
         SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
@@ -516,7 +537,7 @@ public static class Site
         ];
     }
 
-    public const int GuncelSayfaSurumu = 2;
+    public const int GuncelSayfaSurumu = 3;
     private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
@@ -526,8 +547,41 @@ public static class Site
         else if (s.SayfaSurumu < 2)
             foreach (var yeni in VarsayilanSayfalar().Where(x => Surum2Sayfalari.Contains(x.Adres)))
                 if (s.Sayfalar.Count < AzamiSayfa && s.Sayfalar.All(x => x.Adres != yeni.Adres)) s.Sayfalar.Add(yeni);
+        if (s.SayfaSurumu < 3) YeniBolumleriEkle(s);
         s.SayfaSurumu = GuncelSayfaSurumu;
     }
+
+    /// <summary>Kampanya ve fiyat bölümleri: yoksa kapalı (sitede gizli) olarak çağrı bandının önüne eklenir; yönetici açar.</summary>
+    public static void YeniBolumleriEkle(SiteIcerigi s)
+    {
+        foreach (var yeni in new[] { KampanyaBolumu(), FiyatBolumu() })
+        {
+            if (s.Bolumler.Any(b => b.Tur == yeni.Tur) || s.Bolumler.Count >= AzamiBolum) continue;
+            if (s.Bolumler.Any(b => b.Capa == yeni.Capa)) yeni.Capa = "";
+            var cagri = s.Bolumler.FindLastIndex(b => b.Tur is "cagri" or "iletisim");
+            s.Bolumler.Insert(cagri < 0 ? s.Bolumler.Count : cagri, yeni);
+        }
+    }
+
+    public static SiteBolum KampanyaBolumu() => new()
+    {
+        Kimlik = YeniKimlik(), Tur = "kampanya", Gorunur = false, Capa = "kampanya", Rozet = "İlk ay ücretsiz",
+        Baslik = "Şimdi başlayın, ilk ay bizden",
+        Aciklama = "Menünüzü birlikte girelim, QR kodlarınızı hazırlayalım. Bu ay kayıt olan işletmelere ilk ay ücretsiz.",
+        Dugmeler = [new() { Metin = "Hemen yazın", Adres = WhatsappAdresi, Stil = "ana" }, new() { Metin = "Demo menüyü gör", Adres = "/demo", Stil = "acik" }],
+    };
+
+    public static SiteBolum FiyatBolumu() => new()
+    {
+        Kimlik = YeniKimlik(), Tur = "fiyatlar", Gorunur = false, Capa = "fiyatlar", Rozet = "Fiyatlar",
+        Baslik = "Size uygun paketi seçin", Aciklama = "Fiyatlara KDV dahildir. Kurulum ve menü girişi ücretsiz.",
+        Ogeler =
+        [
+            new() { Baslik = "Aylık", Fiyat = "₺000", Donem = "/ ay", Metin = "Sınırsız ürün ve kategori\nMasa QR kodları\nGarson ve hesap çağrısı" },
+            new() { Baslik = "Yıllık", Fiyat = "₺000", Donem = "/ yıl", OneCikan = true, Metin = "Aylık paketteki her şey\nİngilizce menü ve otomatik çeviri\n2 ay bedava" },
+        ],
+        Dugmeler = [new() { Metin = "Bilgi al", Adres = WhatsappAdresi, Stil = "ana" }],
+    };
 
     private static void IlkYukseltme(SiteIcerigi s)
     {

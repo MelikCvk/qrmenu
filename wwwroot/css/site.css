@@ -3095,6 +3095,34 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .t-cagri p { color: #d6d3d1; font-size: 17px; }
 .t-cagri .t-dugmeler { justify-content: center; margin-top: 8px; }
 .t-dugme-acik { background: transparent; color: var(--krem); border: 1.5px solid #57534e; }
+/* Kampanya bandı ve fiyat paketleri (yönetimden açılıp kapatılır) */
+.t-kampanya {
+    max-width: 1120px; margin: 32px auto 0; padding: 40px 28px; border-radius: 28px; display: grid; gap: 24px; align-items: center; overflow: hidden; position: relative; isolation: isolate;
+    background: radial-gradient(120% 140% at 100% 0%, var(--amber) 0%, transparent 55%), linear-gradient(135deg, var(--turuncu), var(--turuncu-koyu)); color: #fff;
+}
+.t-kampanya::before { content: "%"; position: absolute; z-index: -1; right: 18px; bottom: -40px; font-size: 220px; font-weight: 800; line-height: 1; opacity: .12; }
+@media (max-width: 1159px) { .t-kampanya { margin-left: 20px; margin-right: 20px; } }
+.t-kampanya-gorselli { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.t-kampanya-gorselli::before { display: none; }
+@media (max-width: 760px) { .t-kampanya-gorselli { grid-template-columns: 1fr; } }
+.t-kampanya-metin { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.t-kampanya-rozet { padding: 6px 14px; border-radius: 99px; background: #fff; color: var(--turuncu-koyu); font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+.t-kampanya h2 { font-size: clamp(26px, 4vw, 38px); font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
+.t-kampanya p:not(.t-kampanya-rozet) { max-width: 56ch; font-size: 17px; opacity: .95; }
+.t-kampanya .dugme-ana { background: #fff; color: var(--turuncu-koyu); }
+.t-kampanya .t-dugme-acik { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.t-kampanya-gorsel { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 20px; box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .5); }
+.t-fiyatlar { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); align-items: stretch; }
+.t-fiyat { position: relative; padding: 26px 22px; background: #fff; border: 1px solid var(--cizgi); border-radius: 22px; display: flex; flex-direction: column; gap: 12px; }
+.t-fiyat-one { border: 2px solid var(--turuncu); box-shadow: 0 24px 50px -30px var(--turuncu); }
+.t-fiyat-etiket { position: absolute; top: -12px; left: 22px; padding: 3px 12px; border-radius: 99px; background: var(--turuncu); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.t-fiyat h3 { font-size: 18px; font-weight: 800; }
+.t-fiyat-tutar { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.t-fiyat-tutar strong { font-size: 38px; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+.t-fiyat-tutar span { color: var(--gri); font-weight: 600; }
+.t-fiyat ul { list-style: none; margin: 4px 0 0; padding: 14px 0 0; border-top: 1px solid var(--cizgi); display: flex; flex-direction: column; gap: 8px; }
+.t-fiyat li { position: relative; padding-left: 26px; font-size: 15px; color: var(--gri); }
+.t-fiyat li::before { content: "✓"; position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--amber-acik); color: var(--turuncu-koyu); font-size: 11px; font-weight: 800; }
 .t-alt { max-width: 1160px; margin: 0 auto; padding: 32px 20px 40px; display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: var(--gri-2); }
 .t-alt a { color: inherit; }
 @media (max-width: 520px) {

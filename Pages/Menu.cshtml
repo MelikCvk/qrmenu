@@ -279,7 +279,7 @@
     </div>
 </dialog>
 
-@if (Model.Masa is not null)
+@if (Model.Masa is not null && Model.Isletme.CagriAcik)
 {
     <div class="cagri-cubugu" id="cagri" data-isletme="@Model.Isletme.Slug" data-masa="@Model.Masa.Anahtar">
         <p class="cagri-mesaj" id="cagri-mesaj" role="status" aria-live="polite">@(Model.Acik ? "" : Model.T("İşletme şu an kapalı; çağrı yapılamıyor."))</p>

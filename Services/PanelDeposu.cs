@@ -286,6 +286,13 @@ public sealed class PanelDeposu(Veritabani db)
         return null;
     }
 
+    /// <summary>Masadaki garson çağır / hesap iste düğmeleri açık mı.</summary>
+    public void CagriKaydet(long isletmeId, bool acik)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET CagriAcik = $a WHERE Id = $i", ("$a", acik ? 1 : 0), ("$i", isletmeId));
+    }
+
     public const int KarsilamaSiniri = 80;
 
     /// <summary>Açılış kapağındaki kısa yazı ("Közden sofraya, günün taze tarifleri.").</summary>

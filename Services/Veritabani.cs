@@ -80,6 +80,7 @@ public sealed class Veritabani
         if (surum < 10) Adim(b, 10, V10);
         if (surum < 11) Adim(b, 11, V11);
         if (surum < 12) Adim(b, 12, V12);
+        if (surum < 13) Adim(b, 13, V13);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -224,6 +225,11 @@ public sealed class Veritabani
     private const string V12 = """
         ALTER TABLE Kullanici ADD COLUMN SifirlamaOzet TEXT NULL;     -- SHA-256; bağlantının kendisi saklanmaz
         ALTER TABLE Kullanici ADD COLUMN SifirlamaSonu INTEGER NULL;  -- UTC ms
+        """;
+
+    /// <summary>İşletme masadaki "Garson çağır / Hesap iste" düğmelerini kapatabilir.</summary>
+    private const string V13 = """
+        ALTER TABLE Isletme ADD COLUMN CagriAcik INTEGER NOT NULL DEFAULT 1;
         """;
 
     private const string V8 = """

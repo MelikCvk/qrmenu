@@ -21,9 +21,34 @@ public sealed class SiteTestleri : IDisposable
     {
         var s = _site.Oku();
         Assert.Equal("QR Menü", s.MarkaAd);
-        Assert.Equal(6, s.Bolumler.Count);
+        Assert.Equal(8, s.Bolumler.Count);
         Assert.True(s.Bolumler[0].Demo);
         Assert.Null(Site.Denetle(Site.Varsayilan()));
+    }
+
+    [Fact]
+    public void Kampanya_ve_fiyat_bolumleri_pasif_eklenir_ve_eski_icerige_bir_kez_gelir()
+    {
+        var s = Site.Varsayilan();
+        var kampanya = s.Bolumler.Single(b => b.Tur == "kampanya");
+        var fiyat = s.Bolumler.Single(b => b.Tur == "fiyatlar");
+        Assert.False(kampanya.Gorunur);
+        Assert.False(fiyat.Gorunur);
+        Assert.True(fiyat.Ogeler.Count >= 2);
+
+        // Eski sürüm içerik: bölümler bir kez eklenir, ikinci yükseltmede çoğalmaz
+        s.Bolumler.RemoveAll(b => b.Tur is "kampanya" or "fiyatlar");
+        s.SayfaSurumu = 2;
+        Site.Yukselt(s);
+        Site.Yukselt(s);
+        Assert.Single(s.Bolumler, b => b.Tur == "kampanya");
+        Assert.Single(s.Bolumler, b => b.Tur == "fiyatlar");
+        Assert.Null(Site.Denetle(s));
+
+        // Kullanıcı silerse geri gelmez
+        s.Bolumler.RemoveAll(b => b.Tur == "kampanya");
+        Site.Yukselt(s);
+        Assert.DoesNotContain(s.Bolumler, b => b.Tur == "kampanya");
     }
 
     [Fact]
