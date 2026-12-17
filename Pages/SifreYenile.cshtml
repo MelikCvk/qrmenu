@@ -1,0 +1,26 @@
+@page "/sifre-yenile"
+@model SifreYenileModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Yeni şifre";
+}
+<div class="kutu dar">
+    <h1>Yeni şifre belirleyin</h1>
+    @if (Model.Eposta is null)
+    {
+        <p class="uyari-kutu hata" role="alert">Bu bağlantı geçersiz, kullanılmış ya da süresi dolmuş. ÇevikPos'tan yeni bir şifre yenileme bağlantısı isteyin.</p>
+        <p class="panel-aciklama"><a href="/giris">← Girişe dön</a></p>
+    }
+    else
+    {
+        <p class="panel-aciklama"><strong>@Model.Eposta</strong> hesabı için yeni şifre. Bağlantı bir kez kullanılır.</p>
+        @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+        <form method="post" class="form">
+            <input type="hidden" name="k" value="@Model.Kod">
+            <input type="text" name="kullanici" value="@Model.Eposta" autocomplete="username" hidden>
+            <div class="alan"><label for="sifre">Yeni şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
+            <div class="alan"><label for="sifre2">Yeni şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
+            <button type="submit" class="dugme dugme-ana">Şifreyi kaydet ve giriş yap</button>
+        </form>
+    }
+</div>

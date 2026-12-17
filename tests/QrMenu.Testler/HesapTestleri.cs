@@ -128,6 +128,76 @@ public sealed class HesapTestleri : IDisposable
     public void Donus_adresi_yalnizca_site_ici(string? adres, string beklenen) =>
         Assert.Equal(beklenen, Oturum.GuvenliDonus(adres, "/x"));
 
+    [Fact]
+    public void Yonetici_sifresi_dosyadaki_kodla_sifirlanir()
+    {
+        _hesap.YoneticiKur(File.ReadAllText(_yollar.KurulumKoduDosyasi), "melik", "cok-guclu-sifre");
+        var eskiDamga = _hesap.YoneticiDamgasi();
+        _hesap.YoneticiSifirlamaKoduHazirla();
+        var kod = File.ReadAllLines(_yollar.SifirlamaKoduDosyasi)[0];
+        _hesap.YoneticiSifirlamaKoduHazirla(); // geçerli kod varken yenisi üretilmez
+        Assert.Equal(kod, File.ReadAllLines(_yollar.SifirlamaKoduDosyasi)[0]);
+
+        Assert.Equal("Kod hatalı ya da süresi dolmuş.", _hesap.YoneticiSifirla("YANLIS", "", "yepyeni-sifre-1", out _));
+        Assert.NotNull(_hesap.YoneticiSifirla(kod, "", "kisa", out _));
+        Assert.Null(_hesap.YoneticiSifirla(kod.ToLowerInvariant(), "", "yepyeni-sifre-1", out var ad));
+        Assert.Equal("melik", ad);
+        Assert.NotNull(_hesap.YoneticiDogrula("melik", "yepyeni-sifre-1"));
+        Assert.Null(_hesap.YoneticiDogrula("melik", "cok-guclu-sifre"));
+        Assert.NotEqual(eskiDamga, _hesap.YoneticiDamgasi());
+        Assert.False(File.Exists(_yollar.SifirlamaKoduDosyasi)); // tek kullanım
+        Assert.NotNull(_hesap.YoneticiSifirla(kod, "", "yepyeni-sifre-2", out _));
+    }
+
+    [Fact]
+    public void Yonetici_sifirlama_kodu_suresi_dolunca_gecmez_ve_kullanici_adi_degisebilir()
+    {
+        _hesap.YoneticiKur(File.ReadAllText(_yollar.KurulumKoduDosyasi), "melik", "cok-guclu-sifre");
+        _hesap.YoneticiSifirlamaKoduHazirla();
+        var kod = File.ReadAllLines(_yollar.SifirlamaKoduDosyasi)[0];
+        _zaman.Advance(TimeSpan.FromMinutes(31));
+        Assert.NotNull(_hesap.YoneticiSifirla(kod, "", "yepyeni-sifre-1", out _));
+        _hesap.YoneticiSifirlamaKoduHazirla();
+        var yeni = File.ReadAllLines(_yollar.SifirlamaKoduDosyasi)[0];
+        Assert.NotEqual(kod, yeni);
+        Assert.Null(_hesap.YoneticiSifirla(yeni, "admin2", "yepyeni-sifre-1", out var ad));
+        Assert.Equal("admin2", ad);
+        Assert.NotNull(_hesap.YoneticiDogrula("admin2", "yepyeni-sifre-1"));
+    }
+
+    [Fact]
+    public void Isletme_kullanicisi_baglantiyla_sifresini_yeniler_bir_kez()
+    {
+        var (id, anahtar) = Ekle();
+        Assert.Null(_hesap.KullaniciSifirlamaKoduUret(id)); // henüz kullanıcı yok
+        var k = Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(anahtar, "Ali Liman", "ali@example.com", "liman-sifresi-1")).Kullanici;
+
+        var eski = _hesap.KullaniciSifirlamaKoduUret(id)!;
+        var kod = _hesap.KullaniciSifirlamaKoduUret(id)!; // yenisi eskisini geçersiz kılar
+        Assert.Null(_hesap.SifirlamaEpostasi(eski));
+        Assert.Equal("ali@example.com", _hesap.SifirlamaEpostasi(kod));
+
+        Assert.NotNull(_hesap.KullaniciSifirla(kod, "kisa", out _)); // kısa şifre kodu harcamaz
+        Assert.Null(_hesap.KullaniciSifirla(kod, "yeni-liman-sifresi", out var g));
+        Assert.Equal(k.Id, g!.Id);
+        Assert.NotEqual(k.Damga, g.Damga);
+        Assert.False(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.NotNull(_hesap.KullaniciDogrula("ali@example.com", "yeni-liman-sifresi", out _));
+        Assert.Null(_hesap.KullaniciDogrula("ali@example.com", "liman-sifresi-1", out _));
+        Assert.NotNull(_hesap.KullaniciSifirla(kod, "bir-daha-sifre", out _)); // tek kullanım
+    }
+
+    [Fact]
+    public void Isletme_sifirlama_baglantisi_24_saatte_doner()
+    {
+        var (id, anahtar) = Ekle();
+        _hesap.KayitOl(anahtar, "Ali Liman", "ali@example.com", "liman-sifresi-1");
+        var kod = _hesap.KullaniciSifirlamaKoduUret(id)!;
+        _zaman.Advance(TimeSpan.FromHours(25));
+        Assert.Null(_hesap.SifirlamaEpostasi(kod));
+        Assert.NotNull(_hesap.KullaniciSifirla(kod, "yeni-liman-sifresi", out _));
+    }
+
     public void Dispose()
     {
         Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();

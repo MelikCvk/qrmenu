@@ -34,7 +34,7 @@ public sealed partial class HesapDeposu
     [
         "api", "garson", "hata", "yonetim", "panel", "kayit", "giris", "cikis", "demo", "m",
         "admin", "www", "qrmenu", "cevikpos", "robots.txt", "favicon.svg", "css", "js", "img",
-        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g"
+        "rehber", "kvkk", "gizlilik", "sitemap.xml", "favicon.ico", "og.png", "site-ikonu", "g", "sifre-yenile"
     ];
 
     private readonly Veritabani _db;
@@ -103,6 +103,106 @@ public sealed partial class HesapDeposu
         if (Sifre.Kontrol(yeni) is { } hata) return hata;
         Veritabani.Calistir(b, "UPDATE Yonetici SET SifreOzet = $s, Damga = $d WHERE Id = 1",
             ("$s", Sifre.Ozetle(yeni!)), ("$d", YeniDamga()));
+        return null;
+    }
+
+    // ================= Şifre sıfırlama =================
+
+    public static readonly TimeSpan YoneticiSifirlamaSuresi = TimeSpan.FromMinutes(30);
+    public static readonly TimeSpan KullaniciSifirlamaSuresi = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Yönetici şifresini unuttuysa: App_Data/sifre-sifirlama-kodu.txt dosyasına 30 dk geçerli kod yazar
+    /// (yalnızca sunucuya, Plesk Dosya Yöneticisi ile erişen okuyabilir). Geçerli kod varsa yenisini üretmez.
+    /// </summary>
+    public void YoneticiSifirlamaKoduHazirla()
+    {
+        lock (_kilit)
+        {
+            if (!YoneticiKurulduMu || SifirlamaKodu() is not null) return;
+            var son = _zaman.GetUtcNow() + YoneticiSifirlamaSuresi;
+            File.WriteAllText(_yollar.SifirlamaKoduDosyasi, RandomNumberGenerator.GetString(KodHarfleri, 12) + "\n" + son.ToUnixTimeMilliseconds() + "\n");
+            _log.LogWarning("Yönetici şifre sıfırlama kodu oluşturuldu: App_Data/sifre-sifirlama-kodu.txt (30 dakika geçerli).");
+        }
+    }
+
+    /// <summary>Süresi dolmamış sıfırlama kodu (yoksa null; süresi dolan dosya silinir).</summary>
+    private string? SifirlamaKodu()
+    {
+        var f = _yollar.SifirlamaKoduDosyasi;
+        if (!File.Exists(f)) return null;
+        var satir = File.ReadAllLines(f);
+        if (satir.Length >= 2 && long.TryParse(satir[1].Trim(), out var son) && son > Saat.SimdiMs(_zaman) && satir[0].Trim().Length > 0)
+            return satir[0].Trim();
+        File.Delete(f);
+        return null;
+    }
+
+    /// <summary>Kod doğruysa yönetici şifresini (ve istenirse kullanıcı adını) değiştirir; tüm oturumlar kapanır.</summary>
+    public string? YoneticiSifirla(string? kod, string? yeniAd, string? sifre, out string? kullaniciAdi)
+    {
+        kullaniciAdi = null;
+        lock (_kilit)
+        {
+            var beklenen = SifirlamaKodu();
+            if (beklenen is null || !Anahtar.EsitMi(Sifre.KodNormalle(beklenen), Sifre.KodNormalle(kod ?? "")))
+                return "Kod hatalı ya da süresi dolmuş.";
+            using var b = _db.Ac();
+            var ad = (yeniAd ?? "").Trim();
+            if (ad.Length == 0) ad = Veritabani.Calistir(b, "SELECT KullaniciAdi FROM Yonetici WHERE Id = 1") as string ?? "";
+            if (ad.Length is < 3 or > 40) return "Kullanıcı adı 3–40 karakter olmalı.";
+            if (Sifre.Kontrol(sifre) is { } hata) return hata;
+            Veritabani.Calistir(b, "UPDATE Yonetici SET KullaniciAdi = $a, SifreOzet = $s, Damga = $d WHERE Id = 1",
+                ("$a", ad), ("$s", Sifre.Ozetle(sifre!)), ("$d", YeniDamga()));
+            File.Delete(_yollar.SifirlamaKoduDosyasi);
+            kullaniciAdi = ad;
+            _log.LogWarning("Yönetici şifresi sıfırlama koduyla değiştirildi.");
+            return null;
+        }
+    }
+
+    /// <summary>İşletme kullanıcısı için 24 saat geçerli, tek kullanımlık şifre yenileme kodu üretir (öncekini geçersiz kılar).</summary>
+    public string? KullaniciSifirlamaKoduUret(long isletmeId)
+    {
+        var kod = Anahtar.Uret(32);
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, """
+            UPDATE Kullanici SET SifirlamaOzet = $k, SifirlamaSonu = $s
+            WHERE Id = (SELECT Id FROM Kullanici WHERE IsletmeId = $i AND Eposta NOT LIKE '%@sistem.invalid' ORDER BY Id LIMIT 1)
+            RETURNING Id
+            """, ("$k", Sifre.KodOzeti(kod)), ("$s", Saat.SimdiMs(_zaman) + (long)KullaniciSifirlamaSuresi.TotalMilliseconds), ("$i", isletmeId)) is long ? kod : null;
+    }
+
+    /// <summary>Kod geçerliyse sahibinin e-postası (sayfada "… için yeni şifre" yazmak için).</summary>
+    public string? SifirlamaEpostasi(string? kod)
+    {
+        if (string.IsNullOrWhiteSpace(kod) || kod.Length > 64) return null;
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, "SELECT Eposta FROM Kullanici WHERE SifirlamaOzet = $k AND SifirlamaSonu > $s",
+            ("$k", Sifre.KodOzeti(kod)), ("$s", Saat.SimdiMs(_zaman))) as string;
+    }
+
+    /// <summary>Kodu tek adımda harcayıp yeni şifreyi yazar; diğer cihazlardaki oturumlar kapanır.</summary>
+    public string? KullaniciSifirla(string? kod, string? sifre, out Kullanici? kullanici)
+    {
+        kullanici = null;
+        if (Sifre.Kontrol(sifre) is { } hata) return hata;
+        if (string.IsNullOrWhiteSpace(kod) || kod.Length > 64) return "Bağlantı geçersiz ya da süresi dolmuş.";
+        var damga = YeniDamga();
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            UPDATE Kullanici SET SifreOzet = $o, Damga = $d, SifirlamaOzet = NULL, SifirlamaSonu = NULL
+            WHERE SifirlamaOzet = $k AND SifirlamaSonu > $s
+            RETURNING Id, IsletmeId, AdSoyad, Eposta
+            """;
+        k.Parameters.AddWithValue("$o", Sifre.Ozetle(sifre!));
+        k.Parameters.AddWithValue("$d", damga);
+        k.Parameters.AddWithValue("$k", Sifre.KodOzeti(kod));
+        k.Parameters.AddWithValue("$s", Saat.SimdiMs(_zaman));
+        using var r = k.ExecuteReader();
+        if (!r.Read()) return "Bağlantı geçersiz ya da süresi dolmuş.";
+        kullanici = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), damga);
         return null;
     }
 

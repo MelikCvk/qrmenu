@@ -1,0 +1,20 @@
+@page "/yonetim/sifremi-unuttum"
+@model QrMenu.Pages.Yonetim.SifremiUnuttumModel
+@{ ViewData["Baslik"] = "Şifremi unuttum"; }
+<div class="kutu dar">
+    <h1>Yönetici şifresini sıfırla</h1>
+    <ol class="panel-aciklama adim-listesi">
+        <li>Plesk → <strong>Dosya Yöneticisi</strong> → sitenin <span class="kod">App_Data</span> klasörünü açın.</li>
+        <li><span class="kod">sifre-sifirlama-kodu.txt</span> dosyasının <strong>ilk satırındaki</strong> kodu aşağıya yazın.</li>
+        <li>Kod 30 dakika geçerlidir ve bir kez kullanılır. Süresi dolarsa bu sayfayı yenileyin, yeni kod oluşur.</li>
+    </ol>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <div class="alan"><label for="kod">Sıfırlama kodu</label><input id="kod" type="text" asp-for="Kod" autocomplete="off" spellcheck="false" required></div>
+        <div class="alan"><label for="ad">Kullanıcı adı</label><input id="ad" type="text" asp-for="KullaniciAdi" autocomplete="username"><small>Boş bırakırsanız mevcut kullanıcı adınız kalır.</small></div>
+        <div class="alan"><label for="sifre">Yeni şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
+        <div class="alan"><label for="sifre2">Yeni şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
+        <button type="submit" class="dugme dugme-ana">Şifreyi değiştir ve giriş yap</button>
+    </form>
+    <p class="panel-aciklama"><a href="/yonetim/giris">← Girişe dön</a></p>
+</div>

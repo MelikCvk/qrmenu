@@ -15,6 +15,7 @@ public sealed class VeriYollari
     public string VeritabaniDosyasi => Path.Combine(Kok, "qrmenu.db");
     public string DemoBaglantilariDosyasi => Path.Combine(Kok, "demo-baglantilar.txt");
     public string KurulumKoduDosyasi => Path.Combine(Kok, "kurulum-kodu.txt");
+    public string SifirlamaKoduDosyasi => Path.Combine(Kok, "sifre-sifirlama-kodu.txt");
     public string AnahtarKlasoru => Path.Combine(Kok, "anahtarlar");
     public string GorselKlasoru => Path.Combine(Kok, "gorseller");
 
@@ -78,6 +79,7 @@ public sealed class Veritabani
         if (surum < 9) Adim(b, 9, V9);
         if (surum < 10) Adim(b, 10, V10);
         if (surum < 11) Adim(b, 11, V11);
+        if (surum < 12) Adim(b, 12, V12);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -217,6 +219,11 @@ public sealed class Veritabani
     /// <summary>Takma adı bu uygulama mı ekledi: yalnızca öyleyse silinir (başka sitenin adına dokunulmaz).</summary>
     private const string V11 = """
         ALTER TABLE Isletme ADD COLUMN OzelAlanPlesk INTEGER NOT NULL DEFAULT 0;
+        """;
+
+    private const string V12 = """
+        ALTER TABLE Kullanici ADD COLUMN SifirlamaOzet TEXT NULL;     -- SHA-256; bağlantının kendisi saklanmaz
+        ALTER TABLE Kullanici ADD COLUMN SifirlamaSonu INTEGER NULL;  -- UTC ms
         """;
 
     private const string V8 = """

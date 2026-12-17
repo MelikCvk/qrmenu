@@ -9,6 +9,8 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     public IsletmeSatiri Isletme { get; private set; } = null!;
     /// <summary>Yalnızca oluşturma / yenileme sonrası ilk açılışta dolu.</summary>
     public string? YeniAnahtar { get; private set; }
+    /// <summary>Yalnızca üretildikten sonraki ilk açılışta dolu.</summary>
+    public string? SifirlamaKodu { get; private set; }
     public string? Mesaj { get; private set; }
     public string? AlanHata { get; private set; }
     public OzelAlanBilgisi? Alan { get; private set; }
@@ -25,6 +27,7 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
         if (hesap.IsletmeSatiri(id) is not { } i) return NotFound();
         Isletme = i;
         YeniAnahtar = TempData["YeniAnahtar"] as string;
+        SifirlamaKodu = TempData["SifirlamaKodu"] as string;
         Mesaj = TempData["Mesaj"] as string;
         AlanHata = TempData["AlanHata"] as string;
         Alan = alanlar.Bilgi(id);
@@ -74,6 +77,13 @@ public class IsletmeModel(HesapDeposu hesap, AlanAdlari alanlar, AlanKurulumu ku
     {
         if (hesap.AnahtarYenile(id) is { } a) TempData["YeniAnahtar"] = a;
         else TempData["Mesaj"] = "Bu işletme kayıt olmuş; anahtar yenilenemez.";
+        return Redirect($"/yonetim/isletme/{id}");
+    }
+
+    public IActionResult OnPostSifirlama(long id)
+    {
+        if (hesap.KullaniciSifirlamaKoduUret(id) is { } k) TempData["SifirlamaKodu"] = k;
+        else TempData["Mesaj"] = "Bu işletmenin kayıtlı kullanıcısı yok.";
         return Redirect($"/yonetim/isletme/{id}");
     }
 

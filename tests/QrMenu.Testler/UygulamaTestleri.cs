@@ -12,6 +12,7 @@ public sealed class UygulamaTestleri
     [InlineData("/panel/menu", "panel")]
     [InlineData("/giris", "panel")]
     [InlineData("/kayit", "panel")]
+    [InlineData("/sifre-yenile", "panel")]
     [InlineData("/yonetim", "yonetim")]
     [InlineData("/yonetim/giris", "yonetim")]
     public void Panel_ve_yonetim_sayfalari_kendi_uygulamasina_aittir(string yol, string kod) =>

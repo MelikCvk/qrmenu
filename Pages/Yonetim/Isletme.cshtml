@@ -28,6 +28,18 @@
     </section>
 }
 
+@if (Model.SifirlamaKodu is not null)
+{
+    <section class="kutu kutu-koyu" aria-labelledby="sifirlama-baslik">
+        <h2 id="sifirlama-baslik">Şifre yenileme bağlantısı</h2>
+        <p class="panel-aciklama">Bu bağlantı <strong>yalnızca şimdi</strong> gösteriliyor. @i.Eposta adresinin sahibine iletin; 24 saat içinde ve bir kez kullanılabilir. Yeni şifre kaydedilince açık oturumlar kapanır.</p>
+        <span class="kod" id="sifirlama-adresi">@Gorunum.TamAdres(Request, "/sifre-yenile?k=" + Uri.EscapeDataString(Model.SifirlamaKodu))</span>
+        <div class="satir-dugmeler">
+            <button type="button" class="dugme dugme-kucuk dugme-amber" data-kopyala="sifirlama-adresi">Bağlantıyı kopyala</button>
+        </div>
+    </section>
+}
+
 <div class="izgara-2">
     <section class="kutu" aria-labelledby="bilgi-baslik">
         <h2 id="bilgi-baslik">Bilgiler</h2>
@@ -54,6 +66,11 @@
         {
             <p class="panel-aciklama">Askıya alınan işletmenin menüsü, garson çağrıları ve paneli kapanır. Veriler silinmez.</p>
             <form method="post" asp-page-handler="Durum" asp-route-id="@i.Id" asp-route-askiya="true"><button type="submit" class="dugme dugme-cizgi">Askıya al</button></form>
+            @if (i.Eposta is not null)
+            {
+                <p class="panel-aciklama">Müşteri şifresini unuttuysa yenileme bağlantısı üretin (24 saat, tek kullanım). Önceki bağlantı geçersiz olur.</p>
+                <form method="post" asp-page-handler="Sifirlama" asp-route-id="@i.Id"><button type="submit" class="dugme dugme-ana">Şifre yenileme bağlantısı üret</button></form>
+            }
         }
         else
         {

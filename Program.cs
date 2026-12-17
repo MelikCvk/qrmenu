@@ -78,6 +78,7 @@ builder.Services.AddRazorPages(o =>
         o.Conventions.AuthorizeFolder("/Yonetim", Oturum.YoneticiPolitikasi);
         o.Conventions.AllowAnonymousToPage("/Yonetim/Giris");
         o.Conventions.AllowAnonymousToPage("/Yonetim/Kurulum");
+        o.Conventions.AllowAnonymousToPage("/Yonetim/SifremiUnuttum");
         o.Conventions.AuthorizeFolder("/Panel", Oturum.IsletmePolitikasi);
     })
     .AddMvcOptions(o =>
