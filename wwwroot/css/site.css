@@ -3275,7 +3275,8 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
 
 /* ===== Yönetim: site içeriği düzenleyicisi ===== */
 .site-duzen { display: flex; flex-direction: column; gap: 16px; }
-.site-cubuk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: var(--krem); border-bottom: 1px solid var(--cizgi); }
+.site-cubuk { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; background: #f7f4ef; border-bottom: 1px solid var(--cizgi); }
+.site-cubuk { border-image: linear-gradient(to top, var(--cizgi) 1px, #f7f4ef 1px) fill 0 / 0 / 0 100vmax; }
 .site-cubuk h1 { margin: 0; }
 .site-cubuk p { margin: 2px 0 0; }
 .site-etiket { display: block; font-size: 14px; font-weight: 700; margin-bottom: 6px; }
@@ -3389,7 +3390,7 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
     /* Yönetim site düzenleyicisi */
     /* Telefonda başlık kayıp gider, yalnız ince düğme şeridi yapışık kalır */
     .site-cubuk { display: contents; }
-    .site-cubuk .satir-dugmeler { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; margin: 0 -14px; padding: 8px 14px; background: var(--krem); border-bottom: 1px solid var(--cizgi); }
+    .site-cubuk .satir-dugmeler { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; margin: 0 -14px; padding: 8px 14px; background: #f7f4ef; border-bottom: 1px solid var(--cizgi); }
     .site-cubuk .satir-dugmeler .dugme { flex: 1; min-height: 40px; padding: 0 14px; font-size: 15px; }
     .site-bolum > summary { padding: 14px 16px; }
     .site-bolum > :not(summary) { margin: 12px 16px 0; }
