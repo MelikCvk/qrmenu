@@ -45,19 +45,30 @@
 </details>
 
 <section class="kutu" aria-labelledby="liste-baslik">
-    <h2 id="liste-baslik">Tüm işletmeler · @Model.Isletmeler.Count</h2>
+    <h2 id="liste-baslik">İşletmeler · @Model.Isletmeler.Count</h2>
+    @if (Model.Isletmeler.Count > 0)
+    {
+        <nav class="grup-sekmeleri" aria-label="İşletme grupları">
+            @foreach (var (kod, ad) in QrMenu.Pages.Yonetim.IndexModel.Gruplar)
+            {
+                var n = Model.Sayi(kod);
+                if (n == 0 && kod != "tumu" && kod != Model.Grup) { continue; }
+                <a href="/yonetim@(kod == "tumu" ? "" : "?grup=" + kod)" class="@(Model.Grup == kod ? "secili" : "") grup-@kod" aria-current="@(Model.Grup == kod ? "true" : null)">@ad <b>@n</b></a>
+            }
+        </nav>
+    }
     @if (Model.Isletmeler.Count > 5)
     {
         <input type="search" class="arama-kutu" data-ara-liste="isletme-listesi" placeholder="İşletme ara: ad, adres ya da e-posta" aria-label="İşletme ara" autocomplete="off">
     }
     <ul class="isletme-listesi" id="isletme-listesi">
-        @foreach (var i in Model.Isletmeler)
+        @foreach (var i in Model.Gorunen)
         {
             <li data-ara="@($"{i.Ad} {i.Slug} {i.AdSoyad} {i.Eposta}".ToLowerInvariant())">
                 <a class="satir" href="/yonetim/isletme/@i.Id">
                     <span class="ad">
                         <strong>@i.Ad</strong>
-                        <small>/@i.Slug · @(i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
+                        <small>/@i.Slug · @(i.Slug == DemoVeri.Slug ? "demo menüsü (ana sayfadaki telefon)" : i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
                     </span>
                     <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span>
                     @if (i.Bitis is long bitis && i.Durum == IsletmeDurumu.Aktif)
@@ -71,6 +82,10 @@
             </li>
         }
     </ul>
+    @if (!Model.Gorunen.Any() && Model.Isletmeler.Count > 0)
+    {
+        <p class="panel-aciklama">Bu grupta işletme yok.</p>
+    }
     <p class="panel-aciklama" data-ara-bos hidden>Eşleşen işletme yok.</p>
 </section>
 

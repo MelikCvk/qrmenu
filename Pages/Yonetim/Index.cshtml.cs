@@ -4,9 +4,31 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar, AlanKurulumu kurulum) : PageModel
+public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar, AlanKurulumu kurulum, TimeProvider zaman) : PageModel
 {
     public IReadOnlyList<IsletmeSatiri> Isletmeler { get; private set; } = [];
+
+    /// <summary>Liste grupları: (adres kodu, başlık). "tumu" varsayılandır.</summary>
+    public static readonly IReadOnlyList<(string Kod, string Ad)> Gruplar =
+    [
+        ("tumu", "Tümü"), ("musteri", "Müşteriler"), ("deneme", "Deneme"), ("doldu", "Süresi dolan"),
+        ("bekliyor", "Kayıt bekliyor"), ("askida", "Askıda"),
+    ];
+
+    [BindProperty(SupportsGet = true)] public string Grup { get; set; } = "tumu";
+
+    /// <summary>İşletmenin grubu: süresi dolan ödeme bekler, deneme ayrı, geri kalan etkin işletmeler müşteridir.</summary>
+    public string GrubuNe(IsletmeSatiri i) =>
+        i.Slug == DemoVeri.Slug ? "ornek" // demo menüsü: yalnızca "Tümü"nde
+        : i.Durum == IsletmeDurumu.KayitBekliyor ? "bekliyor"
+        : i.Durum == IsletmeDurumu.Askida ? "askida"
+        : Sure.DolduMu(i.Bitis, zaman) ? "doldu"
+        : i.Deneme ? "deneme"
+        : "musteri";
+
+    public int Sayi(string grup) => grup == "tumu" ? Isletmeler.Count : Isletmeler.Count(i => GrubuNe(i) == grup);
+
+    public IEnumerable<IsletmeSatiri> Gorunen => Grup == "tumu" ? Isletmeler : Isletmeler.Where(i => GrubuNe(i) == Grup);
     [BindProperty] public string Ad { get; set; } = "";
     [BindProperty] public string Slug { get; set; } = "";
     [BindProperty] public bool AltAlanVer { get; set; } = true;
@@ -17,7 +39,11 @@ public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar,
 
     public IReadOnlyList<HesapDeposu.SifreTalebi> SifreTalepleri => hesap.SifreTalepleri();
 
-    public void OnGet() => Isletmeler = hesap.Isletmeler();
+    public void OnGet()
+    {
+        Isletmeler = hesap.Isletmeler();
+        if (!Gruplar.Any(g => g.Kod == Grup)) Grup = "tumu";
+    }
 
     public IActionResult OnPost()
     {

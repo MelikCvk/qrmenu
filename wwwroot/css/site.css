@@ -3524,3 +3524,12 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 /* Deneme kaydı: botlar için tuzak alan (ekranda ve ekran okuyucuda yok) */
 .tuzak { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .demo-serit.sure-doldu { background: #fee2e2; border-color: #fca5a5; }
+
+/* Yönetim · işletme grupları */
+.grup-sekmeleri { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
+.grup-sekmeleri a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--cizgi-2); border-radius: 99px; background: #fff; color: var(--murekkep); font-size: 14px; font-weight: 600; text-decoration: none; }
+.grup-sekmeleri a b { font-size: 12px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--cizgi); text-align: center; font-variant-numeric: tabular-nums; }
+.grup-sekmeleri a.secili { background: var(--murekkep); border-color: var(--murekkep); color: #fff; }
+.grup-sekmeleri a.secili b { background: rgba(255, 255, 255, .2); color: #fff; }
+.grup-sekmeleri a.grup-doldu:not(.secili) b { background: #fee2e2; color: #b91c1c; }
+.grup-sekmeleri a.grup-deneme:not(.secili) b { background: var(--amber-acik); }
