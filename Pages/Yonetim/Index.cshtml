@@ -45,7 +45,7 @@
 </details>
 
 <section class="kutu" aria-labelledby="liste-baslik">
-    <h2 id="liste-baslik">İşletmeler · @Model.Isletmeler.Count</h2>
+    <h2 id="liste-baslik" class="gorunmez">İşletme listesi</h2>
     @if (Model.Isletmeler.Count > 0)
     {
         <nav class="grup-sekmeleri" aria-label="İşletme grupları">
@@ -68,15 +68,20 @@
                 <a class="satir" href="/yonetim/isletme/@i.Id">
                     <span class="ad">
                         <strong>@i.Ad</strong>
-                        <small>/@i.Slug · @(i.Slug == DemoVeri.Slug ? "demo menüsü (ana sayfadaki telefon)" : i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
+                        <small>/@i.Slug · @(i.Slug == DemoVeri.Slug ? "demo menüsü" : i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>
                     </span>
-                    <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span>
+                    <span class="durumlar">
                     @if (i.Bitis is long bitis && i.Durum == IsletmeDurumu.Aktif)
                     {
                         var kalan = Sure.KalanGun(bitis, Zaman)!.Value;
                         var doldu = Sure.DolduMu(bitis, Zaman);
                         <span class="etiket @(doldu ? "askida" : kalan <= Sure.UyariGunu ? "kayit-bekliyor" : "gri")">@(i.Deneme ? "Deneme" : "Süreli") · @(doldu ? "doldu" : $"{kalan} gün")</span>
                     }
+                    else
+                    {
+                        <span class="etiket @i.Durum">@Gorunum.DurumAdi(i.Durum)</span>
+                    }
+                    </span>
                     <span class="ok" aria-hidden="true">›</span>
                 </a>
             </li>

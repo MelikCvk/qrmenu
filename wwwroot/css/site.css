@@ -3451,11 +3451,12 @@ details.katlanir h3 { margin: 0; font-size: 16px; }
 .isletme-listesi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .isletme-listesi li { border-top: 1px solid #efe9df; }
 .isletme-listesi li:first-child { border-top: 0; }
-.isletme-listesi a.satir { display: flex; align-items: center; gap: 12px; padding: 14px 4px; color: var(--murekkep); text-decoration: none; }
+.isletme-listesi a.satir { display: flex; align-items: center; gap: 10px; padding: 12px 4px; color: var(--murekkep); text-decoration: none; }
 .isletme-listesi a.satir:hover { background: #fbf8f3; }
 .isletme-listesi .ad { flex: 1; min-width: 0; }
 .isletme-listesi .ad strong { display: block; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.isletme-listesi .ad small { color: var(--gri); font-size: 13px; }
+.isletme-listesi .ad small { display: block; color: var(--gri); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isletme-listesi .durumlar { flex: 0 0 auto; display: flex; gap: 6px; }
 .isletme-listesi .ok { color: var(--gri); font-size: 20px; }
 .ayar-kartlari { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 14px; }
 .ayar-karti { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: #fff; border: 1px solid #e7e0d6; border-radius: 16px; color: var(--murekkep); text-decoration: none; }
@@ -3526,10 +3527,11 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .demo-serit.sure-doldu { background: #fee2e2; border-color: #fca5a5; }
 
 /* Yönetim · işletme grupları */
-.grup-sekmeleri { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-.grup-sekmeleri a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid var(--cizgi-2); border-radius: 99px; background: #fff; color: var(--murekkep); font-size: 14px; font-weight: 600; text-decoration: none; }
-.grup-sekmeleri a b { font-size: 12px; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: var(--cizgi); text-align: center; font-variant-numeric: tabular-nums; }
-.grup-sekmeleri a.secili { background: var(--murekkep); border-color: var(--murekkep); color: #fff; }
-.grup-sekmeleri a.secili b { background: rgba(255, 255, 255, .2); color: #fff; }
-.grup-sekmeleri a.grup-doldu:not(.secili) b { background: #fee2e2; color: #b91c1c; }
-.grup-sekmeleri a.grup-deneme:not(.secili) b { background: var(--amber-acik); }
+.grup-sekmeleri { display: flex; gap: 2px; margin: 4px 0 10px; padding: 3px; background: #f1efe9; border-radius: 10px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.grup-sekmeleri::-webkit-scrollbar { display: none; }
+.grup-sekmeleri a { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 8px; color: #57534e; font-size: 13px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.grup-sekmeleri a b { font-size: 11px; font-weight: 600; color: #a8a29e; font-variant-numeric: tabular-nums; }
+.grup-sekmeleri a:hover { color: var(--murekkep); }
+.grup-sekmeleri a.secili { background: #fff; color: var(--murekkep); box-shadow: 0 1px 2px rgba(28, 25, 23, .12); }
+.grup-sekmeleri a.secili b { color: #78716c; }
+.grup-sekmeleri a.grup-doldu b { color: #b91c1c; }
