@@ -3386,7 +3386,10 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
     .masa-satiri input[type=text] { flex: 1 1 120px; min-width: 0; }
 
     /* Yönetim site düzenleyicisi */
-    .site-cubuk { margin: 0 -14px; padding: 10px 14px; }
+    /* Telefonda başlık kayıp gider, yalnız ince düğme şeridi yapışık kalır */
+    .site-cubuk { display: contents; }
+    .site-cubuk .satir-dugmeler { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; margin: 0 -14px; padding: 8px 14px; background: var(--krem); border-bottom: 1px solid var(--cizgi); }
+    .site-cubuk .satir-dugmeler .dugme { flex: 1; min-height: 40px; padding: 0 14px; font-size: 15px; }
     .site-bolum > summary { padding: 14px 16px; }
     .site-bolum > :not(summary) { margin: 12px 16px 0; }
     .site-bolum > :last-child { margin-bottom: 16px; }
@@ -3509,14 +3512,17 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .ek-dil-durum.hazir { color: #047857; }
 
 /* Menü · üç ve daha fazla dil: açılır dil seçici */
-.m-dil-cok { position: relative; display: inline-block; padding: 0; }
+.m-dil-cok { display: inline-block; padding: 0; }
+.m-dil-cok:not(.m-dil-kapak), .sablon-gazete .m-dil-kapak.m-dil-cok { position: relative; }
 .m-dil-cok summary { list-style: none; cursor: pointer; min-width: 40px; height: 32px; margin: 3px; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--metin); background: var(--yuzey); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .m-dil-cok summary::-webkit-details-marker { display: none; }
 .m-dil-cok summary::after { content: "▾"; font-size: 11px; opacity: .7; }
 .m-dil-cok ul { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; margin: 0; padding: 6px; list-style: none; min-width: 160px; background: var(--yuzey); border: 1px solid var(--ayrac); border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
-.m-dil-cok ul a { display: block; padding: 9px 12px; border-radius: 9px; color: var(--metin); text-decoration: none; font-size: 15px; font-weight: 600; text-align: start; }
+.m-dil-cok[open], .m-dil-kapak.m-dil-cok[open] { z-index: 60; }
+.m-dil-cok ul a { display: block; padding: 9px 12px; border-radius: 9px; color: var(--metin); text-decoration: none; font-size: 15px; font-weight: 600; text-align: left; }
 .m-dil-cok ul a.secili { background: var(--v-yumusak, var(--yuzey-2)); color: var(--metin); font-weight: 800; }
 .m-dil-cok ul a:hover { background: var(--yuzey-2); }
+.sablon-saray .m-dil-cok ul a { color: var(--zemin); }
 .m-dil-kapak.m-dil-cok { background: transparent; backdrop-filter: none; }
 .m-dil-kapak.m-dil-cok summary { background: rgba(0, 0, 0, .35); color: #fff; backdrop-filter: blur(10px); box-shadow: none; }
 /* Sağdan sola diller: düzen aynı kalır, metinler kendi yönünde akar */
