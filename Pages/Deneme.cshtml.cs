@@ -5,44 +5,40 @@ using QrMenu.Services;
 namespace QrMenu.Pages;
 
 /// <summary>
-/// Ücretsiz deneme: ziyaretçi kendi işletmesini açar. Yalnızca yönetimden açıldıysa çalışır (varsayılan kapalı);
-/// kapalıyken sayfa yoktur (404).
+/// Ücretsiz deneme başvurusu. İşletme burada AÇILMAZ: e-postaya onay bağlantısı gider, şifre orada belirlenir.
+/// Yalnızca yönetimden açıldıysa ve e-posta gönderimi kuruluysa çalışır; yoksa sayfa yoktur (404).
 /// </summary>
-public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, DenemeKayitSiniri sinir) : PageModel
+public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEpostalari eposta, DenemeKayitSiniri sinir) : PageModel
 {
     [BindProperty] public string IsletmeAdi { get; set; } = "";
     [BindProperty] public string AdSoyad { get; set; } = "";
     [BindProperty] public string Eposta { get; set; } = "";
     [BindProperty] public string Telefon { get; set; } = "";
-    [BindProperty] public string Sifre { get; set; } = "";
     [BindProperty] public bool Onay { get; set; }
-    /// <summary>Botlar için görünmez tuzak alan: doluysa kayıt yapılmaz.</summary>
+    /// <summary>Botlar için görünmez tuzak alan: doluysa hiçbir şey yapılmaz.</summary>
     [BindProperty] public string? Web { get; set; }
     public string? Hata { get; private set; }
+    /// <summary>Onay e-postası gönderildi (ya da adres kayıtlıydı; ikisi aynı görünür).</summary>
+    public string? GonderilenAdres { get; private set; }
     public int Gun => ayarlar.DenemeGunu;
+    private bool Acik => ayarlar.DenemeAcik && eposta.Hazir;
 
-    public IActionResult OnGet() => ayarlar.DenemeAcik ? Page() : NotFound();
+    public IActionResult OnGet() => Acik ? Page() : NotFound();
 
-    public async Task<IActionResult> OnPostAsync()
+    public IActionResult OnPost()
     {
-        if (!ayarlar.DenemeAcik) return NotFound();
+        if (!Acik) return NotFound();
         var ip = Oturum.Ip(HttpContext);
         if (sinir.Sinir.KilitliMi(ip)) { Hata = "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin."; return Page(); }
         sinir.Sinir.Hata(ip);
-        if (!string.IsNullOrEmpty(Web)) return Redirect("/"); // bot
+        if (!string.IsNullOrEmpty(Web)) { GonderilenAdres = Eposta.Trim(); return Page(); } // bot: başarılı gibi görünür, hiçbir şey yapılmaz
         if (!Onay) { Hata = "Devam etmek için KVKK Aydınlatma Metni'ni onaylayın."; return Page(); }
 
-        switch (hesap.DenemeAc(IsletmeAdi, AdSoyad, Eposta, Telefon, Sifre, Gun))
-        {
-            case KayitSonucu.Basarili b:
-                await Oturum.IsletmeGirisi(HttpContext, b.Kullanici, hatirla: true);
-                TempData["Hosgeldin"] = true;
-                return Redirect("/panel");
-            case KayitSonucu.Hatali h:
-                Hata = h.Mesaj;
-                return Page();
-            default:
-                return StatusCode(500);
-        }
+        var s = hesap.DenemeBasvur(IsletmeAdi, AdSoyad, Eposta, Telefon);
+        if (s.Hata is not null) { Hata = s.Hata; return Page(); }
+        if (s.Kod is { } kod) eposta.DenemeOnayi(s.Eposta, s.AdSoyad, IsletmeAdi.Trim(), kod);
+        else if (s.KayitliHesap) eposta.HesapZatenVar(s.Eposta, s.AdSoyad);
+        GonderilenAdres = s.Eposta;
+        return Page();
     }
 }

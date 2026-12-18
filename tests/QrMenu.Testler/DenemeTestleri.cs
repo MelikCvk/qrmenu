@@ -134,6 +134,67 @@ public sealed class DenemeTestleri : IDisposable
     }
 
     [Fact]
+    public void Basvuruda_isletme_acilmaz_eposta_onayi_ve_sifreyle_acilir()
+    {
+        var once = _hesap.Isletmeler().Count;
+        var b = _hesap.DenemeBasvur("Çınar Kahve", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33");
+        Assert.Null(b.Hata);
+        Assert.NotNull(b.Kod);
+        Assert.Equal(once, _hesap.Isletmeler().Count); // onaylanmadan hiçbir şey açılmadı
+        Assert.False(_hesap.IsletmeEpostasiMi("ayse@example.com"));
+        Assert.Equal("Çınar Kahve", _hesap.Basvuru(b.Kod)!.IsletmeAdi);
+
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.DenemeOnayla(b.Kod, "kisa", 14)); // zayıf şifre: açılmaz, bağlantı geçerli kalır
+        Assert.NotNull(_hesap.Basvuru(b.Kod));
+
+        var k = Assert.IsType<KayitSonucu.Basarili>(_hesap.DenemeOnayla(b.Kod, "cinar-sifresi-1", 14)).Kullanici;
+        var i = _menu.IsletmeBul(k.IsletmeId)!;
+        Assert.Equal("cinar-kahve", i.Slug);
+        Assert.True(i.Deneme);
+        Assert.Equal(14, Sure.KalanGun(i, _zaman));
+        Assert.NotNull(_hesap.KullaniciDogrula("ayse@example.com", "cinar-sifresi-1", out _));
+
+        // Tek kullanımlık
+        Assert.Null(_hesap.Basvuru(b.Kod));
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.DenemeOnayla(b.Kod, "cinar-sifresi-1", 14));
+        Assert.Equal(once + 1, _hesap.Isletmeler().Count);
+    }
+
+    [Fact]
+    public void Onay_baglantisi_24_saat_gecerli_yanlis_kod_ise_yaramaz()
+    {
+        var b = _hesap.DenemeBasvur("Çınar Kahve", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33");
+        Assert.Null(_hesap.Basvuru("yanlis-kod"));
+        Assert.Null(_hesap.Basvuru(""));
+        _zaman.Advance(TimeSpan.FromHours(24));
+        Assert.Null(_hesap.Basvuru(b.Kod));
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.DenemeOnayla(b.Kod, "cinar-sifresi-1", 14));
+        Assert.False(_hesap.IsletmeEpostasiMi("ayse@example.com"));
+    }
+
+    [Fact]
+    public void Basvuru_kurallari_kayitli_eposta_ve_saatlik_sinir()
+    {
+        Assert.NotNull(_hesap.DenemeBasvur("Ç", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33").Hata);
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "gecersiz", "0532 111 22 33").Hata);
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "a@example.com", "12").Hata);
+
+        // Kayıtlı e-posta: kod üretilmez, sayfa yine aynı görünür (hesabın varlığı ele verilmez)
+        Assert.IsType<KayitSonucu.Basarili>(Ac());
+        var k = _hesap.DenemeBasvur("Başka", "Ali Veli", "ALI@example.com", "0532 111 22 33");
+        Assert.Null(k.Hata);
+        Assert.Null(k.Kod);
+        Assert.True(k.KayitliHesap);
+
+        // Aynı adrese saatte en çok 3 onay e-postası
+        for (var n = 0; n < HesapDeposu.SaatlikBasvuruSiniri; n++)
+            Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33").Kod);
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "AYSE@example.com", "0532 111 22 33").Hata);
+        _zaman.Advance(TimeSpan.FromHours(1) + TimeSpan.FromMinutes(1));
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33").Kod);
+    }
+
+    [Fact]
     public void Deneme_kisa_adi_ayrilmistir()
     {
         _hesap.IsletmeEkle("Deneme", "deneme", out var hata);

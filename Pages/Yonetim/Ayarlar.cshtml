@@ -25,7 +25,7 @@
     <a class="ayar-karti" href="/yonetim/deneme">
         <strong>Ücretsiz deneme kaydı</strong>
         <span>İşletmeler sizi beklemeden kendi hesabını açsın; süre bitince siz uzatırsınız.</span>
-        @if (Model.DenemeAcik) { <span class="etiket aktif">Açık · @Model.DenemeGunu gün</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
+        @if (Model.DenemeAcik && !Model.EpostaHazir) { <span class="etiket kayit-bekliyor">Açık ama e-posta kurulmadı</span> } else if (Model.DenemeAcik) { <span class="etiket aktif">Açık · @Model.DenemeGunu gün</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
     </a>
     <a class="ayar-karti" href="/yonetim/marka">
         <strong>Logo ve marka</strong>

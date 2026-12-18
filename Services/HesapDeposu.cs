@@ -441,6 +441,74 @@ public sealed partial class HesapDeposu
         return sonuc;
     }
 
+    public static readonly TimeSpan BasvuruSuresi = TimeSpan.FromHours(24);
+    /// <summary>Aynı e-postaya saatte en çok bu kadar onay e-postası gider (başkasının adresine e-posta yağdırılamasın).</summary>
+    public const int SaatlikBasvuruSiniri = 3;
+
+    public sealed record DenemeBasvurusu(string IsletmeAdi, string AdSoyad, string Eposta, string Telefon);
+
+    /// <summary>Başvuru sonucu: e-posta kayıtlıysa Kod null, KayitliHesap true (sayfa yine "e-postanızı kontrol edin" der).</summary>
+    public sealed record BasvuruSonucu(string? Hata, string? Kod, bool KayitliHesap, string Eposta, string AdSoyad);
+
+    /// <summary>
+    /// Deneme başvurusunu kaydeder; işletme AÇILMAZ. Onay bağlantısının kodunu yalnızca bir kez döndürür
+    /// (veritabanında özeti durur). İşletme, bağlantı açılıp şifre belirlenince <see cref="DenemeOnayla"/> ile açılır.
+    /// </summary>
+    public BasvuruSonucu DenemeBasvur(string? isletmeAdi, string? adSoyad, string? eposta, string? telefon)
+    {
+        var ad = (isletmeAdi ?? "").Trim();
+        var kisi = (adSoyad ?? "").Trim();
+        var e = (eposta ?? "").Trim();
+        BasvuruSonucu Hata(string h) => new(h, null, false, e, kisi);
+        if (ad.Length is < 2 or > 60) return Hata("İşletme adı 2–60 karakter olmalı.");
+        if (kisi.Length is < 3 or > 80) return Hata("Ad soyad 3–80 karakter olmalı.");
+        if (e.Length > 120 || !EpostaDeseni().IsMatch(e)) return Hata("Geçerli bir e-posta adresi yazın.");
+        if (TelefonHatasi(telefon, out var tel) is { } th) return Hata(th);
+
+        var simdi = Saat.SimdiMs(_zaman);
+        using var b = _db.Ac();
+        Veritabani.Calistir(b, "DELETE FROM DenemeBasvuru WHERE Son < $s", ("$s", simdi));
+        if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM DenemeBasvuru WHERE Eposta = $e AND Olusturma > $s",
+                ("$e", e), ("$s", simdi - (long)TimeSpan.FromHours(1).TotalMilliseconds))) >= SaatlikBasvuruSiniri)
+            return Hata("Bu adrese az önce onay e-postası gönderdik. Gelen kutunuzu (ve gereksiz klasörünü) kontrol edin ya da bir saat sonra tekrar deneyin.");
+        if (IsletmeEpostasiMi(e)) return new(null, null, true, e, kisi);
+
+        var kod = Anahtar.Uret(32);
+        Veritabani.Calistir(b, """
+            INSERT INTO DenemeBasvuru (KodOzet, IsletmeAdi, AdSoyad, Eposta, Telefon, Olusturma, Son)
+            VALUES ($k, $a, $p, $e, $t, $o, $s)
+            """, ("$k", Sifre.KodOzeti(kod)), ("$a", ad), ("$p", kisi), ("$e", e), ("$t", tel), ("$o", simdi),
+            ("$s", simdi + (long)BasvuruSuresi.TotalMilliseconds));
+        _log.LogInformation("Deneme başvurusu alındı, onay bekliyor");
+        return new(null, kod, false, e, kisi);
+    }
+
+    /// <summary>Onay bağlantısı geçerliyse başvurunun bilgileri.</summary>
+    public DenemeBasvurusu? Basvuru(string? kod)
+    {
+        if (string.IsNullOrWhiteSpace(kod) || kod.Length > 80) return null;
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT IsletmeAdi, AdSoyad, Eposta, Telefon FROM DenemeBasvuru WHERE KodOzet = $k AND Son > $s";
+        k.Parameters.AddWithValue("$k", Sifre.KodOzeti(kod));
+        k.Parameters.AddWithValue("$s", Saat.SimdiMs(_zaman));
+        using var r = k.ExecuteReader();
+        return r.Read() ? new(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)) : null;
+    }
+
+    /// <summary>E-posta onaylandı ve şifre belirlendi: işletme ve hesap şimdi açılır; bu e-postanın tüm başvuruları silinir.</summary>
+    public KayitSonucu DenemeOnayla(string? kod, string? sifre, int gun)
+    {
+        if (Basvuru(kod) is not { } bv) return new KayitSonucu.Hatali("Onay bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. Kayıt formunu yeniden doldurun.", true);
+        var sonuc = DenemeAc(bv.IsletmeAdi, bv.AdSoyad, bv.Eposta, bv.Telefon, sifre, gun);
+        if (sonuc is KayitSonucu.Basarili)
+        {
+            using var b = _db.Ac();
+            Veritabani.Calistir(b, "DELETE FROM DenemeBasvuru WHERE Eposta = $e", ("$e", bv.Eposta));
+        }
+        return sonuc;
+    }
+
     /// <summary>Kullanım süresi: <paramref name="ekle"/> null ise süresiz; yoksa bugünden ya da mevcut bitişten (hangisi ileriyse) uzatır.</summary>
     public bool SureVer(long isletmeId, TimeSpan? ekle)
     {

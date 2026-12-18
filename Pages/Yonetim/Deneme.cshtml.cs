@@ -5,8 +5,9 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Yonetim;
 
 /// <summary>Ücretsiz deneme kaydını açar/kapatır. Kapalıyken /kayit/deneme sayfası yoktur.</summary>
-public class DenemeModel(SistemAyarlari ayarlar, AlanAdlari alanlar) : PageModel
+public class DenemeModel(SistemAyarlari ayarlar, AlanAdlari alanlar, SistemEpostalari eposta) : PageModel
 {
+    public bool EpostaHazir => eposta.Hazir;
     [BindProperty] public bool Acik { get; set; }
     [BindProperty] public int Gun { get; set; } = SistemAyarlari.VarsayilanDenemeGunu;
     public string? Hata { get; private set; }

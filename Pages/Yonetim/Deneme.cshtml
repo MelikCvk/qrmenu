@@ -4,7 +4,11 @@
 <p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
 <div class="kutu dar">
     <h1>Ücretsiz deneme kaydı</h1>
-    <p class="panel-aciklama">Açıkken işletmeler sizi beklemeden kendi hesabını açar: ad, e-posta, telefon ve şifre yeter. Hesap deneme süresiyle başlar; ödeme aldığınızda işletmenin sayfasından süreyi uzatırsınız ya da süresiz yaparsınız.</p>
+    <p class="panel-aciklama">Açıkken işletmeler sizi beklemeden kendi hesabını açar: formu doldurur, e-postasına gelen <strong>onay bağlantısını açıp şifresini belirleyince</strong> hesap açılır. E-postasını onaylamayan (ör. bot) başvurudan işletme oluşmaz. Hesap deneme süresiyle başlar; ödeme aldığınızda işletmenin sayfasından süreyi uzatırsınız ya da süresiz yaparsınız.</p>
+    @if (!Model.EpostaHazir)
+    {
+        <p class="uyari-kutu hata" role="alert">Önce <a href="/yonetim/eposta">E-posta gönderimi</a>ni kurun. Yeni hesaplar e-posta onayıyla açıldığı için o kurulmadan kayıt sayfası açılmaz.</p>
+    }
     @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     <form method="post" class="form">

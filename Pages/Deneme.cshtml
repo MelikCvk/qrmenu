@@ -5,19 +5,28 @@
     ViewData["Baslik"] = $"{Model.Gun} gün ücretsiz deneyin";
 }
 <div class="kutu dar">
-    <h1>@Model.Gun gün ücretsiz deneyin</h1>
-    <p class="panel-aciklama">Kredi kartı istemiyoruz. Hesabınız hemen açılır; menünüzü ekleyip masa QR'larınızı aynı gün yazdırabilirsiniz.</p>
-    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
-    <form method="post" class="form">
-        <div class="alan"><label for="isletme">İşletmenizin adı</label><input id="isletme" type="text" asp-for="IsletmeAdi" maxlength="60" autocomplete="organization" placeholder="Ör. Deniz Kafe" required></div>
-        <div class="alan"><label for="adsoyad">Ad soyad</label><input id="adsoyad" type="text" asp-for="AdSoyad" maxlength="80" autocomplete="name" required></div>
-        <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" maxlength="120" autocomplete="email" required><small>Panele bu adresle giriş yapacaksınız.</small></div>
-        <div class="alan"><label for="telefon">Telefon</label><input id="telefon" type="tel" asp-for="Telefon" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="0532 123 45 67" required><small>Kurulumda yardım gerekirse sizi arayabilmemiz için.</small></div>
-        <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
-        <div class="tuzak" aria-hidden="true"><label for="web">Web sitesi</label><input id="web" type="text" name="Web" tabindex="-1" autocomplete="off"></div>
-        <label class="onay"><input type="checkbox" name="Onay" value="true" required> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; bilgilerimin hizmeti sunmak için işlenmesini kabul ediyorum.</span></label>
-        <button type="submit" class="dugme dugme-ana">Ücretsiz hesabımı aç</button>
-        <small class="panel-aciklama">Deneme bitince menünüzün açık kalması için bizimle iletişime geçmeniz yeterli; hiçbir şey kendiliğinden ücretlendirilmez.</small>
-    </form>
-    <p class="panel-aciklama">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p>
+    @if (Model.GonderilenAdres is { } adres)
+    {
+        <h1>E-postanızı kontrol edin</h1>
+        <p class="uyari-kutu iyi" role="status"><strong>@adres</strong> adresine bir onay bağlantısı gönderdik.</p>
+        <p class="panel-aciklama">Bağlantıyı açıp şifrenizi belirlediğiniz anda hesabınız açılır. Bağlantı 24 saat geçerlidir.</p>
+        <p class="panel-aciklama">Birkaç dakika içinde gelmezse <strong>gereksiz (spam)</strong> klasörüne bakın. Adresi yanlış yazdıysanız <a href="/kayit/deneme">formu yeniden doldurun</a>.</p>
+    }
+    else
+    {
+        <h1>@Model.Gun gün ücretsiz deneyin</h1>
+        <p class="panel-aciklama">Kredi kartı istemiyoruz. E-postanızı onaylayıp şifrenizi belirleyince hesabınız açılır; menünüzü ekleyip masa QR'larınızı aynı gün yazdırabilirsiniz.</p>
+        @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+        <form method="post" class="form">
+            <div class="alan"><label for="isletme">İşletmenizin adı</label><input id="isletme" type="text" asp-for="IsletmeAdi" maxlength="60" autocomplete="organization" placeholder="Ör. Deniz Kafe" required></div>
+            <div class="alan"><label for="adsoyad">Ad soyad</label><input id="adsoyad" type="text" asp-for="AdSoyad" maxlength="80" autocomplete="name" required></div>
+            <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" maxlength="120" autocomplete="email" required><small>Onay bağlantısı bu adrese gider; panele bu adresle giriş yapacaksınız.</small></div>
+            <div class="alan"><label for="telefon">Telefon</label><input id="telefon" type="tel" asp-for="Telefon" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="0532 123 45 67" required><small>Kurulumda yardım gerekirse sizi arayabilmemiz için.</small></div>
+            <div class="tuzak" aria-hidden="true"><label for="web">Web sitesi</label><input id="web" type="text" name="Web" tabindex="-1" autocomplete="off"></div>
+            <label class="onay"><input type="checkbox" name="Onay" value="true" required> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; bilgilerimin hizmeti sunmak için işlenmesini kabul ediyorum.</span></label>
+            <button type="submit" class="dugme dugme-ana">Onay bağlantısı gönder</button>
+            <small class="panel-aciklama">Deneme bitince menünüzün açık kalması için bizimle iletişime geçmeniz yeterli; hiçbir şey kendiliğinden ücretlendirilmez.</small>
+        </form>
+        <p class="panel-aciklama">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p>
+    }
 </div>

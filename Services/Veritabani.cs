@@ -86,6 +86,7 @@ public sealed class Veritabani
         if (surum < 16) Adim(b, 16, V16);
         if (surum < 17) Adim(b, 17, V17);
         if (surum < 18) Adim(b, 18, V18);
+        if (surum < 19) Adim(b, 19, V19);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -308,6 +309,21 @@ public sealed class Veritabani
             Ad    TEXT PRIMARY KEY,
             Deger TEXT NOT NULL
         );
+        """;
+
+    /// <summary>Ücretsiz deneme başvurusu: e-posta onaylanıp şifre belirlenene kadar işletme açılmaz.</summary>
+    private const string V19 = """
+        CREATE TABLE DenemeBasvuru (
+            Id         INTEGER PRIMARY KEY,
+            KodOzet    TEXT    NOT NULL UNIQUE,   -- onay bağlantısındaki kodun özeti (kodun kendisi saklanmaz)
+            IsletmeAdi TEXT    NOT NULL,
+            AdSoyad    TEXT    NOT NULL,
+            Eposta     TEXT    NOT NULL COLLATE NOCASE,
+            Telefon    TEXT    NOT NULL,
+            Olusturma  INTEGER NOT NULL,
+            Son        INTEGER NOT NULL
+        );
+        CREATE INDEX IX_DenemeBasvuru_Eposta ON DenemeBasvuru (Eposta);
         """;
 
     private const string V8 = """

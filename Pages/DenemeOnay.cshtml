@@ -1,0 +1,27 @@
+@page "/kayit/deneme/onay"
+@model DenemeOnayModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Hesabınızı açın";
+}
+<div class="kutu dar">
+    @if (Model.Basvuru is not { } b)
+    {
+        <h1>Bağlantı geçersiz</h1>
+        <p class="uyari-kutu hata" role="alert">Bu onay bağlantısı geçersiz, kullanılmış ya da süresi (24 saat) dolmuş.</p>
+        <p class="panel-aciklama">Hesabınızı zaten açtıysanız <a href="/giris">giriş yapın</a>. Açmadıysanız <a href="/kayit/deneme">kayıt formunu yeniden doldurun</a>.</p>
+    }
+    else
+    {
+        <h1>Şifrenizi belirleyin</h1>
+        <p class="uyari-kutu iyi" role="status">E-postanız onaylandı. <strong>@b.IsletmeAdi</strong> için hesabınız şifrenizi belirleyince açılır.</p>
+        @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+        <form method="post" class="form">
+            <input type="hidden" name="k" value="@Model.Kod">
+            <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" value="@b.Eposta" autocomplete="username" readonly></div>
+            <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
+            <div class="alan"><label for="sifre2">Şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
+            <button type="submit" class="dugme dugme-ana">Hesabımı aç</button>
+        </form>
+    }
+</div>

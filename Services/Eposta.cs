@@ -256,6 +256,29 @@ public sealed class SistemEpostalari(IEpostaGonderici gonderici, AlanAdlari alan
         Gonder(alici, SifreEpostasi.DegistiKonu, SifreEpostasi.Degisti(adSoyad, an, Ana + "/giris", Ana + "/sifremi-unuttum", MarkaAdi, Logo));
     }
 
+    /// <summary>Ücretsiz deneme: e-posta onayı ve şifre belirleme bağlantısı.</summary>
+    public void DenemeOnayi(string alici, string adSoyad, string isletmeAdi, string kod)
+    {
+        var baglanti = $"{Ana}/kayit/deneme/onay?k={Uri.EscapeDataString(kod)}";
+        Gonder(alici, "E-postanızı onaylayın ve hesabınızı açın", (
+            $"Merhaba {adSoyad},\n\n{isletmeAdi} için {MarkaAdi} deneme hesabı başvurunuzu aldık. Hesabınızı açmak için bu bağlantıyı açın ve şifrenizi belirleyin:\n\n{baglanti}\n\nBağlantı 24 saat geçerlidir ve bir kez kullanılır. Bu başvuruyu siz yapmadıysanız e-postayı yok sayın; hiçbir hesap açılmaz.",
+            EpostaSablonu.Html(MarkaAdi, Logo, "Hesabınızı açın",
+                [$"Merhaba **{adSoyad}**,", $"**{isletmeAdi}** için deneme hesabı başvurunuzu aldık. E-postanızı onaylamak ve şifrenizi belirlemek için düğmeye dokunun."],
+                ("E-postamı onayla, şifremi belirle", baglanti),
+                ["Bağlantı **24 saat** geçerlidir ve bir kez kullanılır.", "Şifrenizi belirlediğiniz anda hesabınız açılır."],
+                "Bu başvuruyu siz yapmadıysanız bu e-postayı yok sayabilirsiniz; hiçbir hesap açılmaz.",
+                baglanti)));
+    }
+
+    /// <summary>Deneme formu kayıtlı bir e-postayla dolduruldu: hesabın varlığı sayfada söylenmez, sahibine e-postayla bildirilir.</summary>
+    public void HesapZatenVar(string alici, string adSoyad) => Gonder(alici, "Zaten bir hesabınız var", (
+        $"Merhaba {adSoyad},\n\nBu e-posta adresiyle yeni bir deneme hesabı istendi, ancak adresiniz zaten kayıtlı. Giriş: {Ana}/giris\nŞifrenizi hatırlamıyorsanız: {Ana}/sifremi-unuttum\n\nBu isteği siz yapmadıysanız bu e-postayı yok sayın.",
+        EpostaSablonu.Html(MarkaAdi, Logo, "Zaten bir hesabınız var",
+            [$"Merhaba **{adSoyad}**,", "Bu e-posta adresiyle yeni bir deneme hesabı istendi, ancak adresiniz zaten kayıtlı. Mevcut hesabınızla giriş yapabilirsiniz."],
+            ("Giriş yap", Ana + "/giris"),
+            [$"Şifrenizi hatırlamıyorsanız: {Ana}/sifremi-unuttum"],
+            "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.")));
+
     public void YoneticiKodu(string alici, string kod) => Gonder(alici, "Yönetici şifre sıfırlama kodu", (
         $"Yönetici şifre sıfırlama kodunuz: {kod}\n\n30 dakika geçerlidir ve bir kez kullanılır. Bu isteği siz yapmadıysanız yok sayın.",
         EpostaSablonu.Html(MarkaAdi, Logo, "Yönetici şifre sıfırlama kodu",
