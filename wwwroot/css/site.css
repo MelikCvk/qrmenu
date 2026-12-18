@@ -3354,15 +3354,16 @@ body:has(.t-wa-sabit) .t-alt { padding-bottom: calc(96px + env(safe-area-inset-b
 
     /* İşletme sekmeleri: telefonda alt gezinme çubuğu, tüm sekmeler tek bakışta */
     .panel-sekmeler {
-        position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(6, 1fr); gap: 0;
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0;
         padding: 0 2px env(safe-area-inset-bottom); border-top: 1px solid #e7e0d6; border-bottom: 0; overflow: visible;
-        background: rgba(255, 255, 255, .97); box-shadow: 0 -6px 20px -12px rgba(28, 25, 23, .25);
+        background: #fff; box-shadow: 0 -6px 20px -12px rgba(28, 25, 23, .25);
     }
     .panel-sekmeler a {
         min-width: 0; min-height: 60px; flex-direction: column; justify-content: center; gap: 3px; padding: 6px 0 4px;
-        font-size: 11px; font-weight: 700; border-bottom: 0; border-top: 3px solid transparent; text-align: center; line-height: 1.1;
+        position: relative; font-size: 11px; font-weight: 700; border-bottom: 0; text-align: center; line-height: 1.1;
     }
-    .panel-sekmeler a.secili { color: var(--turuncu-koyu); border-top-color: var(--turuncu-koyu); border-bottom-color: transparent; }
+    .panel-sekmeler a.secili { color: var(--turuncu-koyu); border-bottom-color: transparent; }
+    .panel-sekmeler a.secili::before { content: ""; position: absolute; top: 0; left: 50%; width: 32px; height: 3px; margin-left: -16px; border-radius: 0 0 3px 3px; background: var(--turuncu-koyu); }
     .panel-sekmeler svg { display: block; }
     .sekme-kisa { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sekme-uzun { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
