@@ -117,6 +117,23 @@ public sealed class DenemeTestleri : IDisposable
     }
 
     [Fact]
+    public void Ayni_eposta_buyuk_harfle_ya_da_bosluklu_da_ikinci_kez_kullanilamaz()
+    {
+        Assert.IsType<KayitSonucu.Basarili>(Ac());
+        var once = _hesap.Isletmeler().Count;
+        foreach (var e in new[] { "ali@example.com", "ALI@Example.COM", "  ali@example.com  " })
+        {
+            var h = Assert.IsType<KayitSonucu.Hatali>(Ac(ad: "Başka Kafe", eposta: e));
+            Assert.Contains("kayıtlı", h.Mesaj);
+        }
+        Assert.Equal(once, _hesap.Isletmeler().Count); // yarım işletme kalmadı
+
+        // Yöneticinin verdiği anahtarla kayıtta da aynı kural
+        var (_, anahtar) = _hesap.IsletmeEkle("Liman", "liman", out _)!.Value;
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.KayitOl(anahtar, "Ali Veli", "Ali@Example.com", "guclu-sifre-123"));
+    }
+
+    [Fact]
     public void Deneme_kisa_adi_ayrilmistir()
     {
         _hesap.IsletmeEkle("Deneme", "deneme", out var hata);
