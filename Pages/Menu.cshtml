@@ -26,6 +26,50 @@
     }
 }
 @functions {
+    // İletişim ikonları (çizgi; rengi bulunduğu yerin yazı rengini alır)
+    static readonly Dictionary<string, string> Ikonlar = new()
+    {
+        ["instagram"] = "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M17.5 6.5h.01\"/>",
+        ["whatsapp"] = "<path d=\"M3.5 20.5l1.3-4.3A8.5 8.5 0 1 1 8 19.4z\"/><path d=\"M9 8.6c0 3.2 3.2 6.4 6.4 6.4l1.1-1.3-1.8-.9-.9.8c-1.2-.5-2.3-1.6-2.8-2.8l.8-.9-.9-1.8z\"/>",
+        ["telefon"] = "<path d=\"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2\"/>",
+        ["konum"] = "<path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/>",
+        ["wifi"] = "<path d=\"M2 8.8a15 15 0 0 1 20 0M5 12.6a10 10 0 0 1 14 0M8.5 16.3a5 5 0 0 1 7 0\"/><path d=\"M12 20h.01\"/>",
+        ["rezervasyon"] = "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M9 15l2 2 4-4\"/>",
+    };
+
+    void Ikon(string ad, int boyut = 22)
+    {
+        <svg class="m-ikon" width="@boyut" height="@boyut" viewBox="0 0 24 24" aria-hidden="true">@Html.Raw(Ikonlar[ad])</svg>
+    }
+
+    // Kapaktaki yuvarlak düğmeler ve menü sonundaki iletişim kartı aynı bağlantıları kullanır
+    IEnumerable<(string Ikon, string Ad, string? Adres, string Deger, string Olay)> Baglantilar()
+    {
+        var b = Model.Isletme.Baglantilar;
+        if (b.Instagram.Length > 0) yield return ("instagram", "Instagram", b.InstagramAdresi, "@" + b.Instagram, "instagram");
+        if (b.Whatsapp.Length > 0) yield return ("whatsapp", "WhatsApp", b.WhatsappAdresi, IletisimBilgisi.NumaraGoster(b.Whatsapp), "whatsapp");
+        if (b.Telefon.Length > 0) yield return ("telefon", Model.T("Ara"), b.TelefonAdresi, IletisimBilgisi.NumaraGoster(b.Telefon), "telefon");
+        if (b.Harita.Length > 0) yield return ("konum", Model.T("Yol tarifi"), b.Harita, Model.T("Haritada aç"), "konum");
+        if (b.WifiAd.Length > 0) yield return ("wifi", "Wi-Fi", null, b.WifiAd, "wifi");
+    }
+
+    void BaglantiDugmesi((string Ikon, string Ad, string? Adres, string Deger, string Olay) x, string sinif, bool etiketli)
+    {
+        if (x.Adres is null)
+        {
+            <button type="button" class="@sinif" data-wifi aria-label="@(etiketli ? null : x.Ad)" title="@(etiketli ? null : x.Ad)" aria-haspopup="dialog">
+                @{ Ikon(x.Ikon); }
+                @if (etiketli) { <span><strong>@x.Ad</strong><small>@x.Deger</small></span> }
+            </button>
+            return;
+        }
+        var disari = !x.Adres.StartsWith("tel:");
+        <a class="@sinif" href="@x.Adres" target="@(disari ? "_blank" : null)" rel="@(disari ? "noopener noreferrer" : null)" aria-label="@(etiketli ? null : x.Ad)" title="@(etiketli ? null : x.Ad)">
+            @{ Ikon(x.Ikon); }
+            @if (etiketli) { <span><strong>@x.Ad</strong><small dir="ltr">@x.Deger</small></span> }
+        </a>
+    }
+
     // Türkçe / İngilizce düğmesi (kapakta ve kapaksız şablonda üst satırda)
     void DilSec(string sinif)
     {
@@ -56,8 +100,15 @@
 {
     <section class="m-giris" id="giris" aria-label="@Model.T("Karşılama")">
         @{ DilSec("m-dil-kapak"); }
-        <div class="m-giris-arka@(Model.KapakGorseli is null ? " bos" : "")" aria-hidden="true">
-            @if (Model.KapakGorseli is { } kapak)
+        <div class="m-giris-arka@(Model.KapakGorseli is null && Model.Isletme.KapakVideo is null ? " bos" : "")" aria-hidden="true">
+            @if (Model.Isletme.KapakVideo is { } video)
+            {
+                @* Sessiz, döngüde; veri tasarrufu ya da "hareketi azalt" açıksa menu.js durdurur, afiş kalır *@
+                var afis = Model.Isletme.KapakAfis ?? Model.KapakGorseli;
+                <video class="m-giris-video" src="/g/@video" poster="@(afis is null ? null : "/g/" + afis)" width="720" height="1280"
+                       autoplay muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback tabindex="-1"></video>
+            }
+            else if (Model.KapakGorseli is { } kapak)
             {
                 <img src="/g/@kapak" alt="" width="1200" height="1200" fetchpriority="high" decoding="async">
             }
@@ -75,6 +126,29 @@
             }
             <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati@(Model.Masa is null ? "" : $" · {Model.T("Masa")} {Model.Masa.Ad}")</p>
             <a class="m-giris-dugme" href="#menu">@Model.T("Menüyü görüntüle")</a>
+            @if (Model.Isletme.KapakKategori && Model.Kategoriler.Count >= 2)
+            {
+                <nav class="m-giris-kategoriler" aria-label="@Model.T("Kategoriler")">
+                    @foreach (var k in Model.Kategoriler)
+                    {
+                        <a href="#k-@k.Id">@Model.Ad(k)</a>
+                    }
+                </nav>
+            }
+            @if (Model.Isletme.Baglantilar is { RezervasyonVar: true } rez)
+            {
+                var disari = rez.Whatsapp.Length > 0;
+                <a class="m-giris-rez" href="@rez.RezervasyonAdresi(Model.T("Merhaba, rezervasyon yapmak istiyorum."))" target="@(disari ? "_blank" : null)" rel="@(disari ? "noopener noreferrer" : null)">
+                    @{ Ikon("rezervasyon", 20); }
+                    <span>@Model.T("Rezervasyon")</span>
+                </a>
+            }
+            @if (Baglantilar().Any())
+            {
+                <nav class="m-giris-baglantilar" aria-label="@Model.T("İletişim")">
+                    @foreach (var x in Baglantilar()) { BaglantiDugmesi(x, "m-yuvarlak", false); }
+                </nav>
+            }
         </div>
         <a class="m-giris-asagi" href="#menu" aria-label="@Model.T("Menüye in")">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
@@ -275,6 +349,20 @@
             </a>
         </section>
     }
+    @if (Baglantilar().Any())
+    {
+        <section class="m-iletisim" aria-labelledby="iletisim-baslik">
+            <h2 id="iletisim-baslik">@Model.T("Bize ulaşın")</h2>
+            <div class="m-iletisim-liste">
+                @if (Model.Isletme.Baglantilar is { RezervasyonVar: true } rz)
+                {
+                    BaglantiDugmesi(("rezervasyon", Model.T("Rezervasyon"), rz.RezervasyonAdresi(Model.T("Merhaba, rezervasyon yapmak istiyorum.")),
+                        IletisimBilgisi.NumaraGoster(rz.Whatsapp.Length > 0 ? rz.Whatsapp : rz.Telefon), "rezervasyon"), "m-iletisim-satir", true);
+                }
+                @foreach (var x in Baglantilar()) { BaglantiDugmesi(x, "m-iletisim-satir", true); }
+            </div>
+        </section>
+    }
     <footer class="menu-dipnot">
         <span>@Model.T("Fiyatlara KDV dahildir.")</span>
         <a href="@anaSayfa">ÇevikPos QR Menü ile hazırlandı</a>
@@ -306,6 +394,29 @@
         </div>
     </div>
 </dialog>
+
+@if (Model.Isletme.Baglantilar is { WifiAd.Length: > 0 } wifi)
+{
+    <dialog class="m-detay m-wifi" id="wifi" aria-labelledby="wifi-baslik">
+        <div class="m-wifi-ic">
+            <button type="button" class="m-detay-kapat" data-kapat aria-label="@Model.T("Kapat")">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <span class="m-wifi-simge">@{ Ikon("wifi", 28); }</span>
+            <h2 id="wifi-baslik">Wi-Fi</h2>
+            <dl>
+                <dt>@Model.T("Ağ adı")</dt>
+                <dd dir="ltr">@wifi.WifiAd</dd>
+                <dt>@Model.T("Şifre")</dt>
+                <dd dir="ltr" class="m-wifi-sifre" id="wifi-sifre">@(wifi.WifiSifre.Length > 0 ? wifi.WifiSifre : Model.T("Şifresiz"))</dd>
+            </dl>
+            @if (wifi.WifiSifre.Length > 0)
+            {
+                <button type="button" class="m-yorum-dugme m-wifi-kopyala" data-kopyala="@wifi.WifiSifre" data-tamam="@Model.T("Kopyalandı ✓")">@Model.T("Şifreyi kopyala")</button>
+            }
+        </div>
+    </dialog>
+}
 
 @if (Model.Masa is not null && Model.Isletme.CagriAcik)
 {

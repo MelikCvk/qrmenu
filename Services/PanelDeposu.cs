@@ -335,7 +335,7 @@ public sealed class PanelDeposu(Veritabani db)
         Calistir(b, "UPDATE Isletme SET CagriAcik = $a WHERE Id = $i", ("$a", acik ? 1 : 0), ("$i", isletmeId));
     }
 
-    public const int KarsilamaSiniri = 80;
+    public const int KarsilamaSiniri = 120;
 
     /// <summary>Açılış kapağındaki kısa yazı ("Közden sofraya, günün taze tarifleri.").</summary>
     public string? KarsilamaKaydet(long isletmeId, string? metin)
@@ -351,6 +351,27 @@ public sealed class PanelDeposu(Veritabani db)
     {
         using var b = db.Ac();
         Calistir(b, "UPDATE Isletme SET Kapak = $d WHERE Id = $i", ("$d", dosya), ("$i", isletmeId));
+    }
+
+    /// <summary>Kapak videosu ve ilk karesi (afiş); ikisi birlikte değişir, null ikisini de kaldırır.</summary>
+    public void KapakVideoKaydet(long isletmeId, string? video, string? afis)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET KapakVideo = $v, KapakAfis = $a WHERE Id = $i", ("$v", video), ("$a", video is null ? null : afis), ("$i", isletmeId));
+    }
+
+    /// <summary>Kapakta "Menüyü görüntüle" yerine kategori düğmeleri.</summary>
+    public void KapakKategoriKaydet(long isletmeId, bool acik)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET KapakKategori = $k WHERE Id = $i", ("$k", acik ? 1 : 0), ("$i", isletmeId));
+    }
+
+    /// <summary>Menüdeki iletişim ve sosyal medya düğmeleri.</summary>
+    public void IletisimKaydet(long isletmeId, IletisimBilgisi bilgi)
+    {
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Iletisim = $d WHERE Id = $i", ("$d", bilgi.Yaz()), ("$i", isletmeId));
     }
 
     public void LogoKaydet(long isletmeId, string? dosya)

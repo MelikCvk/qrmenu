@@ -170,7 +170,7 @@ app.Use(async (ctx, next) =>
     b.XFrameOptions = ozel ? "DENY" : "SAMEORIGIN";
     b["Referrer-Policy"] = "no-referrer";
     // Yalnızca kendi dosyalarımız; satır içi betik/stil yok
-    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; "
+    b.ContentSecurityPolicy = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; "
         + (ozel ? "frame-ancestors 'none'" : "frame-ancestors 'self'") + "; form-action 'self'";
     if (ozel)
     {
@@ -212,7 +212,8 @@ app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>
 {
     if (gorseller.Bul(ad) is not var (yol, tur)) return Results.NotFound();
     http.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
-    return Results.File(yol, tur);
+    // Kapak videosu: Safari yalnızca parça parça (Range) indirebildiği videoyu oynatır
+    return Results.File(yol, tur, enableRangeProcessing: true);
 });
 
 // Sekme ve panel ikonu: yönetimde yüklenen logo, yoksa varsayılan işaret

@@ -10,16 +10,46 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
     [BindProperty] public string Acilis { get; set; } = "";
     [BindProperty] public string Kapanis { get; set; } = "";
     public string? SifreHata { get; private set; }
+    public string? IletisimHata { get; private set; }
+
+    /// <summary>İletişim formunda görünen değerler (hatalı kayıtta yazılan hâliyle geri gelir).</summary>
+    public (string Instagram, string Whatsapp, string Telefon, string Harita, string WifiAd, string WifiSifre, bool Rezervasyon) Iletisim { get; private set; }
 
     public void OnGet()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
         (Ad, Acilis, Kapanis) = (Isletme.Ad, Isletme.Acilis ?? "", Isletme.Kapanis ?? "");
+        IletisimDoldur();
+    }
+
+    private void IletisimDoldur()
+    {
+        var b = Isletme.Baglantilar;
+        Iletisim = (b.Instagram.Length > 0 ? "@" + b.Instagram : "", b.Whatsapp.Length > 0 ? IletisimBilgisi.NumaraGoster(b.Whatsapp) : "",
+            b.Telefon.Length > 0 ? IletisimBilgisi.NumaraGoster(b.Telefon) : "", b.Harita, b.WifiAd, b.WifiSifre, b.Rezervasyon);
+    }
+
+    public IActionResult OnPostIletisim(string? instagram, string? whatsapp, string? telefon, string? harita, string? wifiAd, string? wifiSifre, bool rezervasyon)
+    {
+        var (bilgi, hata) = IletisimBilgisi.Temizle(instagram, whatsapp, telefon, harita, wifiAd, wifiSifre, rezervasyon);
+        if (bilgi is null)
+        {
+            OnGet();
+            IletisimHata = hata;
+            Iletisim = (instagram ?? "", whatsapp ?? "", telefon ?? "", harita ?? "", wifiAd ?? "", wifiSifre ?? "", rezervasyon);
+            return Page();
+        }
+        panel.IletisimKaydet(IsletmeId, bilgi);
+        MesajVer(bilgi.Dolu
+            ? "İletişim bilgileri kaydedildi: menünüzün kapağında ve sonunda düğmeler olarak görünüyor."
+            : "İletişim düğmeleri kaldırıldı.");
+        return RedirectToPage(null, null, "iletisim");
     }
 
     public IActionResult OnPostBilgiler()
     {
         Isletme = menu.IsletmeBul(IsletmeId)!;
+        IletisimDoldur();
         Hata = panel.BilgileriKaydet(IsletmeId, Ad, Acilis, Kapanis);
         if (Hata is not null) return Page();
         MesajVer("İşletme bilgileri kaydedildi.");

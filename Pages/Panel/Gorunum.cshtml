@@ -43,7 +43,8 @@
                 <label for="karsilama">Karşılama yazısı <small class="panel-aciklama">(isteğe bağlı)</small></label>
                 <input id="karsilama" name="Karsilama" value="@Model.Karsilama" maxlength="@PanelDeposu.KarsilamaSiniri" placeholder="Ör. Közden sofraya, günün taze tarifleri.">
             </div>
-            <p class="panel-aciklama">Kafe dışındaki şablonlar menüyü tam ekran bir kapakla açar. Kapak fotoğrafını aşağıdan yükleyebilirsiniz; yüklemezseniz öne çıkan ürününüzün fotoğrafı kullanılır.</p>
+            <label class="onay"><input type="checkbox" name="KapakKategori" value="true" checked="@Model.KapakKategori"> Kapakta <strong>kategori düğmeleri</strong> göster <span class="panel-aciklama">(misafir “İçecekler”e dokununca doğrudan oraya iner)</span></label>
+            <p class="panel-aciklama">Kafe dışındaki şablonlar menüyü tam ekran bir kapakla açar. Kapak fotoğrafını ya da videosunu aşağıdan yükleyebilirsiniz; yüklemezseniz öne çıkan ürününüzün fotoğrafı kullanılır. Instagram, WhatsApp, konum ve Wi-Fi düğmeleri için <a href="/panel/ayarlar#iletisim">İşletme bilgileri</a>'ni doldurun.</p>
         </fieldset>
 
         <fieldset class="kutu">
@@ -114,6 +115,35 @@
                 @if (Model.Isletme.Kapak is not null)
                 {
                     <button type="submit" name="kaldir" value="true" class="baglanti-dugme">Kapağı kaldır</button>
+                }
+            </div>
+        </form>
+    }
+</section>
+
+<section class="kutu kapak-kutusu" id="kapak-video" aria-labelledby="video-baslik">
+    <h2 id="video-baslik">Kapak videosu <span class="etiket gri">Yeni</span></h2>
+    @if (Model.Demo)
+    {
+        <p class="panel-aciklama">Demoda video yükleme kapalı. Gerçek panelinizde mekânınızdan ya da mutfağınızdan kısa bir videoyu kapakta sessizce oynatabilirsiniz.</p>
+    }
+    else
+    {
+        <p class="panel-aciklama">Menünüz açılırken arkada <strong>sessiz ve döngüde</strong> oynar. Telefonunuzdan doğrudan seçin: video ilk <strong>15 saniyesi</strong> alınıp misafirin internetini yormayacak boyuta küçültülür (birkaç saniye sürer). Videoda yazı ya da yüz yakın plan yerine; mutfak, servis, ortam görüntüsü en iyi sonucu verir.</p>
+        <form method="post" asp-page="/Panel/KapakVideo" enctype="multipart/form-data" class="gorsel-sec video-sec" id="video-formu">
+            @if (Model.Isletme.KapakVideo is { } video)
+            {
+                <video class="gorsel-onizleme video-onizleme" src="/g/@video" poster="@(Model.Isletme.KapakAfis is { } afis ? "/g/" + afis : null)" muted loop playsinline autoplay width="96" height="96"></video>
+            }
+            <div class="gorsel-sec-metin">
+                <label class="dugme dugme-kucuk dugme-cizgi" for="video">@(Model.Isletme.KapakVideo is null ? "Video seç" : "Videoyu değiştir")</label>
+                <input id="video" name="video" type="file" accept="video/*" class="gorunmez" data-video="1">
+                <p class="video-durum panel-aciklama" id="video-durum" role="status" aria-live="polite"></p>
+                <progress class="video-ilerleme" id="video-ilerleme" max="100" value="0" hidden></progress>
+                <noscript><button type="submit" class="dugme dugme-kucuk dugme-ana">Yükle</button> <small class="panel-aciklama">Betik kapalıyken video küçültülmez: en fazla 12 MB MP4.</small></noscript>
+                @if (Model.Isletme.KapakVideo is not null)
+                {
+                    <button type="submit" name="kaldir" value="true" class="baglanti-dugme">Videoyu kaldır</button>
                 }
             </div>
         </form>

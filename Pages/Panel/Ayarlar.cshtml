@@ -5,6 +5,7 @@
 <partial name="_PanelMesaj" model="Model" />
 
 <div class="izgara-2">
+    <div class="form">
     <section class="kutu" aria-labelledby="bilgi-baslik">
         <h2 id="bilgi-baslik">Menüde görünen bilgiler</h2>
         <form method="post" asp-page-handler="Bilgiler" class="form">
@@ -34,6 +35,47 @@
             <button type="submit" class="dugme dugme-ana">Kaydet</button>
         </form>
     </section>
+
+    <section class="kutu" id="iletisim" aria-labelledby="iletisim-baslik">
+        <h2 id="iletisim-baslik">İletişim ve sosyal medya</h2>
+        <p class="panel-aciklama">Doldurduğunuz her bilgi menünüzün kapağında ve sonunda bir düğme olur: misafir tek dokunuşla Instagram'ınızı açar, size yazar, yol tarifi alır ya da Wi-Fi şifresini kopyalar. Boş bıraktığınız düğme görünmez.</p>
+        @if (Model.IletisimHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.IletisimHata</p> }
+        <form method="post" asp-page-handler="Iletisim" class="form">
+            <div class="alan">
+                <label for="ig">Instagram</label>
+                <input id="ig" name="instagram" type="text" value="@Model.Iletisim.Instagram" maxlength="120" placeholder="@@isletmeniz" autocomplete="off" spellcheck="false" autocapitalize="off">
+                <small>Kullanıcı adınız ya da profil bağlantınız.</small>
+            </div>
+            <div class="izgara-2">
+                <div class="alan">
+                    <label for="wa">WhatsApp</label>
+                    <input id="wa" name="whatsapp" type="tel" value="@Model.Iletisim.Whatsapp" maxlength="24" placeholder="0532 123 45 67" autocomplete="off">
+                </div>
+                <div class="alan">
+                    <label for="tel">Telefon</label>
+                    <input id="tel" name="telefon" type="tel" value="@Model.Iletisim.Telefon" maxlength="24" placeholder="0212 123 45 67" autocomplete="off">
+                </div>
+            </div>
+            <label class="onay"><input type="checkbox" name="rezervasyon" value="true" checked="@Model.Iletisim.Rezervasyon"> Kapakta <strong>Rezervasyon</strong> düğmesi göster <span class="panel-aciklama">(WhatsApp varsa hazır mesajla yazar, yoksa arar)</span></label>
+            <div class="alan">
+                <label for="harita">Konum (Google Haritalar bağlantısı)</label>
+                <input id="harita" name="harita" type="text" inputmode="url" value="@Model.Iletisim.Harita" maxlength="@IletisimBilgisi.HaritaSiniri" placeholder="https://maps.app.goo.gl/..." autocomplete="off" spellcheck="false">
+                <small>Google Haritalar'da işletmenizi açın → <strong>Paylaş</strong> → <strong>Bağlantıyı kopyala</strong>.</small>
+            </div>
+            <div class="izgara-2">
+                <div class="alan">
+                    <label for="wifi">Wi-Fi ağ adı</label>
+                    <input id="wifi" name="wifiAd" type="text" value="@Model.Iletisim.WifiAd" maxlength="@IletisimBilgisi.WifiAdSiniri" placeholder="Kafe_Misafir" autocomplete="off" spellcheck="false" autocapitalize="off">
+                </div>
+                <div class="alan">
+                    <label for="wifi-sifre">Wi-Fi şifresi</label>
+                    <input id="wifi-sifre" name="wifiSifre" type="text" value="@Model.Iletisim.WifiSifre" maxlength="@IletisimBilgisi.WifiSifreSiniri" placeholder="Şifresizse boş bırakın" autocomplete="off" spellcheck="false" autocapitalize="off">
+                </div>
+            </div>
+            <button type="submit" class="dugme dugme-ana">Kaydet</button>
+        </form>
+    </section>
+    </div>
 
     <div class="form">
         <section class="kutu" aria-labelledby="logo-baslik">

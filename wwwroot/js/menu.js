@@ -132,6 +132,42 @@
         detay.addEventListener("click", (e) => { if (e.target === detay) detay.close(); });
     }
 
+    // ---------- Wi-Fi: ağ adı ve şifre penceresi, şifre tek dokunuşla kopyalanır ----------
+    const wifi = document.getElementById("wifi");
+    if (wifi && typeof wifi.showModal === "function") {
+        document.addEventListener("click", (e) => { if (e.target.closest("[data-wifi]")) wifi.showModal(); });
+        wifi.addEventListener("click", (e) => { if (e.target === wifi || e.target.closest("[data-kapat]")) wifi.close(); });
+        const kopyala = wifi.querySelector("[data-kopyala]");
+        kopyala?.addEventListener("click", async () => {
+            const ilk = kopyala.textContent;
+            try {
+                await navigator.clipboard.writeText(kopyala.dataset.kopyala);
+            } catch {
+                // Pano izni yoksa şifre seçili bırakılır, misafir elle kopyalar
+                const r = document.createRange(); r.selectNodeContents(document.getElementById("wifi-sifre"));
+                getSelection().removeAllRanges(); getSelection().addRange(r);
+                return;
+            }
+            kopyala.textContent = kopyala.dataset.tamam;
+            setTimeout(() => { kopyala.textContent = ilk; }, 2200);
+        });
+    }
+
+    // ---------- Kapak videosu: veri tasarrufu ya da "hareketi azalt" açıksa oynatma, afiş kalsın ----------
+    const kapakVideo = document.querySelector(".m-giris-video");
+    if (kapakVideo) {
+        const tasarruf = navigator.connection && navigator.connection.saveData;
+        if (azHareket || tasarruf) { kapakVideo.removeAttribute("autoplay"); kapakVideo.preload = "none"; kapakVideo.pause(); }
+        else {
+            // Bazı tarayıcılar autoplay'i geç başlatır; kapak görünmüyorken boşuna oynamasın
+            kapakVideo.play?.().catch(() => { /* oynatılamadı: afiş görünür */ });
+            if ("IntersectionObserver" in window) {
+                new IntersectionObserver(([g]) => { if (g.isIntersecting) kapakVideo.play?.().catch(() => {}); else kapakVideo.pause(); }).observe(kapakVideo);
+            }
+        }
+        kapakVideo.addEventListener("error", () => { kapakVideo.removeAttribute("src"); kapakVideo.load(); });
+    }
+
     // ---------- Kampanya kaydırıcısı: 5 sn'de bir kayar, dokununca durur ----------
     const serit = document.getElementById("kampanya-serit");
     const noktalar = document.querySelectorAll("#kampanya-noktalar span");

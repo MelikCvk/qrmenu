@@ -37,6 +37,32 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         return (ad, null);
     }
 
+    /// <summary>Kapak videosu: tarayıcıda küçültülüp sessiz gelir (panel.js); en fazla 12 MB, yalnızca MP4 / WebM.</summary>
+    public const long AzamiVideoBoyutu = 12_000_000;
+
+    public async Task<(string? Ad, string? Hata)> VideoKaydet(long isletmeId, IFormFile dosya)
+    {
+        if (dosya.Length == 0) return (null, "Dosya boş.");
+        if (dosya.Length > AzamiVideoBoyutu) return (null, "Video en fazla 12 MB olabilir. Daha kısa bir video seçin.");
+        if (!HakVar(isletmeId)) return (null, "Kısa sürede çok fazla dosya yüklendi. Biraz sonra tekrar deneyin.");
+        using var bellek = new MemoryStream((int)dosya.Length);
+        await dosya.CopyToAsync(bellek);
+        var veri = bellek.ToArray();
+        if (VideoUzantisi(veri) is not { } uzanti) return (null, "Video MP4 ya da WebM olmalı.");
+        Directory.CreateDirectory(yollar.GorselKlasoru);
+        var ad = RastgeleAd() + uzanti;
+        var gecici = Path.Combine(yollar.GorselKlasoru, ad + ".tmp");
+        await File.WriteAllBytesAsync(gecici, veri);
+        File.Move(gecici, Path.Combine(yollar.GorselKlasoru, ad));
+        return (ad, null);
+    }
+
+    /// <summary>MP4 (ISO BMFF: 4. bayttan itibaren "ftyp") ya da WebM (EBML başlığı).</summary>
+    public static string? VideoUzantisi(ReadOnlySpan<byte> v) =>
+        v.Length > 16 && v[4..8].SequenceEqual("ftyp"u8) ? ".mp4"
+        : v.Length > 16 && v[..4].SequenceEqual(new byte[] { 0x1A, 0x45, 0xDF, 0xA3 }) ? ".webm"
+        : null;
+
     /// <summary>Sunucudaki hazır bir görseli (Örnek Kafe illüstrasyonları) depoya alır.</summary>
     public string? IceAktar(byte[] veri)
     {
@@ -53,7 +79,7 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         if (!AdDeseni().IsMatch(ad)) return null;
         var yol = Path.Combine(yollar.GorselKlasoru, ad);
         if (!File.Exists(yol)) return null;
-        var tur = Path.GetExtension(ad) switch { ".webp" => "image/webp", ".png" => "image/png", _ => "image/jpeg" };
+        var tur = Path.GetExtension(ad) switch { ".webp" => "image/webp", ".png" => "image/png", ".mp4" => "video/mp4", ".webm" => "video/webm", _ => "image/jpeg" };
         return (yol, tur);
     }
 
@@ -65,7 +91,7 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         using (var b = db.Ac())
         using (var k = b.CreateCommand())
         {
-            k.CommandText = "SELECT Logo FROM Isletme WHERE Logo IS NOT NULL UNION SELECT Kapak FROM Isletme WHERE Kapak IS NOT NULL UNION SELECT Gorsel FROM Kampanya WHERE Gorsel IS NOT NULL UNION SELECT Gorsel FROM Urun WHERE Gorsel IS NOT NULL";
+            k.CommandText = "SELECT Logo FROM Isletme WHERE Logo IS NOT NULL UNION SELECT Kapak FROM Isletme WHERE Kapak IS NOT NULL UNION SELECT KapakVideo FROM Isletme WHERE KapakVideo IS NOT NULL UNION SELECT KapakAfis FROM Isletme WHERE KapakAfis IS NOT NULL UNION SELECT Gorsel FROM Kampanya WHERE Gorsel IS NOT NULL UNION SELECT Gorsel FROM Urun WHERE Gorsel IS NOT NULL";
             using var r = k.ExecuteReader();
             while (r.Read()) kullanilan.Add(r.GetString(0));
         }
@@ -109,8 +135,11 @@ public sealed partial class GorselDeposu(VeriYollari yollar, Veritabani db, Time
         return string.Create(24, 0, (s, _) => { for (var i = 0; i < s.Length; i++) s[i] = harfler[RandomNumberGenerator.GetInt32(harfler.Length)]; });
     }
 
-    public static bool GecerliAd(string? ad) => ad is not null && AdDeseni().IsMatch(ad);
+    /// <summary>Geçerli bir fotoğraf adı (video adları fotoğraf yerine kullanılamaz).</summary>
+    public static bool GecerliAd(string? ad) => ad is not null && AdDeseni().IsMatch(ad) && !VideoMu(ad);
 
-    [GeneratedRegex(@"^[a-z0-9]{24}\.(?:jpg|png|webp)$")]
+    public static bool VideoMu(string ad) => ad.EndsWith(".mp4", StringComparison.Ordinal) || ad.EndsWith(".webm", StringComparison.Ordinal);
+
+    [GeneratedRegex(@"^[a-z0-9]{24}\.(?:jpg|png|webp|mp4|webm)$")]
     private static partial Regex AdDeseni();
 }

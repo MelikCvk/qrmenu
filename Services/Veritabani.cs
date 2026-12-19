@@ -87,6 +87,7 @@ public sealed class Veritabani
         if (surum < 17) Adim(b, 17, V17);
         if (surum < 18) Adim(b, 18, V18);
         if (surum < 19) Adim(b, 19, V19);
+        if (surum < 20) Adim(b, 20, V20);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -324,6 +325,14 @@ public sealed class Veritabani
             Son        INTEGER NOT NULL
         );
         CREATE INDEX IX_DenemeBasvuru_Eposta ON DenemeBasvuru (Eposta);
+        """;
+
+    /// <summary>Karşılama ekranı: iletişim / sosyal medya düğmeleri, video kapak ve kapakta kategori düğmeleri.</summary>
+    private const string V20 = """
+        ALTER TABLE Isletme ADD COLUMN Iletisim TEXT NOT NULL DEFAULT '';      -- JSON: ig, wa, tel, harita, wifi, wifiSifre, rez
+        ALTER TABLE Isletme ADD COLUMN KapakVideo TEXT NULL;                  -- App_Data/gorseller içindeki .mp4 / .webm
+        ALTER TABLE Isletme ADD COLUMN KapakAfis TEXT NULL;                   -- videonun ilk karesi (video yüklenene kadar görünür)
+        ALTER TABLE Isletme ADD COLUMN KapakKategori INTEGER NOT NULL DEFAULT 0;
         """;
 
     private const string V8 = """
