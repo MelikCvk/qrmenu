@@ -197,4 +197,12 @@ public sealed class KarsilamaTestleri : IDisposable
                 Assert.True(sozluk.ContainsKey(a), $"{dil}: {a}");
         }
     }
+
+    [Fact]
+    public void Wifi_qr_metni_standart_bicimde_ve_kacirilmis()
+    {
+        Assert.Equal("WIFI:T:WPA;S:Kafe_Misafir;P:cay-simit;;", Gecerli(wifi: "Kafe_Misafir", sifre: "cay-simit").WifiQrMetni);
+        Assert.Equal("WIFI:T:nopass;S:Kafe;;", Gecerli(wifi: "Kafe").WifiQrMetni);
+        Assert.Equal(@"WIFI:T:WPA;S:A\;B\,C;P:x\:y\\z\"";;", Gecerli(wifi: "A;B,C", sifre: "x:y\\z\"").WifiQrMetni);
+    }
 }

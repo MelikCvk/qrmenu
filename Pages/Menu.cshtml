@@ -412,8 +412,13 @@
             </dl>
             @if (wifi.WifiSifre.Length > 0)
             {
+                <p class="m-wifi-ipucu" id="wifi-ipucu" role="status" hidden>@Model.T("Şifre kopyalandı. Wi-Fi ayarlarında ağı seçip şifreyi yapıştırın.")</p>
                 <button type="button" class="m-yorum-dugme m-wifi-kopyala" data-kopyala="@wifi.WifiSifre" data-tamam="@Model.T("Kopyalandı ✓")">@Model.T("Şifreyi kopyala")</button>
             }
+            <figure class="m-wifi-qr">
+                <img src="@QrKod.DataUri(wifi.WifiQrMetni, 6)" alt="Wi-Fi QR" width="132" height="132">
+                <figcaption>@Model.T("Masadaki başka bir telefonun kamerasıyla okutun, tek dokunuşla bağlanır.")</figcaption>
+            </figure>
         </div>
     </dialog>
 }

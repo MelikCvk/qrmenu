@@ -135,9 +135,17 @@
     // ---------- Wi-Fi: ağ adı ve şifre penceresi, şifre tek dokunuşla kopyalanır ----------
     const wifi = document.getElementById("wifi");
     if (wifi && typeof wifi.showModal === "function") {
-        document.addEventListener("click", (e) => { if (e.target.closest("[data-wifi]")) wifi.showModal(); });
-        wifi.addEventListener("click", (e) => { if (e.target === wifi || e.target.closest("[data-kapat]")) wifi.close(); });
         const kopyala = wifi.querySelector("[data-kopyala]");
+        const ipucu = document.getElementById("wifi-ipucu");
+        // Wi-Fi'ye dokunulunca şifre hemen panoya alınır: misafir ayarlarda yalnızca yapıştırır
+        document.addEventListener("click", (e) => {
+            if (!e.target.closest("[data-wifi]")) return;
+            wifi.showModal();
+            if (kopyala && ipucu && navigator.clipboard) {
+                navigator.clipboard.writeText(kopyala.dataset.kopyala).then(() => { ipucu.hidden = false; }, () => {});
+            }
+        });
+        wifi.addEventListener("click", (e) => { if (e.target === wifi || e.target.closest("[data-kapat]")) wifi.close(); });
         kopyala?.addEventListener("click", async () => {
             const ilk = kopyala.textContent;
             try {

@@ -32,6 +32,18 @@ public sealed partial record IletisimBilgisi(
     [JsonIgnore] public string WhatsappAdresi => $"https://wa.me/{Whatsapp}";
     [JsonIgnore] public string TelefonAdresi => $"tel:+{Telefon}";
 
+    /// <summary>
+    /// Telefon kamerasının "Ağa katıl" dediği standart Wi-Fi QR metni (iOS 11+, Android 10+):
+    /// WIFI:T:WPA;S:ağ;P:şifre;; — özel karakterler (\ ; , : ") ters bölüyle kaçırılır.
+    /// </summary>
+    [JsonIgnore] public string WifiQrMetni =>
+        WifiSifre.Length > 0
+            ? $"WIFI:T:WPA;S:{WifiKacir(WifiAd)};P:{WifiKacir(WifiSifre)};;"
+            : $"WIFI:T:nopass;S:{WifiKacir(WifiAd)};;";
+
+    private static string WifiKacir(string s) =>
+        string.Concat(s.Select(c => c is '\\' or ';' or ',' or ':' or '"' ? "\\" + c : c.ToString()));
+
     /// <summary>Rezervasyon: WhatsApp varsa hazır mesajla sohbet, yoksa telefon araması.</summary>
     public string RezervasyonAdresi(string mesaj) =>
         Whatsapp.Length > 0 ? $"{WhatsappAdresi}?text={Uri.EscapeDataString(mesaj)}" : TelefonAdresi;

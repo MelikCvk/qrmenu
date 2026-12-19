@@ -20,12 +20,23 @@
     <main class="yazdir-izgara">
         @foreach (var (m, qr) in Model.Kartlar)
         {
-            <article class="qr-kart">
+            <article class="qr-kart@(Model.WifiQr is null ? "" : " wifi-var")">
                 <div class="qr-isletme">@Model.Isletme.Ad</div>
                 <img src="@qr" alt="@Gorunum.MasaEtiketi(m.Ad) QR kodu">
                 <div class="qr-masa">@Gorunum.MasaEtiketi(m.Ad)</div>
                 <div class="qr-not">Menü için okutun · Garson ve hesabı buradan çağırın</div>
-                <div class="qr-not">@Model.Alan</div>
+                <div class="qr-not qr-alan">@Model.Alan</div>
+                @if (Model.WifiQr is not null)
+                {
+                    <div class="qr-wifi">
+                        <img src="@Model.WifiQr" alt="Wi-Fi QR kodu">
+                        <div>
+                            <strong>Wi-Fi · kameranızla okutun</strong>
+                            <span>Ağ: @Model.Wifi.WifiAd</span>
+                            @if (Model.Wifi.WifiSifre.Length > 0) { <br><span>Şifre: @Model.Wifi.WifiSifre</span> }
+                        </div>
+                    </div>
+                }
             </article>
         }
     </main>

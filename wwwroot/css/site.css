@@ -3623,3 +3623,23 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .sablon-kart .m-giris-kategoriler a, .sablon-kart .m-giris-rez, .sablon-kart .m-yuvarlak { background: #fff; color: #141414; border: 2.5px solid #141414; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 3px 3px 0 #141414; }
 /* Meyhane: oval çerçeveye sığsın */
 .sablon-meyhane .m-yuvarlak { width: 40px; height: 40px; margin: 0 2px; }
+.m-wifi-ipucu { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #e8f6ec; color: #166534; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.m-wifi-ipucu[hidden] { display: none; }
+.m-wifi-qr { margin: 16px 0 0; padding-top: 14px; width: 100%; border-top: 1px solid var(--ayrac); display: flex; align-items: center; gap: 14px; text-align: start; }
+.m-wifi-qr img { flex: 0 0 auto; width: 96px; height: 96px; padding: 6px; border-radius: 10px; background: #fff; image-rendering: pixelated; box-shadow: 0 0 0 1px rgba(0, 0, 0, .08); }
+.m-wifi-qr figcaption { font-size: 13px; line-height: 1.4; color: var(--metin-2); }
+
+/* Masa kartında Wi-Fi: kamerayla okutulunca telefon "Ağa katıl" der */
+.qr-wifi { display: flex; align-items: center; gap: 3mm; margin-top: 1mm; padding-top: 2.5mm; border-top: 1px solid #e7e5e4; text-align: left; }
+.qr-wifi img { width: 19mm !important; height: 19mm !important; }
+.qr-wifi div { font-size: 8.5pt; line-height: 1.35; color: var(--murekkep); }
+.qr-wifi strong { display: block; font-size: 9.5pt; }
+.qr-kart.wifi-var { gap: 1.5mm; padding-top: 4mm; padding-bottom: 4mm; }
+.qr-kart.wifi-var > img { width: 40mm; height: 40mm; }
+.qr-kart.wifi-var .qr-masa { font-size: 17pt; }
+.qr-kart.wifi-var .qr-alan { display: none; }
+@media screen and (max-width: 820px) {
+    .qr-wifi img { width: 64px !important; height: 64px !important; }
+    .qr-wifi div { font-size: 11px; }
+    .qr-kart.wifi-var > img { width: min(44mm, 32vw); height: auto; }
+}
