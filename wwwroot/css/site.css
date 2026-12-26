@@ -3775,3 +3775,4 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .siparis-dugmeler button:first-child { flex: 1; background: var(--murekkep); color: var(--krem); border: 0; }
 .siparis-dugmeler button.iptal { flex: none; padding: 0 14px; background: transparent; color: inherit; border: 1.5px solid currentColor; opacity: .85; }
 #siparis-bolumu { margin-bottom: 22px; }
+.odeme-ret input { padding: 10px 12px; border: 1.5px solid #d6d3d1; border-radius: 12px; font: inherit; font-size: 14px; background: #fff; }
