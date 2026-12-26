@@ -4,7 +4,7 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Yonetim;
 
-public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar, AlanKurulumu kurulum, TimeProvider zaman) : PageModel
+public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar, AlanKurulumu kurulum, TimeProvider zaman, OdemeDeposu odemeler) : PageModel
 {
     public IReadOnlyList<IsletmeSatiri> Isletmeler { get; private set; } = [];
 
@@ -38,6 +38,7 @@ public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar,
     public string? Hata { get; private set; }
 
     public IReadOnlyList<HesapDeposu.SifreTalebi> SifreTalepleri => hesap.SifreTalepleri();
+    public int BekleyenOdeme => odemeler.BekleyenSayisi();
 
     public void OnGet()
     {

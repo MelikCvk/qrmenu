@@ -34,6 +34,7 @@ builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
+builder.Services.AddSingleton<OdemeDeposu>();
 builder.Services.AddSingleton<GirisSiniri>();
 builder.Services.AddSingleton<KayitSiniri>();
 builder.Services.AddSingleton<DenemeKayitSiniri>();

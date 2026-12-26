@@ -8,6 +8,7 @@
 }
 @inject TimeProvider Zaman
 @inject QrMenu.Services.MenuDeposu PanelMenu
+@inject QrMenu.Services.OdemeDeposu Odemeler
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -31,6 +32,10 @@
         {
             <nav class="panel-nav" aria-label="Hesap">
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
+                @if (!yonetimde && demoBitis is null && User.FindFirstValue("isletme") is not null)
+                {
+                    <a class="baglanti-dugme" href="/panel/paketim">Paketim</a>
+                }
                 <button type="button" class="baglanti-dugme" data-uygulama-yukle hidden>Uygulamayı yükle</button>
                 <form method="post" action="@(yonetimde ? "/yonetim/cikis" : "/panel/cikis")" asp-antiforgery="true">
                     <button type="submit" class="baglanti-dugme">@(demoBitis is null ? "Çıkış" : "Demodan çık")</button>
@@ -89,7 +94,14 @@
                 <span>@(doldu
                     ? (QrMenu.Services.Sure.MenuKapaliMi(sureSonu, Zaman) ? "Menünüz misafirlere kapandı. Açmak için bizimle iletişime geçin; bilgileriniz duruyor." : $"Menünüz {tarih} tarihinde misafirlere kapanacak. Devam etmek için bizimle iletişime geçin.")
                     : kalanGun <= 1 ? "Bugün son gün." : $"{kalanGun} gün kaldı.")</span>
-                <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">Devam etmek istiyorum</a>
+                @if (Odemeler.Bilgi().Hazir)
+                {
+                    <a href="/panel/paketim">Paketimi yenile</a>
+                }
+                else
+                {
+                    <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">Devam etmek istiyorum</a>
+                }
             </div>
         }
     }

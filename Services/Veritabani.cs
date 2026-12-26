@@ -89,6 +89,7 @@ public sealed class Veritabani
         if (surum < 19) Adim(b, 19, V19);
         if (surum < 20) Adim(b, 20, V20);
         if (surum < 21) Adim(b, 21, V21);
+        if (surum < 22) Adim(b, 22, V22);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -341,6 +342,24 @@ public sealed class Veritabani
         ALTER TABLE Urun ADD COLUMN Kalori INTEGER NULL;                       -- kcal; NULL = girilmedi
         ALTER TABLE Urun ADD COLUMN Oneri TEXT NOT NULL DEFAULT '';            -- önerilen ürün kimlikleri: "12,15,31" (en fazla 3)
         ALTER TABLE Kategori ADD COLUMN Saat TEXT NOT NULL DEFAULT '';         -- "08:00-12:00"; boş = her saat
+        """;
+
+    /// <summary>Paketim: işletmenin havale/EFT ödeme bildirimi; yönetici onaylayınca süre uzar.</summary>
+    private const string V22 = """
+        CREATE TABLE OdemeBildirimi (
+            Id         INTEGER PRIMARY KEY,
+            IsletmeId  INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Paket      TEXT    NOT NULL,                 -- aylik | yillik
+            Tutar      INTEGER NOT NULL,                 -- kuruş (bildirim anındaki fiyat)
+            Gonderen   TEXT    NOT NULL,                 -- havaleyi gönderen ad soyad / firma
+            Not_       TEXT    NOT NULL DEFAULT '',
+            Olusturma  INTEGER NOT NULL,
+            Durum      TEXT    NOT NULL DEFAULT 'bekliyor', -- bekliyor | onaylandi | reddedildi
+            Sonuc      TEXT    NOT NULL DEFAULT '',      -- ret sebebi
+            Islem      INTEGER NULL                      -- onay / ret zamanı
+        );
+        CREATE INDEX IX_OdemeBildirimi_Isletme ON OdemeBildirimi (IsletmeId, Olusturma);
+        CREATE INDEX IX_OdemeBildirimi_Durum ON OdemeBildirimi (Durum);
         """;
 
     private const string V8 = """

@@ -285,6 +285,29 @@ public sealed class SistemEpostalari(IEpostaGonderici gonderici, AlanAdlari alan
             ["Yönetim panelinin şifre sıfırlama sayfasına bu kodu yazın:", $"**{kod}**"],
             null, ["Kod **30 dakika** geçerlidir ve bir kez kullanılır."], "Bu isteği siz yapmadıysanız bu e-postayı yok sayabilirsiniz.")));
 
+    /// <summary>Yöneticiye: bir işletme "ödemeyi yaptım" dedi.</summary>
+    public void OdemeBildirildi(string alici, string isletmeAdi, string paket, string tutar, string gonderen)
+    {
+        if (!Hazir || alici.Length == 0) return;
+        var baglanti = Ana + "/yonetim/odemeler";
+        Gonder(alici, $"Ödeme bildirimi: {isletmeAdi}", (
+            $"{isletmeAdi} {paket} paket için {tutar} havale yaptığını bildirdi (gönderen: {gonderen}).\n\nHesabınızı kontrol edip onaylayın: {baglanti}",
+            EpostaSablonu.Html(MarkaAdi, Logo, "Yeni ödeme bildirimi",
+                [$"**{isletmeAdi}**, **{paket}** paket için **{tutar}** havale yaptığını bildirdi.", $"Gönderen: **{gonderen}**"],
+                ("Bildirimi aç", baglanti), ["Ödeme hesabınıza geçtiyse onaylayın; süre kendiliğinden uzar."], null, baglanti)));
+    }
+
+    /// <summary>İşletmeye: ödemesi onaylandı, yeni bitiş tarihi.</summary>
+    public void OdemeOnaylandi(string alici, string adSoyad, string paket, string bitis)
+    {
+        if (!Hazir) return;
+        Gonder(alici, "Ödemeniz onaylandı", (
+            $"Merhaba {adSoyad},\n\n{paket} paket ödemeniz onaylandı. Menünüz {bitis} tarihine kadar açık. Teşekkür ederiz!\n\nPanel: {Ana}/panel",
+            EpostaSablonu.Html(MarkaAdi, Logo, "Ödemeniz onaylandı ✓",
+                [$"Merhaba **{adSoyad}**,", $"**{paket}** paket ödemeniz onaylandı. Menünüz **{bitis}** tarihine kadar açık."],
+                ("Panele git", Ana + "/panel"), ["Teşekkür ederiz!"], null)));
+    }
+
     public async Task Deneme(string alici, CancellationToken iptal) => await gonderici.Gonder(alici, "Deneme e-postası",
         "E-posta gönderimi çalışıyor. Müşterileriniz \"Şifremi unuttum\" ile kendi şifrelerini yenileyebilir.",
         EpostaSablonu.Html(MarkaAdi, Logo, "E-posta gönderimi çalışıyor ✓",

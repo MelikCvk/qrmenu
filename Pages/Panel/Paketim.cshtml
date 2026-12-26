@@ -1,0 +1,125 @@
+@page "/panel/paketim"
+@model QrMenu.Pages.Panel.PaketimModel
+@{
+    ViewData["Baslik"] = "Paketim";
+    var b = Model.Bilgi;
+    var i = Model.Isletme;
+}
+<div class="kutu orta-kutu">
+    <h1>Paketim</h1>
+    <partial name="_PanelMesaj" model="Model" />
+
+    <section class="paket-durum @(Model.KalanGun is <= 0 ? "doldu" : "")" aria-label="Kullanım süresi">
+        @if (i.Bitis is null)
+        {
+            <strong>Süresiz kullanım</strong>
+            <span>Hesabınızın bitiş tarihi yok. Her şey açık.</span>
+        }
+        else if (Model.KalanGun is <= 0)
+        {
+            <strong>Süreniz doldu</strong>
+            <span>@Model.BitisTarihi tarihinde bitti. Menünüzün kapanmaması için paketinizi yenileyin; bilgileriniz duruyor.</span>
+        }
+        else
+        {
+            <strong>@(i.Deneme ? "Ücretsiz deneme" : "Aktif paket") · @Model.KalanGun gün kaldı</strong>
+            <span>@Model.BitisTarihi tarihine kadar açık.</span>
+        }
+    </section>
+
+    @if (!b.Hazir)
+    {
+        <p class="panel-aciklama">Paket almak ya da süre uzatmak için bizimle iletişime geçin; kurulumu ve faturayı biz hallederiz.</p>
+    }
+    else
+    {
+        <h2 class="alan-baslik">1 · Paketinizi seçin</h2>
+        <form method="post" class="form" id="odeme-formu">
+            <div class="paket-kartlari" role="radiogroup" aria-label="Paket">
+                @if (b.Aylik > 0)
+                {
+                    <label class="paket-karti">
+                        <input type="radio" name="Paket" value="@OdemePaketi.Aylik" checked="@(Model.Paket == OdemePaketi.Aylik)">
+                        <span class="paket-ad">Aylık</span>
+                        <span class="paket-fiyat">@Saat.Fiyat(b.Aylik)<small> / ay</small></span>
+                        <span class="paket-alt">30 gün · istediğiniz zaman bırakın</span>
+                    </label>
+                }
+                @if (b.Yillik > 0)
+                {
+                    var tasarruf = b.Aylik > 0 ? b.Aylik * 12 - b.Yillik : 0;
+                    <label class="paket-karti">
+                        <input type="radio" name="Paket" value="@OdemePaketi.Yillik" checked="@(Model.Paket == OdemePaketi.Yillik)">
+                        <span class="paket-ad">Yıllık @if (tasarruf > 0) { <em class="paket-rozet">@Saat.Fiyat(tasarruf) tasarruf</em> }</span>
+                        <span class="paket-fiyat">@Saat.Fiyat(b.Yillik)<small> / yıl</small></span>
+                        <span class="paket-alt">365 gün · aylık @Saat.Fiyat(b.Yillik / 12)'ye gelir</span>
+                    </label>
+                }
+            </div>
+            <ul class="paket-ozellik">
+                <li>Sınırsız menü güncelleme, 27 tasarım, video kapak</li>
+                <li>Masa QR'ları, garson ve hesap çağırma</li>
+                <li>9 dil ve otomatik çeviri, kalori ve alerjen bilgisi</li>
+                <li>Kendi alan adınız, istatistikler, kampanyalar</li>
+            </ul>
+
+            <h2 class="alan-baslik">2 · Havale / EFT yapın</h2>
+            <dl class="havale-bilgi">
+                <dt>Alıcı</dt><dd>@b.Alici</dd>
+                @if (b.Banka.Length > 0)
+                {
+                    <dt>Banka</dt><dd>@b.Banka</dd>
+                }
+                <dt>IBAN</dt>
+                <dd><code id="iban" data-deger="@b.Iban">@b.IbanGrupla</code> <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-kopyala="iban">Kopyala</button></dd>
+                <dt>Açıklama</dt>
+                <dd><code id="aciklama-kodu">@OdemeDeposu.AciklamaKodu(i)</code> <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-kopyala="aciklama-kodu">Kopyala</button>
+                    <small class="panel-aciklama">Havale açıklamasına bu kodu yazın; ödemenizi hemen buluruz.</small></dd>
+            </dl>
+            @if (b.Not.Length > 0)
+            {
+                <p class="panel-aciklama">@b.Not</p>
+            }
+
+            <h2 class="alan-baslik">3 · Bize bildirin</h2>
+            @if (Model.Bekleyen)
+            {
+                <p class="uyari-kutu bilgi">Ödeme bildiriminiz kontrol ediliyor. Onaylanınca süreniz kendiliğinden uzar ve size e-posta gelir.</p>
+            }
+            else
+            {
+                <div class="alan">
+                    <label for="gonderen">Havaleyi gönderen ad soyad / firma</label>
+                    <input id="gonderen" type="text" asp-for="Gonderen" maxlength="80" required autocomplete="name">
+                </div>
+                <div class="alan">
+                    <label for="not">Not <span class="panel-aciklama">(isteğe bağlı: fatura bilgisi, vergi no vb.)</span></label>
+                    <textarea id="not" asp-for="Not" maxlength="300" rows="3"></textarea>
+                </div>
+                <button type="submit" class="dugme dugme-ana" disabled="@Model.Demo">Ödemeyi yaptım</button>
+            }
+        </form>
+    }
+
+    @if (Model.Gecmis.Count > 0)
+    {
+        <h2 class="alan-baslik">Ödeme geçmişi</h2>
+        <ul class="odeme-gecmis">
+            @foreach (var g in Model.Gecmis)
+            {
+                <li class="odeme-@g.Durum">
+                    <span>@PaketimModel.Tarih(g.Olusturma) · @OdemePaketi.Ad(g.Paket) · @Saat.Fiyat(g.Tutar)</span>
+                    <strong>@OdemeDurumu.Ad(g.Durum)</strong>
+                    @if (g.Durum == OdemeDurumu.Reddedildi && g.Sonuc.Length > 0)
+                    {
+                        <small>@g.Sonuc</small>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

@@ -1,0 +1,98 @@
+@page
+@model QrMenu.Pages.Yonetim.OdemelerModel
+@{ ViewData["Baslik"] = "Ödemeler"; }
+<p class="geri-baglanti"><a href="/yonetim">← İşletmeler</a></p>
+<div class="kutu">
+    <h1>Ödemeler</h1>
+    <p class="panel-aciklama">İşletmeler panellerindeki <strong>Paketim</strong> sayfasından paket seçer, havale/EFT yapar ve “Ödemeyi yaptım” der. Hesabınıza geçtiyse <strong>Onayla</strong>'ya basın: süre bugünden ya da mevcut bitişten (hangisi ileriyse) 30 / 365 gün uzar, işletmeye e-posta gider.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+
+    <h2 class="alan-baslik">Bekleyen bildirimler (@Model.Bekleyenler.Count)</h2>
+    @if (Model.Bekleyenler.Count == 0)
+    {
+        <p class="panel-aciklama">Bekleyen ödeme bildirimi yok.</p>
+    }
+    else
+    {
+        <ul class="odeme-liste">
+            @foreach (var o in Model.Bekleyenler)
+            {
+                <li class="odeme-satiri">
+                    <div class="odeme-bilgi">
+                        <a href="/yonetim/isletme/@o.IsletmeId"><strong>@o.IsletmeAdi</strong></a>
+                        <span>@OdemePaketi.Ad(o.Paket) · <strong>@Saat.Fiyat(o.Tutar)</strong> · açıklama kodu <code>QRM-@o.IsletmeId</code></span>
+                        <span>Gönderen: @o.Gonderen · @QrMenu.Pages.Panel.PaketimModel.Tarih(o.Olusturma) @Saat.YerelSaatDegeri(DateTimeOffset.FromUnixTimeMilliseconds(o.Olusturma))</span>
+                        @if (o.Not.Length > 0) { <span class="panel-aciklama">Not: @o.Not</span> }
+                    </div>
+                    <div class="odeme-islem">
+                        <form method="post" asp-page-handler="Onayla" asp-route-id="@o.Id">
+                            <button type="submit" class="dugme dugme-ana" data-onay="@o.IsletmeAdi için @Saat.Fiyat(o.Tutar) hesabınıza geçti mi? Onaylarsanız süre @OdemePaketi.Sure(o.Paket).Days gün uzar.">Onayla</button>
+                        </form>
+                        <form method="post" asp-page-handler="Reddet" asp-route-id="@o.Id" class="odeme-ret">
+                            <input type="text" name="sebep" maxlength="200" placeholder="Ret sebebi (isteğe bağlı)" aria-label="Ret sebebi">
+                            <button type="submit" class="dugme dugme-cizgi">Reddet</button>
+                        </form>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+
+    <h2 class="alan-baslik">Paketler ve havale bilgileri</h2>
+    <form method="post" asp-page-handler="Ayar" class="form">
+        <label class="onay"><input type="checkbox" name="Acik" value="true" checked="@Model.Acik"> İşletmeler Paketim sayfasından paket alabilsin (havale/EFT)</label>
+        <div class="izgara-2">
+            <div class="alan">
+                <label for="aylik">Aylık fiyat (₺) <span class="panel-aciklama">0 = yok</span></label>
+                <input id="aylik" type="text" inputmode="decimal" asp-for="Aylik" required>
+            </div>
+            <div class="alan">
+                <label for="yillik">Yıllık fiyat (₺) <span class="panel-aciklama">0 = yok</span></label>
+                <input id="yillik" type="text" inputmode="decimal" asp-for="Yillik" required>
+            </div>
+        </div>
+        <div class="alan">
+            <label for="iban">IBAN</label>
+            <input id="iban" type="text" asp-for="Iban" maxlength="40" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="izgara-2">
+            <div class="alan">
+                <label for="alici">Alıcı adı (hesap sahibi)</label>
+                <input id="alici" type="text" asp-for="Alici" maxlength="80">
+            </div>
+            <div class="alan">
+                <label for="banka">Banka <span class="panel-aciklama">(isteğe bağlı)</span></label>
+                <input id="banka" type="text" asp-for="Banka" maxlength="60">
+            </div>
+        </div>
+        <div class="alan">
+            <label for="not">İşletmelere not <span class="panel-aciklama">(isteğe bağlı, ör. “Faturanız e-posta ile gönderilir.”)</span></label>
+            <textarea id="not" asp-for="Not" maxlength="300" rows="2"></textarea>
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+    @if (!Model.EpostaHazir)
+    {
+        <p class="panel-aciklama">İpucu: <a href="/yonetim/eposta">E-posta gönderimi</a> kurulursa yeni bildirimde size, onayda işletmeye e-posta gider.</p>
+    }
+    <p class="panel-aciklama">Kartla online ödeme (iyzico / PayTR) için şirket ve sanal POS gerekir; o zaman aynı sayfaya eklenecek. Şimdilik havale/EFT ile çalışır.</p>
+
+    @if (Model.Sonuclananlar.Count > 0)
+    {
+        <h2 class="alan-baslik">Son sonuçlananlar</h2>
+        <ul class="odeme-gecmis">
+            @foreach (var o in Model.Sonuclananlar)
+            {
+                <li class="odeme-@o.Durum">
+                    <span><a href="/yonetim/isletme/@o.IsletmeId">@o.IsletmeAdi</a> · @OdemePaketi.Ad(o.Paket) · @Saat.Fiyat(o.Tutar) · @(o.Islem is long z ? QrMenu.Pages.Panel.PaketimModel.Tarih(z) : "")</span>
+                    <strong>@OdemeDurumu.Ad(o.Durum)</strong>
+                    @if (o.Durum == OdemeDurumu.Reddedildi) { <small>@o.Sonuc</small> }
+                </li>
+            }
+        </ul>
+    }
+</div>
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

@@ -53,7 +53,7 @@
         d.addEventListener("click", async () => {
             const hedef = document.getElementById(d.dataset.kopyala);
             try {
-                await navigator.clipboard.writeText(hedef.textContent.trim());
+                await navigator.clipboard.writeText(hedef.dataset.deger || hedef.textContent.trim());
                 const eski = d.textContent;
                 d.textContent = "Kopyalandı";
                 setTimeout(() => { d.textContent = eski; }, 1500);

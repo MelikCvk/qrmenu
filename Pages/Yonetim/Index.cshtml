@@ -4,7 +4,13 @@
 @{ ViewData["Baslik"] = "İşletmeler"; }
 <div class="yonetim-bas">
     <h1>İşletmeler</h1>
+    <a class="dugme dugme-cizgi" href="/yonetim/odemeler">💳 Ödemeler@(Model.BekleyenOdeme > 0 ? $" · {Model.BekleyenOdeme} bekliyor" : "")</a>
 </div>
+
+@if (Model.BekleyenOdeme > 0)
+{
+    <p class="uyari-kutu bilgi" role="status">💳 @Model.BekleyenOdeme ödeme bildirimi onay bekliyor. <a href="/yonetim/odemeler">Kontrol edin</a>.</p>
+}
 
 @if (Model.SifreTalepleri is { Count: > 0 } talepler)
 {
