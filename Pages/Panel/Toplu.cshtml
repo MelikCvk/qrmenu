@@ -1,13 +1,53 @@
 @page "/panel/toplu-ekle"
 @model QrMenu.Pages.Panel.TopluModel
 @{
-    ViewData["Baslik"] = "Toplu ekle";
+    ViewData["Baslik"] = "Menüyü hızlı kur";
 }
 <p><a href="/panel/menu">← Menü ve fiyatlar</a></p>
 <div class="kutu orta-kutu">
-    <h1>Toplu ekle</h1>
-    <p class="panel-aciklama">Menünüzü liste olarak yapıştırın; kategoriler, ürünler ve porsiyon fiyatları tek seferde eklenir.</p>
+    <h1>Menüyü hızlı kur</h1>
+    <p class="panel-aciklama">Üç yoldan biriyle başlayın. Hepsi aşağıdaki listeye dolar; kontrol edip <strong>Listeyi ekle</strong>'ye basınca menünüze eklenir. Hiçbir şey siz onaylamadan kaydedilmez.</p>
     <partial name="_PanelMesaj" model="Model" />
+
+    <div class="hizli-kur">
+        <section class="hizli-kart" aria-labelledby="yz-baslik">
+            <h2 id="yz-baslik"><span aria-hidden="true">📷</span> Fotoğraftan aktar</h2>
+            <p class="panel-aciklama">Kâğıt menünüzün fotoğrafını çekin ya da PDF'ini yükleyin; yapay zekâ kategorileri, ürünleri, porsiyonları ve fiyatları okur (30–90 sn).</p>
+            @if (Model.Demo)
+            {
+                <p class="panel-aciklama"><strong>Demoda kapalı.</strong> Gerçek panelinizde kullanabilirsiniz.</p>
+            }
+            else if (!Model.YapayZekaHazir)
+            {
+                <p class="panel-aciklama"><strong>Yakında.</strong> Bu özellik henüz açılmadı; şimdilik hazır menülerden başlayabilir ya da listenizi yapıştırabilirsiniz.</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Oku" enctype="multipart/form-data" class="form">
+                    <label class="dugme dugme-cizgi" for="menu-dosya">Fotoğraf / PDF seç</label>
+                    <input id="menu-dosya" name="dosyalar" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf,image/*" class="gorunmez" data-menu-dosya="menu-dosya-ad" required>
+                    <small class="panel-aciklama" id="menu-dosya-ad">En fazla 4 dosya (her sayfa ayrı fotoğraf olabilir).</small>
+                    <button type="submit" class="dugme dugme-ana" data-bekle="Menü okunuyor, lütfen bekleyin…">Menüyü oku</button>
+                </form>
+            }
+        </section>
+
+        <section class="hizli-kart" aria-labelledby="hazir-baslik">
+            <h2 id="hazir-baslik"><span aria-hidden="true">📋</span> Hazır menüden başla</h2>
+            <p class="panel-aciklama">İşletme türünüzü seçin; örnek kategoriler, ürünler ve fiyatlar listeye gelir. Kendinize göre düzeltin.</p>
+            <ul class="hazir-liste">
+                @foreach (var h in HazirMenuler.Liste)
+                {
+                    <li><a class="hazir-dugme" href="?hazir=@h.Kod#liste"><span aria-hidden="true">@h.Simge</span> @h.Ad</a></li>
+                }
+            </ul>
+        </section>
+    </div>
+
+    @if (Model.Doldu is not null)
+    {
+        <p class="uyari-kutu bilgi" role="status" id="doldu">@Model.Doldu</p>
+    }
     @if (Model.Hatalar.Count > 0)
     {
         <ul class="toplu-hatalar">
@@ -19,13 +59,13 @@
     }
     <form method="post" class="form">
         <div class="alan">
-            <label for="liste">Menü listesi</label>
-            <textarea id="liste" asp-for="Liste" class="toplu-liste" rows="14" maxlength="60000" placeholder="@TopluModel.Ornek" spellcheck="false" required></textarea>
+            <label for="liste"><span aria-hidden="true">✍️</span> Menü listesi <span class="panel-aciklama">(yapıştırın ya da düzenleyin)</span></label>
+            <textarea id="liste" asp-for="Liste" class="toplu-liste" rows="@(Model.Liste.Length > 0 ? 22 : 14)" maxlength="60000" placeholder="@TopluModel.Ornek" spellcheck="false" required></textarea>
         </div>
         <button type="submit" class="dugme dugme-ana">Listeyi ekle</button>
     </form>
-    <details class="alt-kutu toplu-yardim" open>
-        <summary class="alan-baslik">Nasıl yazılır?</summary>
+    <details class="alt-kutu toplu-yardim" open="@(Model.Liste.Length == 0)">
+        <summary class="alan-baslik">Liste nasıl yazılır?</summary>
         <ul class="panel-aciklama">
             <li><strong># Kategori adı</strong>: kategori satırı. Yoksa açılır, varsa ürünler içine eklenir.</li>
             <li><strong>Ürün adı 120</strong>: tek fiyatlı ürün.</li>
@@ -37,3 +77,7 @@
         <pre class="toplu-ornek">@TopluModel.Ornek</pre>
     </details>
 </div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

@@ -13,10 +13,13 @@
     // Rozetli ürünler (Popüler, Yeni, Şefin önerisi…) üstte vitrin olarak
     var oneCikanlar = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0).Take(8).ToList();
     var anaSayfa = Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/";
+    var menudekiler = Model.Kategoriler.SelectMany(k => k.Urunler).Select(u => u.Id).ToHashSet();
     string Ek(MenuUrun u) => System.Text.Json.JsonSerializer.Serialize(new
     {
         a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
-        s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) })
+        s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) }),
+        k = u.Kalori is { } kcal ? $"{kcal} kcal" : "",
+        o = PanelDeposu.OneriCoz(u.Oneri).Where(menudekiler.Contains).Select(id => $"u-{id}")
     });
 }
 @section Bas {
@@ -275,8 +278,13 @@
 
     @foreach (var k in Model.Kategoriler)
     {
-        <section id="k-@k.Id" class="menu-bolum" aria-labelledby="kb-@k.Id">
+        var serviste = KategoriSaati.Serviste(k.Saat, Model.Simdi);
+        <section id="k-@k.Id" class="menu-bolum@(serviste ? "" : " servis-disi")" aria-labelledby="kb-@k.Id">
             <h2 id="kb-@k.Id">@Model.Ad(k) <span>@k.Urunler.Count</span></h2>
+            @if (!serviste)
+            {
+                <p class="m-servis-disi"><span aria-hidden="true">🕒</span> @Model.T("Şu an servis dışı") · @KategoriSaati.Yazi(k.Saat)</p>
+            }
             @foreach (var u in k.Urunler)
             {
                 <article class="urun@(u.Gorsel is null ? "" : " gorselli")" id="u-@u.Id"
@@ -312,6 +320,10 @@
                             @if (u.Not.Length > 0)
                             {
                                 <span class="urun-not">@u.Not</span>
+                            }
+                            @if (u.Kalori is { } kcal)
+                            {
+                                <span class="urun-kalori">@kcal kcal</span>
                             }
                         </div>
                         @if (Alerjen.Coz(u.Alerjen) is { Count: > 0 } alerjenler)
@@ -390,6 +402,10 @@
             <div class="m-detay-ek" id="detay-alerjen-kutu" hidden>
                 <h3>@Model.T("Alerjen ve içerik")</h3>
                 <ul class="urun-alerjen" id="detay-alerjen"></ul>
+            </div>
+            <div class="m-detay-ek" id="detay-oneri-kutu" hidden>
+                <h3>@Model.T("Yanında iyi gider")</h3>
+                <ul class="m-detay-oneri" id="detay-oneri"></ul>
             </div>
         </div>
     </div>

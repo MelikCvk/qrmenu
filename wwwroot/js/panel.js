@@ -99,6 +99,20 @@
         if (girdi.dataset.gonder === "1") girdi.form.requestSubmit();
     }));
 
+    // Menü fotoğrafı / PDF (yapay zekâ ile aktarma): fotoğraflar okunaklı kalacak kadar küçültülür (2200 px), PDF olduğu gibi gider
+    document.querySelectorAll("input[type=file][data-menu-dosya]").forEach((girdi) => girdi.addEventListener("change", async () => {
+        const liste = document.getElementById(girdi.dataset.menuDosya);
+        const dt = new DataTransfer();
+        for (const dosya of [...girdi.files].slice(0, 4)) {
+            if (dosya.type.startsWith("image/") && dosya.type !== "image/gif") {
+                try { dt.items.add(await kucult(dosya, 2200, false)); continue; } catch { /* olduğu gibi */ }
+            }
+            dt.items.add(dosya);
+        }
+        girdi.files = dt.files;
+        if (liste) liste.textContent = [...girdi.files].map((d) => d.name).join(", ");
+    }));
+
     // Kapak videosu: telefonun 50-100 MB'lık videosu tarayıcıda yeniden kaydedilir (ilk 15 sn, en çok 1280 px,
     // sessiz, ~2 Mbps → 2-4 MB). İlk kare afiş olur: video yüklenene kadar ve oynatılamayan cihazda o görünür.
     const VIDEO_SURE = 15, VIDEO_KENAR = 1280, VIDEO_SINIR = 12_000_000;

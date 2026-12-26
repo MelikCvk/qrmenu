@@ -23,6 +23,9 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu men
     [BindProperty] public List<string> SecenekAd { get; set; } = [];
     [BindProperty] public List<string> SecenekFiyat { get; set; } = [];
     public bool Ingilizce { get; private set; }
+    [BindProperty] public int? Kalori { get; set; }
+    [BindProperty] public List<long> Oneriler { get; set; } = [];
+    public long UrunId { get; private set; }
 
     private void Hazirla() => Ingilizce = menu.IsletmeBul(IsletmeId)?.Ingilizce ?? false;
 
@@ -60,6 +63,9 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu men
             var s = Secenekler.Coz(u.Secenek);
             SecenekAd = s.Select(x => x.Ad).ToList();
             SecenekFiyat = s.Select(x => PanelDeposu.FiyatYaz(x.Fiyat)).ToList();
+            UrunId = urunId;
+            var ek = panel.UrunEk(IsletmeId, urunId);
+            (Kalori, Oneriler) = (ek.Kalori, ek.Oneriler.ToList());
         }
         else
         {
@@ -73,7 +79,8 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu men
         Yeni = id is null;
         Hazirla();
         Kategoriler = panel.Menu(IsletmeId);
-        if (id is { } mevcut) Gorsel = panel.Urun(IsletmeId, mevcut)?.Gorsel;
+        if (id is { } mevcut) { Gorsel = panel.Urun(IsletmeId, mevcut)?.Gorsel; UrunId = mevcut; }
+        if (Kalori is < 0 or > PanelDeposu.AzamiKalori) { Hata = $"Kalori 0 ile {PanelDeposu.AzamiKalori} kcal arasında olmalı."; return Page(); }
         if (PanelDeposu.FiyatOku(Fiyat) is not { } kurus) { Hata = "Fiyatı rakamla yazın (ör. 125 ya da 125,50)."; return Page(); }
         if (SecenekleriOku(out var secenek) is { } sh) { Hata = sh; return Page(); }
 
@@ -88,6 +95,7 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu men
         Hata = panel.UrunKaydet(IsletmeId, id, new UrunBilgisi(Ad, Aciklama, kurus, Rozet, Not, Gorunur, KategoriId,
             string.Join(",", Alerjenler), secenek, AdEn, AciklamaEn), out var urunId);
         if (Hata is not null) return Page();
+        panel.UrunEkKaydet(IsletmeId, urunId, Kalori, Oneriler);
         if (yeniGorsel is not null) panel.UrunGorseli(IsletmeId, urunId, yeniGorsel);
         else if (gorselKaldir) panel.UrunGorseli(IsletmeId, urunId, null);
 

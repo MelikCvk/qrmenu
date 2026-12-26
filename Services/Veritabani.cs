@@ -88,6 +88,7 @@ public sealed class Veritabani
         if (surum < 18) Adim(b, 18, V18);
         if (surum < 19) Adim(b, 19, V19);
         if (surum < 20) Adim(b, 20, V20);
+        if (surum < 21) Adim(b, 21, V21);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -333,6 +334,13 @@ public sealed class Veritabani
         ALTER TABLE Isletme ADD COLUMN KapakVideo TEXT NULL;                  -- App_Data/gorseller içindeki .mp4 / .webm
         ALTER TABLE Isletme ADD COLUMN KapakAfis TEXT NULL;                   -- videonun ilk karesi (video yüklenene kadar görünür)
         ALTER TABLE Isletme ADD COLUMN KapakKategori INTEGER NOT NULL DEFAULT 0;
+        """;
+
+    /// <summary>Kalori, "yanında iyi gider" önerileri ve saate göre kategori (kahvaltı 08–12 gibi).</summary>
+    private const string V21 = """
+        ALTER TABLE Urun ADD COLUMN Kalori INTEGER NULL;                       -- kcal; NULL = girilmedi
+        ALTER TABLE Urun ADD COLUMN Oneri TEXT NOT NULL DEFAULT '';            -- önerilen ürün kimlikleri: "12,15,31" (en fazla 3)
+        ALTER TABLE Kategori ADD COLUMN Saat TEXT NOT NULL DEFAULT '';         -- "08:00-12:00"; boş = her saat
         """;
 
     private const string V8 = """

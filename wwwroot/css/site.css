@@ -457,7 +457,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-gece .urun:not(.gorselli) .urun-nokta { display: block; flex: 1; min-width: 16px; border-bottom: 1px solid var(--ayrac); }
 .sablon-gece .urun:not(.gorselli) .fiyat-ust { display: inline; flex-shrink: 0; }
 .sablon-gece .urun:not(.gorselli) .fiyat-alt { display: none; }
-.sablon-gece .urun:not(.gorselli) .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-gece .urun:not(.gorselli) .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-gece .urun:has(.urun-secenek) .fiyat-ust, .sablon-gece .urun:has(.urun-secenek) .urun-nokta { display: none; }
 .sablon-gece .urun-alt { margin-top: 8px; }
 .sablon-gece .fiyat { font-size: 14px; font-weight: 700; letter-spacing: .16em; }
@@ -529,7 +529,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-sade .fiyat { font-family: var(--mono); font-weight: 600; }
 .sablon-sade .fiyat-ust { display: inline; font-size: 14.5px; }
 .sablon-sade .fiyat-alt { display: none; }
-.sablon-sade .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-sade .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-sade .urun p { font-size: 13.5px; }
 .sablon-sade .urun-secenek li { padding: 2px 7px; border-radius: 6px; background: var(--yuzey-2); box-shadow: none; font-family: var(--mono); font-size: 11.5px; }
 .sablon-sade .rozet { background: transparent; color: var(--v); box-shadow: inset 0 0 0 1px currentColor; font-family: var(--mono); font-weight: 600; text-transform: lowercase; }
@@ -664,7 +664,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-klasik .urun-nokta { display: block; flex: 1; min-width: 16px; border-bottom: 2px dotted var(--metin-3); opacity: .55; transform: translateY(-5px); }
 .sablon-klasik .fiyat-ust { display: inline; font-family: var(--baslik); font-size: 19.5px; font-weight: 700; color: var(--v); }
 .sablon-klasik .fiyat-alt { display: none; }
-.sablon-klasik .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-klasik .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-klasik .urun p { font-family: var(--baslik); font-style: italic; font-size: 16px; }
 .sablon-klasik .urun-gorsel { order: -1; width: 74px; height: 74px; border-radius: 2px; border: 4px solid #fff; box-shadow: 0 2px 8px rgba(60, 40, 20, .28); transform: rotate(-2deg); }
 .sablon-klasik .urun-secenek { flex-direction: column; flex-wrap: nowrap; gap: 1px; margin-top: 6px; padding-left: 12px; border-left: 2px solid var(--ayrac); }
@@ -792,7 +792,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 /* ---------- Ortak cilalar (tüm şablonlar) ---------- */
 /* Porsiyonlu üründe fiyatlar porsiyonlarda yazar; tek fiyat ayrıca tekrarlanmaz (detayda durur) */
 .urun:has(.urun-secenek) .fiyat-alt, .urun:has(.urun-secenek) .fiyat-ust, .urun:has(.urun-secenek) .urun-nokta { display: none; }
-.urun:has(.urun-secenek) .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.urun:has(.urun-secenek) .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 /* Tek kampanya tam genişlik; fotoğrafsız kampanyada dekoratif yüzde işareti */
 .m-kampanya:only-child { flex-basis: 100%; }
 .m-kampanya.gorselsiz { min-height: 128px; overflow: hidden; }
@@ -933,7 +933,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-tahta .fiyat { font-family: var(--baslik); font-weight: 700; }
 .sablon-tahta .fiyat-ust { display: inline; font-size: 28px; }
 .sablon-tahta .fiyat-alt { display: none; }
-.sablon-tahta .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-tahta .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-tahta .urun p { font-size: 14px; }
 .sablon-tahta .urun-gorsel { order: -1; width: 78px; height: 78px; border-radius: 50%; box-shadow: 0 0 0 3px var(--zemin), 0 0 0 5px rgba(243, 240, 231, .55); }
 .sablon-tahta .urun-secenek { gap: 0 16px; margin-top: 2px; }
@@ -1188,7 +1188,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-akdeniz .urun:not(.gorselli) .urun-nokta { display: block; flex: 1; min-width: 14px; border-bottom: 1px dashed var(--ayrac); }
 .sablon-akdeniz .urun:not(.gorselli) .fiyat-ust { display: inline; font-size: 18px; }
 .sablon-akdeniz .urun:not(.gorselli) .fiyat-alt { display: none; }
-.sablon-akdeniz .urun:not(.gorselli) .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-akdeniz .urun:not(.gorselli) .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-akdeniz .urun-secenek li { border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-akdeniz .rozet { border-radius: 2px; background: #c8372d; color: #fff; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; }
 .sablon-akdeniz .m-vitrin { display: flex; }
@@ -1683,7 +1683,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-kahveci .fiyat { font-family: var(--baslik); font-weight: 400; }
 .sablon-kahveci .fiyat-alt { display: grid; place-items: center; min-width: 58px; height: 58px; padding: 0 8px; border-radius: 99px; background: var(--para); color: #2a1a12; font-size: 15px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .25), inset 0 0 0 4px rgba(90, 50, 20, .35), 0 6px 14px -6px rgba(0, 0, 0, .8); }
 .sablon-kahveci .urun.gorselli .fiyat-alt { position: absolute; top: 88px; left: 54px; }
-.sablon-kahveci .urun.gorselli .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-kahveci .urun.gorselli .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-kahveci .urun-secenek li { border-radius: 99px; box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-kahveci .urun-secenek b { color: var(--fiyat); }
 .sablon-kahveci .rozet { border-radius: 99px; background: transparent; color: var(--bakir); box-shadow: inset 0 0 0 1px var(--bakir); }
@@ -1773,7 +1773,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-sinema .fiyat { font-family: var(--baslik); font-weight: 400; letter-spacing: .04em; }
 .sablon-sinema .fiyat-ust { display: inline; font-size: 26px; }
 .sablon-sinema .fiyat-alt { display: none; }
-.sablon-sinema .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-sinema .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-sinema .urun-secenek li { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px var(--ayrac); color: var(--metin-2); }
 .sablon-sinema .urun-secenek b { font-family: var(--baslik); font-size: 16px; font-weight: 400; letter-spacing: .04em; }
 .sablon-sinema .rozet { border-radius: 0; background: #fff; color: #000; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; }
@@ -1854,7 +1854,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-atolye .fiyat { font-family: var(--baslik); font-weight: 700; }
 .sablon-atolye .fiyat-ust { display: inline; font-size: 17px; }
 .sablon-atolye .fiyat-alt { display: none; }
-.sablon-atolye .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-atolye .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-atolye .urun-gorsel { width: 92px; height: 92px; border-radius: 0; box-shadow: 0 0 0 1px #0e0e0e; }
 .sablon-atolye .urun-secenek { gap: 0; margin-top: 4px; }
 .sablon-atolye .urun-secenek li { border-radius: 0; background: transparent; box-shadow: inset 0 0 0 1px #0e0e0e; margin: 0 -1px -1px 0; }
@@ -1933,7 +1933,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-bistro .fiyat { font-family: var(--baslik); font-weight: 400; font-style: italic; }
 .sablon-bistro .fiyat-ust { display: inline; font-size: 19px; }
 .sablon-bistro .fiyat-alt { display: none; }
-.sablon-bistro .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-bistro .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-bistro .urun p { font-family: var(--baslik); font-style: italic; font-size: 15.5px; }
 .sablon-bistro .urun-gorsel { width: 82px; height: 82px; border-radius: 50%; box-shadow: 0 0 0 1px #1a1a1a, 0 0 0 4px var(--zemin), 0 0 0 5px var(--ayrac); }
 .sablon-bistro .urun-secenek { gap: 2px 14px; }
@@ -2035,7 +2035,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-lounge .fiyat { font-family: var(--baslik); font-weight: 400; letter-spacing: .04em; color: var(--fiyat); }
 .sablon-lounge .fiyat-ust { display: inline; flex-shrink: 0; font-size: 15px; }
 .sablon-lounge .fiyat-alt { display: none; }
-.sablon-lounge .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-lounge .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-lounge .urun p { font-size: 13.5px; }
 .sablon-lounge .urun-secenek { gap: 4px 14px; }
 .sablon-lounge .urun-secenek li { padding: 0; box-shadow: none; font-size: 12.5px; color: var(--metin-2); }
@@ -2226,7 +2226,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-saray .fiyat { font-family: var(--baslik); font-weight: 600; }
 .sablon-saray .fiyat-ust { display: inline; flex-shrink: 0; font-size: 16px; }
 .sablon-saray .fiyat-alt { display: none; }
-.sablon-saray .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-saray .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-saray .urun p { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 14.5px; }
 .sablon-saray .urun-secenek li { border-radius: 2px; box-shadow: inset 0 0 0 1px var(--ayrac); }
 .sablon-saray .rozet { border-radius: 2px; background: var(--bordo); color: var(--parsomen); font-family: var(--baslik); font-size: 10px; letter-spacing: .12em; }
@@ -2508,7 +2508,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-cayocagi .urun-nokta { display: block; flex: 1; min-width: 14px; border-bottom: 2px dotted var(--metin-3); opacity: .7; transform: translateY(-4px); }
 .sablon-cayocagi .fiyat-ust { display: inline; flex-shrink: 0; font-family: var(--mono); font-size: 14.5px; font-weight: 800; }
 .sablon-cayocagi .fiyat-alt { display: none; }
-.sablon-cayocagi .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-cayocagi .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-cayocagi .urun p { font-size: 12.5px; line-height: 1.45; }
 .sablon-cayocagi .urun-gorsel { width: 64px; height: 64px; border-radius: 0; filter: saturate(.9); box-shadow: 0 0 0 1px var(--ayrac); }
 .sablon-cayocagi .urun-secenek { flex-direction: column; gap: 1px; margin-top: 4px; }
@@ -2609,7 +2609,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .sablon-otel .fiyat { font-family: var(--baslik); font-weight: 500; letter-spacing: .04em; }
 .sablon-otel .fiyat-ust { display: inline; flex-shrink: 0; font-size: 19px; }
 .sablon-otel .fiyat-alt { display: none; }
-.sablon-otel .urun-alt:not(:has(.rozet, .urun-not)) { display: none; }
+.sablon-otel .urun-alt:not(:has(.rozet, .urun-not, .urun-kalori)) { display: none; }
 .sablon-otel .urun p { font-family: var(--baslik); font-style: italic; font-size: 16px; line-height: 1.35; }
 .sablon-otel .urun-secenek { gap: 2px 16px; }
 .sablon-otel .urun-secenek li { padding: 0; box-shadow: none; font-family: var(--baslik); font-size: 15px; font-variant: small-caps; color: var(--metin-2); }
@@ -3643,3 +3643,27 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
     .qr-wifi div { font-size: 11px; }
     .qr-kart.wifi-var > img { width: min(44mm, 32vw); height: auto; }
 }
+
+/* ===== Kalori, "Yanında iyi gider", saate göre kategori (V21) ===== */
+.urun-kalori { font-size: 12px; font-weight: 600; color: var(--metin-3); white-space: nowrap; }
+.m-detay-oneri { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.m-oneri { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px; border: 1px solid var(--ayrac); border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.m-oneri:hover, .m-oneri:focus-visible { border-color: var(--v); }
+.m-oneri img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; flex: none; }
+.m-oneri span { flex: 1; font-weight: 600; }
+.m-oneri b { white-space: nowrap; color: var(--v); }
+[dir="rtl"] .m-oneri { text-align: right; }
+.m-servis-disi { margin: -4px 0 12px; padding: 6px 12px; display: inline-flex; gap: 6px; align-items: center; border-radius: 999px; font-size: 13px; font-weight: 600; background: color-mix(in srgb, var(--metin-3) 14%, transparent); color: var(--metin-2); }
+.menu-bolum.servis-disi .urun { opacity: .55; }
+/* panel */
+.saat-cift { display: flex; gap: 12px; flex-wrap: wrap; }
+.saat-cift label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.oneri-satirlari { display: grid; gap: 8px; }
+/* Menüyü hızlı kur (Toplu ekle) */
+.hizli-kur { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 14px 0; }
+.hizli-kart { border: 1px solid #e7e5e4; border-radius: 14px; padding: 14px; background: #fafaf9; display: flex; flex-direction: column; gap: 8px; }
+.hizli-kart h2 { font-size: 17px; margin: 0; }
+.hizli-kart .form { gap: 8px; }
+.hazir-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.hazir-dugme { display: inline-flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 999px; border: 1px solid #d6d3d1; background: #fff; color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
+.hazir-dugme:hover, .hazir-dugme:focus-visible { border-color: #1c1917; }

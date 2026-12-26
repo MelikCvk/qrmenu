@@ -65,6 +65,39 @@
                 }
             </div>
         </fieldset>
+        <div class="alan">
+            <label for="kalori">Kalori (kcal) <span class="panel-aciklama">(isteğe bağlı)</span></label>
+            <input id="kalori" type="number" inputmode="numeric" asp-for="Kalori" min="0" max="@PanelDeposu.AzamiKalori" placeholder="Ör. 450">
+            <small class="panel-aciklama">Girilirse menüde ürünün altında “450 kcal” yazar. Toplu tüketim yerlerinde enerji bilgisi istenebilir.</small>
+        </div>
+        @{
+            var digerleri = Model.Kategoriler.SelectMany(k => k.Urunler.Select(u => (Kategori: k.Ad, Urun: u))).Where(x => x.Urun.Id != Model.UrunId).ToList();
+        }
+        @if (digerleri.Count > 0)
+        {
+            <fieldset class="alan alt-kutu">
+                <legend class="alan-baslik">Yanında iyi gider <span class="panel-aciklama">(isteğe bağlı, en fazla @PanelDeposu.AzamiOneri)</span></legend>
+                <p class="panel-aciklama">Misafir bu ürünü açınca altında önerdiğiniz ürünler çıkar (ör. hamburgerin yanına patates ve ayran). Ortalama hesabı artırır.</p>
+                <div class="oneri-satirlari">
+                    @for (var i = 0; i < PanelDeposu.AzamiOneri; i++)
+                    {
+                        var secili = i < Model.Oneriler.Count ? Model.Oneriler[i] : 0;
+                        <select name="Oneriler" aria-label="Öneri @(i + 1)">
+                            <option value="0">— Öneri yok —</option>
+                            @foreach (var grup in digerleri.GroupBy(x => x.Kategori))
+                            {
+                                <optgroup label="@grup.Key">
+                                    @foreach (var x in grup)
+                                    {
+                                        <option value="@x.Urun.Id" selected="@(x.Urun.Id == secili)">@x.Urun.Ad</option>
+                                    }
+                                </optgroup>
+                            }
+                        </select>
+                    }
+                </div>
+            </fieldset>
+        }
         <details class="alan alt-kutu" open="@(Model.Ingilizce || Model.AdEn.Length > 0)">
             <summary class="alan-baslik">İngilizce <span class="panel-aciklama">(@(Model.Ingilizce ? "İngilizce menü açık" : "Görünüm → Dil'den açılır"))</span></summary>
             <div class="alan">

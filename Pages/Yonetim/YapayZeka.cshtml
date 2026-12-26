@@ -70,6 +70,7 @@
 <section class="kutu dar" aria-labelledby="claude-baslik">
     <h2 id="claude-baslik">3 · Claude <small class="panel-aciklama">ücretli · isteğe bağlı yedek</small></h2>
     <p>Durum: <strong>@(Model.ClaudeVar ? "Açık · yalnızca ücretsizler çeviremezse" : "Kapalı")</strong></p>
+    <p class="panel-aciklama">Bu anahtar girilince işletme panelinde <strong>“Fotoğraftan aktar”</strong> da açılır: işletmeler kâğıt menülerinin fotoğrafını ya da PDF'ini yükler, yapay zekâ ürünleri ve fiyatları okur (bir menü ≈ birkaç TL). Anahtar yoksa o kart “Yakında” görünür; hazır menüler ve liste yapıştırma her zaman çalışır.</p>
     <p class="panel-aciklama">Tamamen ücretsiz kullanmak için anahtarı boş bırakın ya da silin.</p>
     <form method="post" asp-page-handler="Claude" class="form">
         <div class="alan">

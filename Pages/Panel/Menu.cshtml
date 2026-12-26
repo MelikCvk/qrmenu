@@ -26,13 +26,13 @@
             <input id="yeniKategori" name="yeniKategori" type="text" maxlength="40" placeholder="Ör. Ana Yemekler" required>
         </div>
         <button type="submit" class="dugme dugme-ana">Kategori ekle</button>
-        <a class="dugme dugme-cizgi" href="/panel/toplu-ekle">Toplu ekle</a>
+        <a class="dugme dugme-cizgi" href="/panel/toplu-ekle">📷 Fotoğraftan / hazır menüden kur</a>
     </form>
 </section>
 
 @if (Model.Kategoriler.Count == 0)
 {
-    <p class="kutu bos-durum">Henüz kategori yok. Önce bir kategori ekleyin (ör. Kahvaltı, Sıcak İçecekler), sonra içine ürün ekleyin. Menünüz elinizde liste olarak varsa <a href="/panel/toplu-ekle">toplu ekleyin</a>.</p>
+    <p class="kutu bos-durum">Henüz kategori yok. Önce bir kategori ekleyin (ör. Kahvaltı, Sıcak İçecekler), sonra içine ürün ekleyin. En hızlısı: <a href="/panel/toplu-ekle">menünüzün fotoğrafını yükleyin ya da hazır menüden başlayın</a>.</p>
 }
 else
 {
@@ -42,7 +42,7 @@ else
             var k = Model.Kategoriler[ki];
             <section class="kutu kategori-kutu" aria-labelledby="kat-@k.Id">
                 <div class="kategori-ust">
-                    <h2 id="kat-@k.Id">@k.Ad <span class="panel-aciklama">· @k.Urunler.Count</span></h2>
+                    <h2 id="kat-@k.Id">@k.Ad <span class="panel-aciklama">· @k.Urunler.Count@(k.Saat.Length > 0 ? $" · 🕒 {KategoriSaati.Yazi(k.Saat)}" : "")</span></h2>
                     <div class="simge-dugmeler">
                         <button type="submit" class="simge-dugme" formaction="?handler=KategoriTasi&id=@k.Id&yon=-1" aria-label="@k.Ad kategorisini yukarı taşı" disabled="@(ki == 0)">
                             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>

@@ -114,6 +114,23 @@
                 li.append(ad, f);
             });
             liste("detay-alerjen-kutu", "detay-alerjen", ek.a, (li, o) => { li.textContent = o; });
+            // Kalori: not alanının yanında
+            const notMetni = [d.not, ek.k].filter(Boolean).join(" · ");
+            $("detay-not").textContent = notMetni;
+            // "Yanında iyi gider": önerilen ürüne dokununca o ürünün detayı açılır
+            const oneriler = (ek.o || []).map((id) => document.getElementById(id)).filter(Boolean);
+            liste("detay-oneri-kutu", "detay-oneri", oneriler, (li, hedef) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "m-oneri";
+                const g = hedef.dataset.gorsel;
+                if (g) { const img = document.createElement("img"); img.src = g; img.alt = ""; img.width = 48; img.height = 48; img.loading = "lazy"; b.append(img); }
+                const ad = document.createElement("span"); ad.textContent = hedef.dataset.ad;
+                const f = document.createElement("b"); f.textContent = hedef.dataset.fiyat;
+                b.append(ad, f);
+                b.addEventListener("click", () => { detay.close(); ac(hedef); });
+                li.append(b);
+            });
             detay.showModal();
             detay.scrollTop = 0;
             const id = Number((urun.id || "").replace("u-", ""));

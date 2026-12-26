@@ -8,12 +8,15 @@ public class KategoriModel(PanelDeposu panel) : PanelSayfasi
     public PanelKategori Kategori { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
     [BindProperty] public string AdEn { get; set; } = "";
+    [BindProperty] public string SaatBas { get; set; } = "";
+    [BindProperty] public string SaatBit { get; set; } = "";
 
     public IActionResult OnGet(long id)
     {
         if (Bul(id) is not { } k) return NotFound();
         Kategori = k;
         (Ad, AdEn) = (k.Ad, k.AdEn);
+        if (KategoriSaati.Coz(k.Saat) is var (bas, bit)) (SaatBas, SaatBit) = (bas, bit);
         return Page();
     }
 
@@ -23,7 +26,9 @@ public class KategoriModel(PanelDeposu panel) : PanelSayfasi
         Kategori = k;
         Hata = panel.KategoriAdDegistir(IsletmeId, id, Ad, AdEn);
         if (Hata is not null) return Page();
-        MesajVer("Kategori adı kaydedildi.");
+        Hata = panel.KategoriSaatiKaydet(IsletmeId, id, SaatBas, SaatBit);
+        if (Hata is not null) return Page();
+        MesajVer("Kategori kaydedildi.");
         return Redirect("/panel/menu");
     }
 

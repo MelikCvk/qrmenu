@@ -49,6 +49,10 @@ builder.Services.AddSingleton(sp => new ClaudeCevirmen(sp.GetRequiredService<Yap
     // Yalnızca geliştirmede: uçtan uca denemeler için sahte Claude sunucusu
     Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
 });
+builder.Services.AddSingleton(sp => new MenuOkuyucu(sp.GetRequiredService<YapayZekaAyari>(), sp.GetRequiredService<ILogger<MenuOkuyucu>>())
+{
+    Adres = builder.Environment.IsDevelopment() ? builder.Configuration["YapayZeka:TestAdresi"] : null,
+});
 // Ücretsiz otomatik çeviri: Azure (ücretsiz katman) → MyMemory (anahtarsız) → varsa Claude (ücretli yedek)
 builder.Services.AddSingleton<EpostaAyari>();
 builder.Services.AddSingleton<IEpostaGonderici, SmtpGonderici>();

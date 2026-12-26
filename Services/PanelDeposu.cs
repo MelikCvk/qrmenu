@@ -5,7 +5,9 @@ namespace QrMenu.Services;
 
 public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, string? Gorsel = null,
     string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "");
-public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler, string AdEn = "");
+public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler, string AdEn = "", string Saat = "");
+/// <summary>Ürünün ek bilgileri: kalori ve "yanında iyi gider" önerileri.</summary>
+public sealed record UrunEki(int? Kalori, IReadOnlyList<long> Oneriler);
 public sealed record UrunBilgisi(string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, long KategoriId,
     string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "");
 public sealed record KampanyaBilgisi(string Baslik, string Aciklama, bool Aktif, string BaslikEn = "", string AciklamaEn = "");
@@ -28,10 +30,10 @@ public sealed class PanelDeposu(Veritabani db)
     public IReadOnlyList<PanelKategori> Menu(long isletmeId)
     {
         using var b = db.Ac();
-        var kategoriler = new List<(long Id, string Ad, string AdEn)>();
-        using (var k = Komut(b, "SELECT Id, Ad, AdEn FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId)))
+        var kategoriler = new List<(long Id, string Ad, string AdEn, string Saat)>();
+        using (var k = Komut(b, "SELECT Id, Ad, AdEn, Saat FROM Kategori WHERE IsletmeId = $i ORDER BY Sira, Id", ("$i", isletmeId)))
         using (var r = k.ExecuteReader())
-            while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1), r.GetString(2)));
+            while (r.Read()) kategoriler.Add((r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetString(3)));
 
         var urunler = new List<PanelUrun>();
         using (var k = Komut(b, """
@@ -44,7 +46,7 @@ public sealed class PanelDeposu(Veritabani db)
                 urunler.Add(new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4),
                     r.GetString(5), r.GetString(6), r.GetInt64(7) == 1));
 
-        return kategoriler.Select(c => new PanelKategori(c.Id, c.Ad, urunler.Where(u => u.KategoriId == c.Id).ToList(), c.AdEn)).ToList();
+        return kategoriler.Select(c => new PanelKategori(c.Id, c.Ad, urunler.Where(u => u.KategoriId == c.Id).ToList(), c.AdEn, c.Saat)).ToList();
     }
 
     public string? KategoriEkle(long isletmeId, string? ad)
@@ -147,6 +149,83 @@ public sealed class PanelDeposu(Veritabani db)
             """, ("$k", u.KategoriId), ("$a", ad), ("$c", aciklama), ("$f", u.Fiyat), ("$r", rozet), ("$n", not),
             ("$g", u.Gorunur ? 1 : 0), ("$u", urunId), ("$i", isletmeId),
             ("$al", alerjen), ("$se", secenek), ("$ae", adEn), ("$ce", aciklamaEn)) ? null : "Ürün bulunamadı.";
+    }
+
+    public const int AzamiOneri = 3;
+    public const int AzamiKalori = 5000;
+
+    public UrunEki UrunEk(long isletmeId, long urunId)
+    {
+        using var b = db.Ac();
+        using var k = Komut(b, "SELECT u.Kalori, u.Oneri FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE u.Id = $u AND c.IsletmeId = $i",
+            ("$u", urunId), ("$i", isletmeId));
+        using var r = k.ExecuteReader();
+        return r.Read() ? new UrunEki(r.IsDBNull(0) ? null : (int)r.GetInt64(0), OneriCoz(r.GetString(1))) : new UrunEki(null, []);
+    }
+
+    public static IReadOnlyList<long> OneriCoz(string? kayit) =>
+        (kayit ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(p => long.TryParse(p, out var n) ? n : 0).Where(n => n > 0).Distinct().Take(AzamiOneri).ToList();
+
+    /// <summary>Kalori ve önerileri yazar. Öneriler yalnızca bu işletmenin başka ürünleri olabilir; geçersizleri sessizce atlanır.</summary>
+    public string? UrunEkKaydet(long isletmeId, long urunId, int? kalori, IEnumerable<long> oneriler)
+    {
+        if (kalori is < 0 or > AzamiKalori) return $"Kalori 0 ile {AzamiKalori} kcal arasında olmalı.";
+        using var b = db.Ac();
+        var gecerli = new HashSet<long>();
+        using (var k = Komut(b, "SELECT u.Id FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i", ("$i", isletmeId)))
+        using (var r = k.ExecuteReader())
+            while (r.Read()) gecerli.Add(r.GetInt64(0));
+        var liste = oneriler.Where(o => o != urunId && gecerli.Contains(o)).Distinct().Take(AzamiOneri).ToList();
+        return Etkilenen(b, "UPDATE Urun SET Kalori = $k, Oneri = $o WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
+            ("$k", kalori), ("$o", string.Join(",", liste)), ("$u", urunId), ("$i", isletmeId)) ? null : "Ürün bulunamadı.";
+    }
+
+    /// <summary>Kategori saat aralığı: "08:00-12:00" ya da boş (her saat). Gece yarısını geçen aralık (22:00-03:00) geçerlidir.</summary>
+    public string? KategoriSaatiKaydet(long isletmeId, long kategoriId, string? baslangic, string? bitis)
+    {
+        var bas = (baslangic ?? "").Trim();
+        var bit = (bitis ?? "").Trim();
+        string saat;
+        if (bas.Length == 0 && bit.Length == 0) saat = "";
+        else
+        {
+            if (!KategoriSaati.SaatGecerli(bas) || !KategoriSaati.SaatGecerli(bit)) return "Saatleri 08:00 biçiminde yazın ya da ikisini de boş bırakın.";
+            if (bas == bit) return "Başlangıç ve bitiş saati aynı olamaz.";
+            saat = $"{bas}-{bit}";
+        }
+        using var b = db.Ac();
+        return Etkilenen(b, "UPDATE Kategori SET Saat = $s WHERE Id = $k AND IsletmeId = $i RETURNING Id", ("$s", saat), ("$k", kategoriId), ("$i", isletmeId))
+            ? null : "Kategori bulunamadı.";
+    }
+
+    /// <summary>Demo kopyasında öneri kimliklerini yeni ürünlere çevirir (aynı kategori sırası + aynı ürün adı).</summary>
+    internal static void OnerileriEsle(SqliteConnection b, long eskiIsletme, long yeniIsletme)
+    {
+        var esle = new Dictionary<long, long>();
+        using (var k = b.CreateCommand())
+        {
+            k.CommandText = """
+                SELECT o.Id, n.Id FROM Urun o
+                JOIN Kategori oc ON oc.Id = o.KategoriId AND oc.IsletmeId = $e
+                JOIN Kategori nc ON nc.IsletmeId = $y AND nc.Ad = oc.Ad AND nc.Sira = oc.Sira
+                JOIN Urun n ON n.KategoriId = nc.Id AND n.Ad = o.Ad
+                """;
+            k.Parameters.AddWithValue("$e", eskiIsletme);
+            k.Parameters.AddWithValue("$y", yeniIsletme);
+            using var r = k.ExecuteReader();
+            while (r.Read()) esle.TryAdd(r.GetInt64(0), r.GetInt64(1));
+        }
+        var guncelle = new List<(long Id, string Oneri)>();
+        using (var k = b.CreateCommand())
+        {
+            k.CommandText = "SELECT u.Id, u.Oneri FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $y AND u.Oneri <> ''";
+            k.Parameters.AddWithValue("$y", yeniIsletme);
+            using var r = k.ExecuteReader();
+            while (r.Read())
+                guncelle.Add((r.GetInt64(0), string.Join(",", OneriCoz(r.GetString(1)).Where(esle.ContainsKey).Select(o => esle[o]))));
+        }
+        foreach (var (id, oneri) in guncelle) Veritabani.Calistir(b, "UPDATE Urun SET Oneri = $o WHERE Id = $u", ("$o", oneri), ("$u", id));
     }
 
     /// <summary>

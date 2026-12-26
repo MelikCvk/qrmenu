@@ -17,6 +17,14 @@
             <label for="aden">İngilizce adı <span class="panel-aciklama">(isteğe bağlı)</span></label>
             <input id="aden" type="text" asp-for="AdEn" maxlength="40" placeholder="Ör. Breakfast">
         </div>
+        <fieldset class="alan kategori-saat">
+            <legend>Servis saati <span class="panel-aciklama">(isteğe bağlı)</span></legend>
+            <p class="panel-aciklama">Ör. Kahvaltı 08:00–12:00. Bu saatlerin dışında kategori menüde soluk görünür ve “Şu an servis dışı” yazar. Boş bırakırsanız her saat servistedir.</p>
+            <div class="saat-cift">
+                <label>Başlangıç <input type="time" asp-for="SaatBas"></label>
+                <label>Bitiş <input type="time" asp-for="SaatBit"></label>
+            </div>
+        </fieldset>
         <div class="satir-dugmeler">
             <button type="submit" class="dugme dugme-ana">Kaydet</button>
             <button type="submit" asp-page-handler="Sil" class="dugme dugme-cizgi" formnovalidate

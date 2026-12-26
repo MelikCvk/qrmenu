@@ -70,13 +70,15 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
             }
             foreach (var (eski, ad, sira, adEn) in kategoriler)
             {
-                var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira, AdEn) VALUES ($i, $a, $s, $e) RETURNING Id",
-                    ("$i", id), ("$a", ad), ("$s", sira), ("$e", adEn))!;
+                var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira, AdEn, Saat) SELECT $i, $a, $s, $e, Saat FROM Kategori WHERE Id = $eski RETURNING Id",
+                    ("$i", id), ("$a", ad), ("$s", sira), ("$e", adEn), ("$eski", eski))!;
                 Veritabani.Calistir(b, """
-                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn)
-                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
+                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri)
+                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
                     """, ("$yeni", yeni), ("$eski", eski));
             }
+
+            PanelDeposu.OnerileriEsle(b, sablon, id);
 
             Veritabani.Calistir(b, """
                 INSERT INTO Kampanya (IsletmeId, Baslik, Aciklama, BaslikEn, AciklamaEn, Gorsel, Aktif, Sira)
