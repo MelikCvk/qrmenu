@@ -121,6 +121,7 @@ deploy/app_offline.htm     Yayın sırasında gösterilen bakım sayfası şablo
 Api/
   CagriApi.cs              Garson / hesap çağrısı API'si (misafir + garson ekranı)
   OlayApi.cs               Misafir olayları (ürün detayı açıldı, Google yorum tıklandı) → istatistik
+  SiparisApi.cs            Masadan sipariş API'si (misafir sepeti + mutfak ekranı)
 
 Pages/                     Razor sayfaları (.cshtml = görünüm, .cshtml.cs = sunucu mantığı)
   Index, Rehber, Kvkk, Gizlilik   Tanıtım sitesi (içerik yönetimden: SiteIcerik tablosu)
@@ -141,7 +142,7 @@ Assets/
   ornek/                   Örnek Kafe demo görselleri
   paketler/<ad>/paket.json Hazır menü içerik paketleri (bir kez uygulanır; ör. mardizon)
 wwwroot/                   Statik dosyalar
-  css/site.css             TEK stil dosyası (site, panel, yönetim, 27 şablon)
+  css/site.css             TEK stil dosyası (site, panel, yönetim, 33 şablon)
   js/menu.js               Misafir menüsü davranışları
   js/panel.js              İşletme paneli (görsel küçültme, video sıkıştırma, sıralama…)
   js/garson.js             Garson ekranı
@@ -161,7 +162,7 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 ## 4. Veritabanı
 
 **Dosya:** `App_Data/qrmenu.db` (SQLite, WAL kipi). **Şema:** `Services/Veritabani.cs`.
-Şema sürümü `PRAGMA user_version` ile tutulur. Uygulama her açılışta eksik adımları sırayla çalıştırır (`V1` … `V20`).
+Şema sürümü `PRAGMA user_version` ile tutulur. Uygulama her açılışta eksik adımları sırayla çalıştırır (`V1` … `V23`).
 **Mevcut sütun asla silinmez veya yeniden adlandırılmaz**; yeni ihtiyaç yeni `ALTER TABLE ... ADD COLUMN` adımıyla gelir.
 
 ### Göç (migration) geçmişi
@@ -187,6 +188,9 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 | V18 | Google yorum, ek diller, abonelik süresi, telefon; EkCeviri, Ziyaret, Olay, SistemAyari tabloları |
 | V19 | DenemeBasvuru (e-posta onaylı ücretsiz deneme) |
 | V20 | Karşılama ekranı: `Iletisim` (JSON), `KapakVideo`, `KapakAfis`, `KapakKategori` |
+| V21 | `Urun.Kalori`, `Urun.Oneri` ("yanında iyi gider", virgüllü ürün Id'leri), `Kategori.Saat` (servis saati `08:00-12:00`) |
+| V22 | `OdemeBildirimi` tablosu (Paketim → havale bildirimi → yönetim onayı) |
+| V23 | `Isletme.SiparisAcik`; `Siparis`, `SiparisKalem` tabloları (masadan sipariş) |
 
 ### Isletme — her işletme bir satır
 
@@ -204,7 +208,7 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 | `OzelAlan`, `OzelAlanAktif` | TEXT / 0-1 | Firmanın domaini ve yayında mı |
 | `OzelAlanDurum`, `OzelAlanMesaj`, `OzelAlanSira`, `OzelAlanDeneme`, `OzelAlanBaslangic`, `OzelAlanPlesk` | | Otomatik domain kurulumunun adımı, mesajı, sonraki deneme zamanı, deneme sayısı, başlangıcı; takma adı bu uygulama mı ekledi |
 | `Logo` | TEXT NULL | `App_Data/gorseller` içindeki dosya adı |
-| `Sablon`, `Renk` | TEXT | Menü şablonu (27 seçenek) ve vurgu rengi (6 seçenek), bkz. `Services/Tema.cs` |
+| `Sablon`, `Renk` | TEXT | Menü şablonu (33 seçenek) ve vurgu rengi (6 seçenek), bkz. `Services/Tema.cs` |
 | `Kapak`, `Karsilama`, `KarsilamaEn` | | Kapak fotoğrafı, karşılama yazısı (en fazla 120 karakter) ve İngilizcesi |
 | `KapakVideo`, `KapakAfis` | TEXT NULL | Kapak videosu (`.mp4`/`.webm`) ve ilk karesi (poster) |
 | `KapakKategori` | 0-1 | Kapakta kategori düğmeleri |
@@ -212,6 +216,7 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 | `Ingilizce` | 0-1 | Menüde TR/EN düğmesi |
 | `EkDiller` | TEXT | Virgüllü ek dil kodları: `ar,ru,de,fr,es,it,fa,zh` |
 | `CagriAcik` | 0-1 | Masa QR'ında garson/hesap çağır düğmeleri |
+| `SiparisAcik` | 0-1 | Masadan sipariş (V23). Açıkken masa QR'ında "Sepete ekle" görünür |
 | `GoogleYorum` | TEXT | Google yorum bağlantısı (menü sonunda "Bizi beğendiniz mi?") |
 | `Telefon` | TEXT | Deneme kaydında alınan iletişim numarası |
 | `Bitis` | INTEGER NULL | Abonelik/deneme bitişi (UTC ms). **NULL = süresiz** |
@@ -222,8 +227,8 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 | Tablo | Sütunlar | Ne tutar |
 |---|---|---|
 | **Masa** | `Id, IsletmeId, Ad, Anahtar (UNIQUE), Sira, Aktif` | Masalar; `Anahtar` QR adresindeki tahmin edilemez kod (`/{slug}/m/{Anahtar}`) |
-| **Kategori** | `Id, IsletmeId, Ad, AdEn, Sira` | Menü kategorileri |
-| **Urun** | `Id, KategoriId, Ad, Aciklama, AdEn, AciklamaEn, Fiyat (kuruş), Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek` | Ürünler. `Alerjen`: `"gluten,sut,vejetaryen"`; `Secenek`: satır başına `Ad<TAB>kuruş` (en fazla 6) |
+| **Kategori** | `Id, IsletmeId, Ad, AdEn, Sira, Saat` | Menü kategorileri. `Saat`: `"08:00-12:00"` (boş = her zaman); dışında menüde soluk "Şu an servis dışı" görünür ve sipariş verilemez (`Services/KategoriSaati.cs`) |
+| **Urun** | `Id, KategoriId, Ad, Aciklama, AdEn, AciklamaEn, Fiyat (kuruş), Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, Kalori, Oneri` | Ürünler. `Alerjen`: `"gluten,sut,vejetaryen"`; `Secenek`: satır başına `Ad<TAB>kuruş` (en fazla 6); `Kalori`: kcal (NULL = yok, en fazla 5000); `Oneri`: "yanında iyi gider" ürün Id'leri `"12,15"` (en fazla 3, aynı işletmeden) |
 | **Kampanya** | `Id, IsletmeId, Baslik, Aciklama, BaslikEn, AciklamaEn, Gorsel, Aktif, Sira` | Menü üstünde kayan afişler (en fazla 10) |
 | **Cagri** | `Id, IsletmeId, MasaId, Tur, Durum, Olusturma, Guncelleme` | `Tur`: garson \| hesap; `Durum`: bekliyor → yolda → tamam (ya da zamanasimi) |
 | **Kullanici** | `Id, IsletmeId, AdSoyad, Eposta (UNIQUE, büyük/küçük harf duyarsız), SifreOzet, Damga, Olusturma, SonGiris, SifirlamaOzet, SifirlamaSonu, SifreTalebi` | İşletme sahibinin hesabı. `Damga` değişince açık oturumlar kapanır |
@@ -233,9 +238,12 @@ App_Data/                  ÇALIŞMA VERİSİ: git'e ve yayın paketine GİRMEZ 
 | **Ziyaret** | `IsletmeId, Gun, Saat, Masali, Sayi` | Menü görüntülenme sayıları (kişisel veri yok) |
 | **Olay** | `IsletmeId, Gun, Tur, Hedef, Sayi` | `urun` (ürün detayı açıldı, Hedef = ürün Id), `yorum` (Google yorum düğmesi) |
 | **SiteIcerik** | `Ad (PK), Json` | Tanıtım sitesinin tamamı tek JSON belgesi |
-| **SistemAyari** | `Ad (PK), Deger` | Genel ayarlar: `deneme.acik` (0/1), `deneme.gun` (1–90, varsayılan 14) |
+| **SistemAyari** | `Ad (PK), Deger` | Genel ayarlar: `deneme.acik` (0/1), `deneme.gun` (1–90, varsayılan 14); ödeme: `odeme.acik`, `odeme.aylik`, `odeme.yillik` (kuruş), `odeme.iban`, `odeme.alici`, `odeme.banka`, `odeme.not` |
 | **DenemeBasvuru** | `Id, KodOzet, IsletmeAdi, AdSoyad, Eposta, Telefon, Olusturma, Son` | E-posta onayı bekleyen ücretsiz deneme başvuruları (24 saat geçerli) |
 | **CeviriSayac** | `Gun, Servis, Karakter` | Ücretsiz çeviri servislerinin günlük karakter kullanımı |
+| **OdemeBildirimi** | `Id, IsletmeId, Paket (aylik\|yillik), Tutar (kuruş), Gonderen, Not_, Olusturma, Durum, Sonuc, Islem` | İşletmenin "Ödemeyi yaptım" bildirimi. `Durum`: bekliyor → onaylandi \| reddedildi. Onayda `Isletme.Bitis` 30/365 gün uzar (`Services/Odeme.cs`) |
+| **Siparis** | `Id, IsletmeId, MasaId, Durum, Not_, Toplam (kuruş), Olusturma, Guncelleme` | Masadan sipariş. `Durum`: yeni → hazirlaniyor → hazir → teslim (ya da iptal). 6 saatte kapanmayan teslim sayılır |
+| **SiparisKalem** | `Id, SiparisId, UrunId (NULL olabilir), Ad, Secenek, Adet, BirimFiyat (kuruş)` | Siparişin satırları; ad ve fiyat **sipariş anındaki** hâliyle saklanır |
 
 Silme kuralı: işletme silinirse (`ON DELETE CASCADE`) masaları, kategorileri, ürünleri, çağrıları, kullanıcısı ve istatistikleri de silinir.
 
@@ -300,8 +308,12 @@ Plesk → Dosya Yöneticisi → `qrmenu.cevikpos.com/App_Data`. **Yayın bu klas
 |---|---|---|
 | `POST /api/cagri` | `Api/CagriApi.cs` | Misafir çağrısı `{ isletme, masa, tur: "garson" \| "hesap" }` |
 | `GET /api/cagri/{id}?isletme=&masa=` | `Api/CagriApi.cs` | Misafirin çağrı durumu |
-| `GET /api/garson/{isletme}/cagrilar` | `Api/CagriApi.cs` | Açık + son 30 dk'da kapanan çağrılar (`X-Garson-Anahtari` başlığı gerekli) |
+| `GET /api/garson/{isletme}/cagrilar` | `Api/CagriApi.cs` | Açık + son 30 dk'da kapanan çağrılar; sipariş açıksa `siparis: { acik, biten }` da gelir (`X-Garson-Anahtari` başlığı gerekli) |
 | `POST /api/garson/{isletme}/cagrilar/{id}/ilerle` | `Api/CagriApi.cs` | bekliyor → yolda → tamam |
+| `POST /api/siparis` | `Api/SiparisApi.cs` | Misafir siparişi `{ isletme, masa, not, kalemler: [{ urun, secenek, adet }] }`. Fiyat istemciden alınmaz |
+| `GET /api/siparis/{id}?isletme=&masa=` | `Api/SiparisApi.cs` | Misafirin sipariş durumu |
+| `POST /api/garson/{isletme}/siparisler/{id}/ilerle` | `Api/SiparisApi.cs` | yeni → hazirlaniyor → hazir → teslim |
+| `POST /api/garson/{isletme}/siparisler/{id}/iptal` | `Api/SiparisApi.cs` | Siparişi iptal et |
 | `POST /api/olay` | `Api/OlayApi.cs` | Ürün detayı / yorum tıklaması sayacı |
 | `GET /api/uygulama/{panel\|yonetim\|garson}.webmanifest` | `Program.cs` | Ana ekrana ekleme bildirimi |
 
@@ -321,16 +333,18 @@ Veritabanı işlemleri: `Services/PanelDeposu.cs`.
 |---|---|---|---|---|
 | `/panel` | `Panel/Index` | Menü adresi, garson ekranı bağlantısı, hızlı işlemler, **son 30 gün istatistikleri** (ziyaret, en çok bakılan ürünler) | — | Okur: `Ziyaret`, `Olay` |
 | `/panel/menu` | `Panel/Menu` | Kategoriler ve ürünler, toplu fiyat güncelleme, gizle/göster, sıralama, kategori ekleme | `Fiyatlar`, `Gizle`, `KategoriEkle`, `KategoriTasi`, `UrunTasi`, `UrunSil` | `Kategori`, `Urun` |
-| `/panel/urun/{id?}` (`?kategori=5` ile yeni) | `Panel/Urun` | Ad, açıklama, fiyat, rozet, not, fotoğraf, porsiyon seçenekleri, alerjenler, İngilizce | `OnPostAsync` (kaydet), `Sil` | `Urun` + `gorseller/` |
-| `/panel/kategori/{id}` | `Panel/Kategori` | Kategori adı ve İngilizcesi | `OnPost`, `Sil` | `Kategori` |
-| `/panel/toplu-ekle` | `Panel/Toplu` | Menüyü liste olarak yapıştırıp tek seferde ekleme (en fazla 600 satır) | `OnPost` | `Kategori`, `Urun` (çözümleyici: `Services/TopluMenu.cs`) |
+| `/panel/urun/{id?}` (`?kategori=5` ile yeni) | `Panel/Urun` | Ad, açıklama, fiyat, rozet, not, fotoğraf, porsiyon seçenekleri, alerjenler, **kalori**, **yanında iyi gider (3 öneri)**, İngilizce | `OnPostAsync` (kaydet), `Sil` | `Urun` + `gorseller/` |
+| `/panel/kategori/{id}` | `Panel/Kategori` | Kategori adı ve İngilizcesi, **servis saati** (başlangıç–bitiş) | `OnPost`, `Sil` | `Kategori` |
+| `/panel/toplu-ekle` | `Panel/Toplu` | "Menüyü hızlı kur": **📷 Fotoğraftan/PDF'ten aktar** (yapay zekâ, en fazla 4 dosya × 8 MB; Claude anahtarı gerekir), **📋 8 hazır sektör menüsü** (`?hazir=kebap`), liste yapıştırma (en fazla 600 satır). Yapay zekâ ve hazır menü yalnızca listeyi doldurur; kayıt "Listeyi ekle" ile | `Oku` (fotoğraf), `OnPost` (kaydet) | `Kategori`, `Urun` (`Services/TopluMenu.cs`, `MenuOkuyucu.cs`, `HazirMenuler.cs`) |
+| `/panel/siparisler` | `Panel/Siparisler` | Bugünkü sipariş sayısı ve tutarı, en çok sipariş edilenler, son 50 sipariş; garson/mutfak ekranı bağlantısı. Sekme yalnızca sipariş açıkken görünür | — | Okur: `Siparis`, `SiparisKalem` |
+| `/panel/paketim` | `Panel/Paketim` | Kalan süre, aylık/yıllık paket kartları, havale bilgileri (IBAN ve açıklama kodu `QRM-{Id}` kopyalanır), "Ödemeyi yaptım" formu, ödeme geçmişi. Yönetimde satış kapalıysa iletişime yönlendirir | `OnPost` (bildir; yöneticiye e-posta) | `OdemeBildirimi` |
 | `/panel/kampanyalar` | `Panel/Kampanyalar` | Kampanya listesi, sıralama | `Tasi` | `Kampanya` |
 | `/panel/kampanya/{id?}` | `Panel/Kampanya` | Başlık, açıklama, fotoğraf, aktif, İngilizce | `OnPostAsync`, `Sil` | `Kampanya` |
 | `/panel/masalar` | `Panel/Masalar` | Masa ekleme, ad değiştirme, QR indirme/yenileme, silme | `Ekle`, `Ad`, `QrYenile`, `Sil`; `OnGetQr` (PNG indirme) | `Masa` |
 | `/panel/masalar/yazdir` | `Panel/Yazdir` | A4'e 6 masa kartı (Wi-Fi girildiyse karta Wi-Fi QR'ı da basılır) → "PDF olarak kaydet" | — | Okur |
-| `/panel/gorunum` | `Panel/Gorunum` | Şablon (27), renk (6), açılış kapağı (fotoğraf, karşılama yazısı, kapakta kategoriler), **kapak videosu**, dil (İngilizce + ek diller), çeviri kartı; canlı telefon önizlemesi | `OnPost` (görünüm), `KapakAsync` (kapak foto), `CevirAsync` (Hepsini çevir) | `Isletme` |
+| `/panel/gorunum` | `Panel/Gorunum` | Şablon (33), renk (6), açılış kapağı (fotoğraf, karşılama yazısı, kapakta kategoriler), **kapak videosu**, dil (İngilizce + ek diller), çeviri kartı; canlı telefon önizlemesi | `OnPost` (görünüm), `KapakAsync` (kapak foto), `CevirAsync` (Hepsini çevir) | `Isletme` |
 | `/panel/kapak-video` | `Panel/KapakVideo` | Görünüm sayfasındaki video formunun hedefi (12 MB'a kadar istek kabul eder) | `OnPostAsync` (yükle/kaldır) | `Isletme.KapakVideo/KapakAfis` |
-| `/panel/ayarlar` | `Panel/Ayarlar` | İşletme bilgileri ve çalışma saatleri, logo, **iletişim ve sosyal medya** (Instagram, WhatsApp, telefon, konum, Wi-Fi, rezervasyon), garson çağrısı aç/kapa, garson bağlantısını yenileme, Google yorum bağlantısı, şifre değiştirme | `Bilgiler`, `LogoAsync`, `Iletisim`, `Cagri`, `GarsonYenile`, `Yorum`, `Sifre` | `Isletme`, `Kullanici` |
+| `/panel/ayarlar` | `Panel/Ayarlar` | İşletme bilgileri ve çalışma saatleri, logo, **iletişim ve sosyal medya** (Instagram, WhatsApp, telefon, konum, Wi-Fi, rezervasyon), garson çağrısı aç/kapa, **masadan sipariş aç/kapa**, garson bağlantısını yenileme, Google yorum bağlantısı, şifre değiştirme | `Bilgiler`, `LogoAsync`, `Iletisim`, `Cagri`, `Siparis`, `GarsonYenile`, `Yorum`, `Sifre` | `Isletme`, `Kullanici` |
 | `/panel/cikis` | `Panel/Cikis` | Çıkış (demodaysa demo kopyasını siler) | `OnPostAsync` | — |
 
 Panelde bir şey kaydedilince `CeviriKuyrugu.Durt(isletmeId)` çağrılır; eksik çeviriler arka planda dolar.
@@ -345,6 +359,7 @@ Giriş: `/yonetim/giris`. Çerez: `qrm_yonetim` (yol `/yonetim`, 8 saat). Yönet
 |---|---|---|---|
 | `/yonetim` | `Yonetim/Index` | İşletme listesi (sekmeler: Tümü, Müşteriler, Deneme, Süresi dolan, Kayıt bekliyor, Askıda), arama, **yeni işletme ekle**, şifre yenileme talepleri, Örnek Kafe paneline geçiş | `OnPost` (yeni işletme), `Ornek` |
 | `/yonetim/isletme/{id}` | `Yonetim/Isletme` | Bilgiler, hesap, **süre (30 gün / 1 yıl / süresiz)**, askıya al/aç, kısa ad değiştirme, kayıt anahtarı yenileme, şifre yenileme bağlantısı, alan adı kurulumu, işletmenin paneline geçiş | `Sure`, `Durum`, `Slug`, `AnahtarYenile`, `Sifirlama`, `Alan`, `AlanTekrar`, `AlanYayin`, `Panel` |
+| `/yonetim/odemeler` | `Yonetim/Odemeler` | Bekleyen ödeme bildirimleri (**Onayla** → süre uzar + e-posta, **Reddet** + sebep), paket fiyatları, IBAN/alıcı/banka/not, son sonuçlananlar. İşletmeler listesinde "💳 Ödemeler · N bekliyor" | `Ayar`, `Onayla`, `Reddet` |
 | `/yonetim/ayarlar` | `Yonetim/Ayarlar` | Bir kez kurulan ayarların durumu ve bağlantıları | — |
 | `/yonetim/site` | `Yonetim/Site` | Tanıtım sitesi düzenleyici: marka, üst menü, bölümler, alt bilgi, iletişim, arama motoru, KVKK bilgileri, rehber sayfaları | `OnPostAsync` (kaydet), `SayfaEkle`, `SayfaSil`, `Sifirla` |
 | `/yonetim/marka` | `Yonetim/Marka` | Platform logosu, marka adı, bakım sayfası metinleri | `OnPost`, `OnGetOnizle` |
@@ -410,6 +425,13 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
   - Garson ekranı 3 sn'de, misafir 5 sn'de bir sunucuya sorar (WebSocket yok).
 - Garson bağlantısı panelden yenilenince (Ayarlar → Garson bağlantısı) eski tabletler çalışmaz, yeni bağlantı açılmalıdır.
 
+### Masadan sipariş (`Services/SiparisServisi.cs`, `Api/SiparisApi.cs`)
+
+- Panel → İşletme bilgileri → **Masadan sipariş** ile açılır (açınca garson çağrısı da açılır). Yalnızca masa QR'ında (`/{slug}/m/{kod}`) çalışır.
+- Misafir: ürün detayında porsiyon + adet → **Sepete ekle**; alttaki yeşil çubuk → sepet (adet, not) → **Siparişi gönder**. Sepet ve siparişlerim sekmede saklanır (`sessionStorage`), durum 8 sn'de bir sorulur. Kod: `wwwroot/js/menu.js` "Masadan sipariş: sepet".
+- Mutfak/garson: aynı garson ekranında üstte **Siparişler** kartları (yeni = yeşil, hazırlanıyor = mavi, hazır = sarı), yeni siparişte ses. Düğmeler: Hazırlamaya başla → Hazır → Teslim ettim, İptal.
+- **Kurallar:** fiyat ve ad her zaman veritabanından; gizli/başka işletmenin ürünü, servis saati dışındaki kategori, geçersiz porsiyon reddedilir; satır başına 1–20 adet, en fazla 30 satır, not 200 karakter; aynı masadan 20 sn'de bir sipariş, masada en fazla 5 açık sipariş; işletme kapalıyken ya da süre dolup menü kapandıysa sipariş alınmaz. Tanıtım masasında (Örnek Kafe Masa 7) bekleme yoktur.
+
 ---
 
 ## 11. Servisler
@@ -421,6 +443,11 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
 | `PanelDeposu.cs` | `PanelDeposu` | İşletme panelinin bütün yazma işlemleri ve sınırları |
 | `HesapDeposu.cs` | `HesapDeposu` | Kayıt, giriş, şifre, yönetici, işletme ekleme/durum/süre, deneme başvurusu |
 | `CagriServisi.cs` | `CagriServisi` | Çağrı kuralları |
+| `SiparisServisi.cs` | `SiparisServisi`, `SiparisDurumu` | Masadan sipariş kuralları, durum akışı, günlük özet |
+| `Odeme.cs` | `OdemeDeposu`, `OdemeBilgisi`, `OdemePaketi`, `OdemeDurumu` | Paket fiyatları, IBAN doğrulama (mod-97), ödeme bildirimi, onay/ret |
+| `KategoriSaati.cs` | `KategoriSaati` | Kategori servis saati çözümleme |
+| `HazirMenuler.cs` | `HazirMenuler` | 8 hazır sektör menüsü (toplu liste biçiminde) |
+| `MenuOkuyucu.cs` | `MenuOkuyucu`, `AktarmaHatasi` | Fotoğraf/PDF → Claude (JSON şeması) → toplu liste metni |
 | `Iletisim.cs` | `IletisimBilgisi` | İletişim/sosyal medya JSON'u: doğrulama, adresler, Wi-Fi QR metni |
 | `GorselDeposu.cs` | `GorselDeposu` | Foto/video kaydetme, dosya türü denetimi, yetim dosya temizliği |
 | `QrKod.cs` | `QrKod` | QR PNG üretimi (QRCoder) |
@@ -544,6 +571,8 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
 - **İçerik:** Yönetim → Site. Bütün site tek JSON olarak `SiteIcerik` tablosundadır (`Services/Site.cs`).
   - Bölüm türleri: karşılama, adımlar, özellik kartları, görsel+metin, SSS, düz metin, çağrı bandı.
   - Sınırlar: 20 bölüm, bölüm başına 12 öğe, 12 rehber sayfası.
+  - **Sürüm yükseltmeleri** (`Site.Yukselt`, `SayfaSurumu`): yeni hazır içerik eski kayda **bir kez** eklenir; yönetici silerse geri gelmez, yazdığı metne dokunulmaz.
+    Sürüm 4: "Rakiplerde olan her şey, fazlasıyla" özellik kartları (`#ozellikler`), fiyat bölümü ₺000 yer tutucusundaysa ₺500/ay – ₺4.990/yıl ile açılır, 4 yeni SSS, üst menüye "Fiyatlar", rehber sayfaları `qr-menu-siparis` ve `bar-meyhane-qr-menu`. Fiyatları değiştirmek için: Yönetim → Site → Fiyat paketleri (Paketim'deki fiyatlar ayrıca Yönetim → Ödemeler'den).
 - **SEO:**
   - Her sayfada `canonical`, Open Graph (`/og.png`) ve JSON-LD (Organization, WebSite, SoftwareApplication, FAQPage) etiketleri var (`Pages/SiteSayfaModel.cs`).
   - `/sitemap.xml`: ana sayfa, rehberler, KVKK, gizlilik ve aktif işletme menüleri (demo ve özel alanlılar hariç).
@@ -637,7 +666,7 @@ Actions → "Geri yükle" → tarih (boşsa en son yedek) + "Eminim" → Run.
 
 ## 21. Testler
 
-`tests/QrMenu.Testler` (xUnit, 338 test). Çalıştırmak için: `dotnet test`. Her test kendi geçici veritabanında çalışır.
+`tests/QrMenu.Testler` (xUnit, 387 test). Çalıştırmak için: `dotnet test`. Her test kendi geçici veritabanında çalışır.
 
 | Dosya | Kapsam |
 |---|---|
@@ -654,6 +683,9 @@ Actions → "Geri yükle" → tarih (boşsa en son yedek) + "Eminim" → Run.
 | `YeniOzellikTestleri` | İstatistik, Google yorum, ek diller |
 | `KarsilamaTestleri` | İletişim doğrulama, Wi-Fi QR, video türü, V20 alanları, 9 dilde metinler |
 | `YedekAnligiTestleri` | Tutarlı veritabanı kopyası |
+| `MenuGelistirmeTestleri` | Kalori, öneriler, kategori saati, hazır menüler, fotoğraftan aktarma (sahte Claude sunucusu) |
+| `OdemeTestleri` | IBAN, bildirim kuralları, onayda süre uzaması, çift onay, ret, demo |
+| `SiparisTestleri` | Fiyat sunucudan, porsiyon, sınırlar, bekleme, durum akışı, servis saati, özet, 9 dil |
 
 ---
 
