@@ -21,7 +21,7 @@ public sealed class SiteTestleri : IDisposable
     {
         var s = _site.Oku();
         Assert.Equal("QR Menü", s.MarkaAd);
-        Assert.Equal(8, s.Bolumler.Count);
+        Assert.Equal(9, s.Bolumler.Count); // sürüm 4: yeni özellikler bölümü
         Assert.True(s.Bolumler[0].Demo);
         Assert.Null(Site.Denetle(Site.Varsayilan()));
     }
@@ -33,7 +33,8 @@ public sealed class SiteTestleri : IDisposable
         var kampanya = s.Bolumler.Single(b => b.Tur == "kampanya");
         var fiyat = s.Bolumler.Single(b => b.Tur == "fiyatlar");
         Assert.False(kampanya.Gorunur);
-        Assert.False(fiyat.Gorunur);
+        Assert.True(fiyat.Gorunur); // sürüm 4: gerçek paket fiyatlarıyla açık gelir
+        Assert.DoesNotContain(fiyat.Ogeler, o => o.Fiyat == "₺000");
         Assert.True(fiyat.Ogeler.Count >= 2);
 
         // Eski sürüm içerik: bölümler bir kez eklenir, ikinci yükseltmede çoğalmaz
@@ -121,7 +122,7 @@ public sealed class SiteTestleri : IDisposable
         s.Renk = "pembe";
         s.Logo = "../../web.config";
         Assert.Null(Site.Denetle(s));
-        Assert.Equal(4, s.UstBaglantilar.Count);
+        Assert.Equal(5, s.UstBaglantilar.Count); // sürüm 4: "Fiyatlar" bağlantısı
         Assert.False(hero2.Demo);
         Assert.Empty(metin.Ogeler);
         Assert.Null(metin.Gorsel);
@@ -275,6 +276,38 @@ public sealed class SiteTestleri : IDisposable
         s.Sayfalar.RemoveAll(x => x.Adres == "dijital-menu"); // yönetici sildi
         Site.Yukselt(s);
         Assert.DoesNotContain(s.Sayfalar, x => x.Adres == "dijital-menu");
+    }
+
+    [Fact]
+    public void Surum4_bir_kez_uygulanir_yoneticinin_metnine_dokunmaz()
+    {
+        // Sürüm 3 içerik: yönetici fiyatları kendi yazmış, hero'yu değiştirmiş
+        var s = Site.Varsayilan();
+        s.Bolumler.RemoveAll(b => b.Capa == "ozellikler");
+        s.UstBaglantilar.RemoveAll(b => b.Adres == "#fiyatlar");
+        s.Sayfalar!.RemoveAll(x => x.Adres is "qr-menu-siparis" or "bar-meyhane-qr-menu");
+        var fiyat = s.Bolumler.Single(b => b.Tur == "fiyatlar");
+        fiyat.Ogeler[0].Fiyat = "₺750";
+        fiyat.Gorunur = false;
+        s.Bolumler[0].Aciklama = "Benim metnim";
+        var sss = s.Bolumler.Single(b => b.Capa == "sss");
+        var sssSayisi = sss.Ogeler.Count;
+        s.SayfaSurumu = 3;
+
+        Site.Yukselt(s);
+        Site.Yukselt(s);
+        Assert.Single(s.Bolumler, b => b.Capa == "ozellikler");
+        Assert.Equal("₺750", fiyat.Ogeler[0].Fiyat);   // yöneticinin fiyatı korunur
+        Assert.False(fiyat.Gorunur);                   // kapalı bıraktıysa kapalı kalır
+        Assert.DoesNotContain(s.UstBaglantilar, b => b.Adres == "#fiyatlar"); // fiyat bölümü gizliyken menüye eklenmez
+        Assert.Equal("Benim metnim", s.Bolumler[0].Aciklama);
+        Assert.Equal(sssSayisi, sss.Ogeler.Count);     // sorular zaten var: çoğalmaz
+        Assert.Contains(s.Sayfalar, x => x.Adres == "qr-menu-siparis");
+        Assert.Null(Site.Denetle(s));
+
+        s.Bolumler.RemoveAll(b => b.Capa == "ozellikler"); // yönetici sildi
+        Site.Yukselt(s);
+        Assert.DoesNotContain(s.Bolumler, b => b.Capa == "ozellikler");
     }
 
     public void Dispose()

@@ -301,6 +301,7 @@ public static class Site
     {
         var s = VarsayilanHam();
         YeniBolumleriEkle(s);
+        Surum4(s);
         return s;
     }
 
@@ -537,7 +538,7 @@ public static class Site
         ];
     }
 
-    public const int GuncelSayfaSurumu = 3;
+    public const int GuncelSayfaSurumu = 4;
     private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
@@ -548,6 +549,7 @@ public static class Site
             foreach (var yeni in VarsayilanSayfalar().Where(x => Surum2Sayfalari.Contains(x.Adres)))
                 if (s.Sayfalar.Count < AzamiSayfa && s.Sayfalar.All(x => x.Adres != yeni.Adres)) s.Sayfalar.Add(yeni);
         if (s.SayfaSurumu < 3) YeniBolumleriEkle(s);
+        if (s.SayfaSurumu < 4) Surum4(s);
         s.SayfaSurumu = GuncelSayfaSurumu;
     }
 
@@ -561,6 +563,141 @@ public static class Site
             var cagri = s.Bolumler.FindLastIndex(b => b.Tur is "cagri" or "iletisim");
             s.Bolumler.Insert(cagri < 0 ? s.Bolumler.Count : cagri, yeni);
         }
+    }
+
+    /// <summary>Hero'nun ilk sürümdeki açıklaması: yönetici değiştirmediyse yenisiyle değişir.</summary>
+    private const string EskiHeroAciklamasi = "Misafir masadaki QR kodu okutur, menünüz uygulama indirmeden telefonunda açılır. Fiyatı panelden değiştirin, anında yansısın. Garson ve hesap çağrısı masadan doğrudan garsonun ekranına düşer.";
+
+    /// <summary>
+    /// Sürüm 4 (bir kez): yeni özellikler bölümü, gerçek fiyatlı paket bölümü, yeni SSS maddeleri, "Fiyatlar" menü bağlantısı,
+    /// iki yeni rehber sayfası. Yöneticinin yazdığı metinlere dokunulmaz: yalnızca hiç değiştirilmemiş varsayılanlar güncellenir.
+    /// </summary>
+    public static void Surum4(SiteIcerigi s)
+    {
+        SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
+
+        // Hero: değiştirilmediyse yeni açıklama
+        if (s.Bolumler.FirstOrDefault(b => b.Tur == "hero") is { } hero && hero.Aciklama == EskiHeroAciklamasi)
+            hero.Aciklama = "Misafir masadaki QR kodu okutur, menünüz uygulama indirmeden telefonunda açılır. İsterse sepetine ekleyip siparişini masadan verir; sipariş, garson ve hesap çağrısı mutfak ekranına sesli düşer. Fiyatı panelden değiştirin, anında yansısın.";
+
+        // Yeni özellikler: ilk özellik kartlarının hemen ardına
+        if (s.Bolumler.Count < AzamiBolum && s.Bolumler.All(b => b.Capa != "ozellikler"))
+        {
+            var yeni = new SiteBolum
+            {
+                Kimlik = YeniKimlik(), Tur = "ozellikler", Capa = "ozellikler", Rozet = "Yeni",
+                Baslik = "Rakiplerde olan her şey, fazlasıyla",
+                Aciklama = "Menünüzü dakikalar içinde kurun, misafiriniz siparişini masadan versin. Hepsi tek panelde, kurulum gerektirmeden.",
+                Ogeler =
+                [
+                    O("🛒 Masadan sipariş", "Misafir ürünü sepete ekler, porsiyonunu seçer, notunu yazar. Sipariş mutfak ekranına sesli düşer; “Hazırlanıyor → Hazır” durumunu telefonundan izler."),
+                    O("📷 Fotoğraftan menü aktarma", "Basılı menünüzün fotoğrafını ya da PDF'ini yükleyin; yapay zekâ kategorileri, ürünleri ve fiyatları okuyup sizin için doldursun."),
+                    O("📋 Hazır sektör menüleri", "Kafe, kahvaltı, restoran, kebap, burger, pastane, bar ve meyhane için hazır menülerle tek dokunuşla başlayın."),
+                    O("🌍 10 dilde menü", "Türkçe ve İngilizcenin yanında Arapça, Rusça, Almanca, Fransızca, İspanyolca, İtalyanca, Farsça ve Çince. Çeviri kendiliğinden yapılır."),
+                    O("🥗 Kalori ve 14 alerjen", "Her ürüne kalori ve yasal 14 alerjeni ekleyin; misafir ne yediğini bilsin."),
+                    O("🤝 “Yanında iyi gider”", "Ürüne öneri bağlayın; burgerin yanında patates, kahvenin yanında tatlı. Sepet tutarı kendiliğinden büyür."),
+                    O("🕒 Saatli menü", "Kahvaltı menüsü sabah, akşam menüsü akşam öne çıksın; saati dışındaki kategori soluk görünür."),
+                    O("🎨 33 tasarım, videolu kapak", "Lokantadan lüks restorana 33 hazır tasarım. Menünüz videolu bir karşılama ekranıyla açılsın, Wi-Fi şifresi tek dokunuşla kopyalansın."),
+                ],
+            };
+            var ilk = s.Bolumler.FindIndex(b => b.Tur == "ozellikler");
+            var yer = ilk >= 0 ? ilk + 1 : Math.Min(2, s.Bolumler.Count);
+            s.Bolumler.Insert(yer, yeni);
+        }
+
+        // Fiyat bölümü: hâlâ "₺000" yer tutucusuyla duruyorsa gerçek paketlerle doldur ve aç
+        if (s.Bolumler.FirstOrDefault(b => b.Tur == "fiyatlar") is { } fiyat && fiyat.Ogeler.All(o => o.Fiyat is "₺000" or ""))
+        {
+            fiyat.Gorunur = true;
+            fiyat.Baslik = "Basit fiyat, sürpriz yok";
+            fiyat.Aciklama = "Tüm özellikler her pakette. Kurulum ve menü girişi ücretsiz; istediğiniz zaman bırakın.";
+            fiyat.Ogeler =
+            [
+                new() { Baslik = "Aylık", Fiyat = "₺500", Donem = "/ ay", Metin = "Sınırsız ürün, kategori ve masa\nMasadan sipariş ve mutfak ekranı\nGarson ve hesap çağrısı\n10 dilde menü, otomatik çeviri\nFotoğraftan menü aktarma, 33 tasarım" },
+                new() { Baslik = "Yıllık", Fiyat = "₺4.990", Donem = "/ yıl", OneCikan = true, Metin = "Aylık paketteki her şey\nYaklaşık 2 ay bedava\n12 ay fiyat sabit, zam yok\nÖncelikli WhatsApp desteği" },
+            ];
+            fiyat.Dugmeler = [new() { Metin = "Paneli ücretsiz dene", Adres = "/demo", Stil = "ana" }, new() { Metin = "Bilgi al", Adres = WhatsappAdresi, Stil = "cizgi" }];
+        }
+
+        // SSS: yeni sorular (aynısı yoksa)
+        if (s.Bolumler.FirstOrDefault(b => b.Tur == "sss" && b.Capa == "sss") is { } sss)
+            foreach (var o in new[]
+            {
+                O("Misafir siparişini masadan verebilir mi?", "Evet. Panelden “Masadan sipariş”i açarsanız misafir ürünleri sepete ekleyip siparişini gönderir. Sipariş masa numarasıyla mutfak/garson ekranına sesli düşer; ödeme masada alınır."),
+                O("Menümü tek tek girmem mi gerekiyor?", "Hayır. Basılı menünüzün fotoğrafını ya da PDF'ini yükleyin, yapay zekâ okuyup doldursun; ya da sektörünüze uygun hazır menüyle başlayıp fiyatları düzeltin."),
+                O("Kalori ve alerjen bilgisi gösterebilir miyim?", "Evet. Her ürüne kalori ve yasal 14 alerjeni ekleyebilirsiniz; misafir ürün ayrıntısında görür."),
+                O("Aboneliği nasıl yenilerim?", "Panelinizdeki “Paketim” sayfasından aylık ya da yıllık paketi seçip havale/EFT ile ödeyin, “Ödemeyi yaptım” deyin. Onaylanınca süreniz kendiliğinden uzar."),
+            })
+                if (sss.Ogeler.Count < AzamiOge && sss.Ogeler.All(x => x.Baslik != o.Baslik)) sss.Ogeler.Add(o);
+
+        // Üst menüye "Fiyatlar"
+        if (s.Bolumler.Any(b => b.Capa == "fiyatlar" && b.Gorunur) && s.UstBaglantilar.All(b => b.Adres != "#fiyatlar") && s.UstBaglantilar.Count < AzamiBaglanti)
+        {
+            var giris = s.UstBaglantilar.FindIndex(b => b.Adres == "/giris");
+            s.UstBaglantilar.Insert(giris < 0 ? Math.Max(0, s.UstBaglantilar.Count - 1) : giris, new SiteBaglanti { Metin = "Fiyatlar", Adres = "#fiyatlar", Stil = "metin" });
+        }
+
+        // Yeni rehber sayfaları
+        if (s.Sayfalar is { } sayfalar)
+            foreach (var yeni in Surum4Sayfalari())
+                if (sayfalar.Count < AzamiSayfa && sayfalar.All(x => x.Adres != yeni.Adres)) sayfalar.Add(yeni);
+    }
+
+    private static List<SiteSayfasi> Surum4Sayfalari()
+    {
+        SiteBaglanti B(string m, string a, string st = "ana") => new() { Metin = m, Adres = a, Stil = st };
+        SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
+        SiteBolum Bolum(string tur, string baslik, string aciklama = "", SiteOge[]? ogeler = null, SiteBaglanti[]? dugmeler = null, string rozet = "") =>
+            new() { Kimlik = YeniKimlik(), Tur = tur, Rozet = rozet, Baslik = baslik, Aciklama = aciklama, Ogeler = [.. ogeler ?? []], Dugmeler = [.. dugmeler ?? []] };
+        SiteBolum Cagri() => Bolum("cagri", "QR menünüz bugün hazır olsun", "Demo menüyü inceleyin ya da bize yazın, menünüzü birlikte girelim.",
+            dugmeler: [B("Bilgi al", WhatsappAdresi, "amber"), B("Demo menüyü aç", "/ornek-kafe", "acik")]);
+        return
+        [
+            new()
+            {
+                Adres = "qr-menu-siparis", Ad = "QR menü ile sipariş",
+                SeoBaslik = "QR Menü ile Masadan Sipariş | Mutfak Ekranı ve Garson Çağrısı",
+                SeoAciklama = "QR menü ile masadan sipariş: misafir sepete ekler, sipariş mutfak ekranına sesli düşer. Restoran ve kafeler için uygulamasız sipariş sistemi.",
+                Bolumler =
+                [
+                    Bolum("hero", "Masadan sipariş: QR okut, sepete ekle, gönder", "Misafir garsonu beklemeden siparişini telefonundan verir. Sipariş masa numarasıyla mutfak ekranına sesli düşer, durumunu misafir telefonundan izler.",
+                        dugmeler: [B("Demo menüde dene", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Sipariş"),
+                    Bolum("adimlar", "Nasıl çalışır?", ogeler:
+                    [
+                        O("Misafir sepete ekler", "Ürüne dokunur, porsiyonu ve adedi seçer, isterse not yazar (ör. az acılı)."),
+                        O("Sipariş mutfağa düşer", "Tablet ya da telefondaki mutfak ekranı sesli uyarır; masa, ürünler ve not tek kartta görünür."),
+                        O("Durum misafire gider", "“Hazırlanıyor → Hazır → Teslim edildi” diye ilerletirsiniz; misafir telefonundan izler."),
+                    ]),
+                    Bolum("ozellikler", "Neden masadan sipariş?", ogeler:
+                    [
+                        O("Daha hızlı servis", "Garson sipariş almaya değil servise koşar; yoğun saatlerde masa daha hızlı döner."),
+                        O("Yanlış sipariş yok", "Ürün, porsiyon ve not misafirin kendi elinden gelir."),
+                        O("Fiyatlar her zaman doğru", "Sipariş her zaman menüdeki güncel fiyatla alınır."),
+                        O("Ek donanım yok", "Mevcut telefon ya da tabletiniz mutfak ekranı olur."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "bar-meyhane-qr-menu", Ad = "Bar ve meyhane QR menü",
+                SeoBaslik = "Bar ve Meyhane QR Menü | Meze, Kokteyl ve İçki Menüsü",
+                SeoAciklama = "Bar ve meyhaneler için QR menü: meze ve kokteyl menünüz telefonda, saatli menü, çok dilli ve masadan sipariş.",
+                Bolumler =
+                [
+                    Bolum("hero", "Bar ve meyhaneler için QR menü", "Meze, ara sıcak, kokteyl ve içki menünüz QR kodla telefonda. Akşam menüsünü saatine göre öne çıkarın, siparişi masadan alın.",
+                        dugmeler: [B("Örnek menüyü aç", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Bar · Meyhane"),
+                    Bolum("ozellikler", "Gece için tasarlandı", ogeler:
+                    [
+                        O("Koyu ve şık tasarımlar", "Meyhane, bar ve lüks şablonlarıyla menünüz mekânınıza yakışsın."),
+                        O("Saatli kategoriler", "Happy hour ya da akşam menüsü saati gelince öne çıksın."),
+                        O("Hazır meyhane menüsü", "Meze ve rakı menüsüyle hazır başlayın, fiyatları düzeltin."),
+                        O("Turist dostu", "Menü 10 dilde; yabancı misafir kendi dilinde okur."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+        ];
     }
 
     public static SiteBolum KampanyaBolumu() => new()
