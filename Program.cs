@@ -32,6 +32,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Veritabani>();
 builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
+builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<OdemeDeposu>();
@@ -210,6 +211,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapRazorPages();
 CagriApi.Esle(app);
+QrMenu.Api.SiparisApi.Esle(app);
 QrMenu.Api.OlayApi.Esle(app);
 
 // Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir

@@ -35,6 +35,8 @@
 
     let sesAcik = false, ses = null, ekranKilidi = null, sonVeri = null, saatFarki = 0, zamanlayici = null;
     const gorulen = new Set();
+    const gorulenSiparis = new Set();
+    const siparisBolumu = el("siparis-bolumu"), siparisAcik = el("siparis-acik"), siparisBos = el("siparis-bos"), siparisSayi = el("siparis-sayi"), siparisBiten = el("siparis-biten");
     let ilkYukleme = true;
 
     // ---------- Ses ve ekran ----------
@@ -115,8 +117,63 @@
         return k;
     }
 
+    // ---------- Siparişler ----------
+    const siparisDurum = { yeni: "Yeni", hazirlaniyor: "Hazırlanıyor", hazir: "Hazır", teslim: "Teslim edildi", iptal: "İptal" };
+    const sonrakiAdim = { yeni: "Hazırlamaya başla", hazirlaniyor: "Hazır", hazir: "Teslim ettim" };
+
+    function siparisKart(s) {
+        const k = yap("article", `kart siparis-kart s-${s.durum}`);
+        if (!ilkYukleme && !gorulenSiparis.has(s.id)) k.classList.add("yeni");
+        const ust = yap("div", "kart-ust");
+        ust.append(yap("div", "kart-masa", s.masa));
+        const tur = yap("div", "kart-tur");
+        tur.append(yap("small", "", `SİPARİŞ #${s.id}`), yap("strong", "", siparisDurum[s.durum] || s.durum));
+        const sure = yap("div", "kart-sure");
+        sure.append(yap("strong", "", dakika(s.olusturma)), yap("small", "", s.toplam));
+        ust.append(tur, sure);
+        const ul = yap("ul", "siparis-kalem");
+        s.kalemler.forEach((x) => {
+            const li = yap("li");
+            li.append(yap("b", "", `${x.adet}×`), yap("span", "", x.ad + (x.secenek ? ` (${x.secenek})` : "")));
+            ul.append(li);
+        });
+        k.append(ust, ul);
+        if (s.not) k.append(yap("p", "siparis-not", "Not: " + s.not));
+        const alt = yap("div", "siparis-dugmeler");
+        const d = yap("button", "", sonrakiAdim[s.durum] || "İlerle");
+        d.type = "button";
+        d.addEventListener("click", () => siparisIslem(s.id, "ilerle", d));
+        const iptal = yap("button", "iptal", "İptal");
+        iptal.type = "button";
+        iptal.addEventListener("click", () => { if (confirm(`Masa ${s.masa} siparişi #${s.id} iptal edilsin mi?`)) siparisIslem(s.id, "iptal", iptal); });
+        alt.append(d, iptal);
+        k.append(alt);
+        return k;
+    }
+
+    function siparisCiz(veri) {
+        const sp = veri.siparis;
+        siparisBolumu.hidden = !sp;
+        if (!sp) { siparisBiten.replaceChildren(); return; }
+        siparisAcik.replaceChildren(...sp.acik.map(siparisKart));
+        siparisBos.hidden = sp.acik.length > 0;
+        siparisSayi.textContent = sp.acik.length;
+        siparisBiten.replaceChildren(...sp.biten.slice(0, 8).map((s) => {
+            const g = yap("div", "gecmis");
+            g.append(yap("strong", "", `Masa ${s.masa} · Sipariş #${s.id} · ${s.toplam}`), yap("span", "", siparisDurum[s.durum] || s.durum));
+            return g;
+        }));
+    }
+
+    async function siparisIslem(id, islem, dugme) {
+        dugme.disabled = true;
+        try { await istek(`/siparisler/${id}/${islem}`, { method: "POST" }); }
+        finally { sor(); }
+    }
+
     function ciz(veri) {
         sonVeri = veri;
+        siparisCiz(veri);
         acikListe.replaceChildren(...veri.acik.map(kart));
         acikBos.hidden = veri.acik.length > 0;
         bekleyenSayi.textContent = veri.acik.filter((c) => c.durum === "bekliyor").length;
@@ -126,7 +183,8 @@
                 yap("span", "", c.durum === "zamanasimi" ? "yanıtsız kaldı" : "tamamlandı"));
             return s;
         }));
-        document.title = (veri.acik.some((c) => c.durum === "bekliyor") ? "● " : "") + `Garson ekranı · ${veri.isletme}`;
+        const yeniSiparis = veri.siparis && veri.siparis.acik.some((s) => s.durum === "yeni");
+        document.title = (veri.acik.some((c) => c.durum === "bekliyor") || yeniSiparis ? "● " : "") + `Garson ekranı · ${veri.isletme}`;
     }
 
     function baglanti(iyi, metin) {
@@ -152,10 +210,12 @@
             if (!y.ok) throw new Error(String(y.status));
             const veri = await y.json();
             saatFarki = veri.simdi - Date.now();
-            const yeniVar = veri.acik.some((c) => c.durum === "bekliyor" && !gorulen.has(c.id));
+            const yeniVar = veri.acik.some((c) => c.durum === "bekliyor" && !gorulen.has(c.id))
+                || (veri.siparis && veri.siparis.acik.some((s) => s.durum === "yeni" && !gorulenSiparis.has(s.id)));
             ciz(veri);
             if (yeniVar && !ilkYukleme) bipCal();
             veri.acik.forEach((c) => gorulen.add(c.id));
+            veri.siparis?.acik.forEach((s) => gorulenSiparis.add(s.id));
             ilkYukleme = false;
             baglanti(true, "Bağlı · 3 sn'de bir yenileniyor");
         } catch {

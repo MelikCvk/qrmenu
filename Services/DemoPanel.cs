@@ -54,8 +54,8 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
             using var islem = b.BeginTransaction();
 
             var id = (long)Veritabani.Calistir(b, """
-                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, Iletisim, KapakVideo, KapakAfis, KapakKategori)
-                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, Iletisim, KapakVideo, KapakAfis, KapakKategori FROM Isletme WHERE Id = $sablon
+                INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Acilis, Kapanis, Durum, Olusturma, DemoBitis, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, Iletisim, KapakVideo, KapakAfis, KapakKategori, SiparisAcik)
+                SELECT $s, Ad, $g, Acilis, Kapanis, 'aktif', $o, $b, Logo, Sablon, Renk, Kapak, Karsilama, Ingilizce, KarsilamaEn, CagriAcik, Iletisim, KapakVideo, KapakAfis, KapakKategori, SiparisAcik FROM Isletme WHERE Id = $sablon
                 RETURNING Id
                 """, ("$s", slug), ("$g", Anahtar.Uret(24)), ("$o", simdi), ("$b", bitis), ("$sablon", sablon))!;
 

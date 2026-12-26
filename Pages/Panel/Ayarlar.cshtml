@@ -119,6 +119,16 @@
             </form>
         </section>
 
+        <section class="kutu" aria-labelledby="siparis-baslik" id="siparis">
+            <h2 id="siparis-baslik">Masadan sipariş <span class="etiket aktif">Yeni</span></h2>
+            <p class="panel-aciklama">Açıkken masa QR'ını okutan misafir ürünlerde <strong>“Sepete ekle”</strong> düğmesini görür, siparişini kendisi verir. Sipariş garson ekranına <strong>sesli</strong> düşer; “Hazırlanıyor → Hazır → Teslim edildi” diye ilerletirsiniz, misafir durumu telefonundan izler. Fiyatlar her zaman menüdeki güncel fiyattır. Yalnızca masa QR'larında ve çalışma saatlerinde çalışır.</p>
+            <form method="post" asp-page-handler="Siparis" class="form">
+                <input type="hidden" name="acik" value="@(Model.SiparisAcik ? "false" : "true")">
+                <p><strong>Durum: @(Model.SiparisAcik ? "Açık" : "Kapalı")</strong> @if (Model.SiparisAcik) { <a href="/panel/siparisler">· Siparişleri gör</a> }</p>
+                <button type="submit" class="dugme @(Model.SiparisAcik ? "dugme-cizgi" : "dugme-ana")">@(Model.SiparisAcik ? "Masadan siparişi kapat" : "Masadan siparişi aç")</button>
+            </form>
+        </section>
+
         <section class="kutu" aria-labelledby="yorum-baslik">
             <h2 id="yorum-baslik">Google yorumları</h2>
             <p class="panel-aciklama">Bağlantınızı eklerseniz menünün sonunda <strong>“Google'da değerlendir”</strong> düğmesi çıkar; memnun misafir tek dokunuşla yorum yazar.</p>

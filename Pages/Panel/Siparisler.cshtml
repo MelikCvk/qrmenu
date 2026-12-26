@@ -1,0 +1,58 @@
+@page
+@model QrMenu.Pages.Panel.SiparislerModel
+@{
+    ViewData["Baslik"] = "Siparişler";
+    var i = Model.Isletme;
+}
+<div class="kutu">
+    <h1>Siparişler</h1>
+    @if (!Model.Acik)
+    {
+        <p class="uyari-kutu bilgi">Masadan sipariş kapalı. <a href="/panel/ayarlar#siparis">Ayarlar → Masadan sipariş</a>'ten açabilirsiniz; misafirler masa QR'ından sepetle sipariş verir.</p>
+    }
+    else
+    {
+        <p class="panel-aciklama">Yeni siparişler <strong>garson ekranına sesli</strong> düşer; oradan “Hazırlanıyor → Hazır → Teslim edildi” diye ilerletin. Mutfakta bir tablet ya da telefonda garson ekranını açık bırakmanız yeter.</p>
+        <p><a class="dugme dugme-ana" href="/garson/@i.Slug#@i.GarsonAnahtari" target="_blank" rel="noopener">Garson / mutfak ekranını aç</a></p>
+    }
+
+    <div class="siparis-ozet">
+        <div><span>Bugün sipariş</span><strong>@Model.Bugun.Adet</strong></div>
+        <div><span>Bugün tutar</span><strong>@Saat.Fiyat(Model.Bugun.Ciro)</strong></div>
+    </div>
+    @if (Model.Bugun.EnCokSatan.Count > 0)
+    {
+        <h2 class="alan-baslik">Bugün en çok sipariş edilenler</h2>
+        <ol class="siparis-cok">
+            @foreach (var (ad, adet, tutar) in Model.Bugun.EnCokSatan)
+            {
+                <li><span>@ad</span><strong>@adet adet</strong><small>@Saat.Fiyat(tutar)</small></li>
+            }
+        </ol>
+    }
+
+    <h2 class="alan-baslik">Son siparişler</h2>
+    @if (Model.Son.Count == 0)
+    {
+        <p class="panel-aciklama">Henüz sipariş yok.</p>
+    }
+    else
+    {
+        <ul class="siparis-tablo">
+            @foreach (var s in Model.Son)
+            {
+                <li class="siparis-@s.Durum">
+                    <div class="siparis-ust"><strong>Masa @s.Masa</strong><span>#@s.Id · @QrMenu.Pages.Panel.PaketimModel.Tarih(s.Olusturma) @QrMenu.Pages.Panel.SiparislerModel.Zaman(s.Olusturma)</span><span class="etiket @(s.Durum == SiparisDurumu.Iptal ? "askida" : SiparisDurumu.Acik(s.Durum) ? "kayit-bekliyor" : "aktif")">@SiparisDurumu.Ad(s.Durum)</span></div>
+                    <ul class="siparis-kalemler">
+                        @foreach (var k in s.Kalemler)
+                        {
+                            <li><span>@k.Adet × @k.Ad@(k.Secenek.Length > 0 ? $" ({k.Secenek})" : "")</span><span>@Saat.Fiyat(k.Tutar)</span></li>
+                        }
+                    </ul>
+                    @if (s.Not.Length > 0) { <p class="panel-aciklama">Not: @s.Not</p> }
+                    <p class="siparis-toplam">Toplam <strong>@Saat.Fiyat(s.Toplam)</strong></p>
+                </li>
+            }
+        </ul>
+    }
+</div>

@@ -90,6 +90,7 @@ public sealed class Veritabani
         if (surum < 20) Adim(b, 20, V20);
         if (surum < 21) Adim(b, 21, V21);
         if (surum < 22) Adim(b, 22, V22);
+        if (surum < 23) Adim(b, 23, V23);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -360,6 +361,34 @@ public sealed class Veritabani
         );
         CREATE INDEX IX_OdemeBildirimi_Isletme ON OdemeBildirimi (IsletmeId, Olusturma);
         CREATE INDEX IX_OdemeBildirimi_Durum ON OdemeBildirimi (Durum);
+        """;
+
+    /// <summary>Masadan sipariş: işletme açarsa misafir masa QR'ından sepetle sipariş verir; garson/mutfak ekranına düşer.</summary>
+    private const string V23 = """
+        ALTER TABLE Isletme ADD COLUMN SiparisAcik INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE Siparis (
+            Id         INTEGER PRIMARY KEY,
+            IsletmeId  INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            MasaId     INTEGER NOT NULL REFERENCES Masa(Id) ON DELETE CASCADE,
+            Durum      TEXT    NOT NULL DEFAULT 'yeni',  -- yeni → hazirlaniyor → hazir → teslim | iptal
+            Not_       TEXT    NOT NULL DEFAULT '',
+            Toplam     INTEGER NOT NULL,                 -- kuruş
+            Olusturma  INTEGER NOT NULL,
+            Guncelleme INTEGER NOT NULL
+        );
+        CREATE INDEX IX_Siparis_Isletme ON Siparis (IsletmeId, Durum, Olusturma);
+        CREATE INDEX IX_Siparis_Masa ON Siparis (MasaId, Olusturma);
+        CREATE TABLE SiparisKalem (
+            Id         INTEGER PRIMARY KEY,
+            SiparisId  INTEGER NOT NULL REFERENCES Siparis(Id) ON DELETE CASCADE,
+            UrunId     INTEGER NULL,                     -- ürün sonradan silinse de sipariş kaydı kalır
+            Ad         TEXT    NOT NULL,                 -- sipariş anındaki ürün adı
+            Secenek    TEXT    NOT NULL DEFAULT '',      -- seçilen porsiyon / boy
+            Adet       INTEGER NOT NULL,
+            BirimFiyat INTEGER NOT NULL                  -- kuruş, sipariş anındaki fiyat
+        );
+        CREATE INDEX IX_SiparisKalem_Siparis ON SiparisKalem (SiparisId);
+        UPDATE Isletme SET SiparisAcik = 1 WHERE Slug = 'ornek-kafe';  -- tanıtım menüsünde özellik görünsün
         """;
 
     private const string V8 = """

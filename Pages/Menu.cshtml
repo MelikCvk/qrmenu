@@ -6,7 +6,7 @@
     ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
     // Masaya özel adres ve demo kopyaları arama motorlarına girmesin
     ViewData["Gizli"] = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug);
-    ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Masa is null ? "" : " masali");
+    ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Masa is null ? "" : " masali") + (Model.Siparis ? " siparisli" : "");
     ViewData["TemaRengi"] = Tema.TarayiciRengi(Model.Sablon, Model.Renk);
     ViewData["Dil"] = Model.Dil;
     var tr = new System.Globalization.CultureInfo("tr-TR");
@@ -14,12 +14,17 @@
     var oneCikanlar = Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.Rozet.Length > 0).Take(8).ToList();
     var anaSayfa = Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/";
     var menudekiler = Model.Kategoriler.SelectMany(k => k.Urunler).Select(u => u.Id).ToHashSet();
+    var servisDisi = Model.Kategoriler.Where(k => !KategoriSaati.Serviste(k.Saat, Model.Simdi)).SelectMany(k => k.Urunler).Select(u => u.Id).ToHashSet();
     string Ek(MenuUrun u) => System.Text.Json.JsonSerializer.Serialize(new
     {
         a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
         s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) }),
         k = u.Kalori is { } kcal ? $"{kcal} kcal" : "",
-        o = PanelDeposu.OneriCoz(u.Oneri).Where(menudekiler.Contains).Select(id => $"u-{id}")
+        o = PanelDeposu.OneriCoz(u.Oneri).Where(menudekiler.Contains).Select(id => $"u-{id}"),
+        // Masadan sipariş: ürün no, kuruş fiyat ve seçeneklerin asıl (çevrilmemiş) adları
+        i = Model.Siparis && !servisDisi.Contains(u.Id) ? u.Id : 0,
+        f = Model.Siparis ? u.Fiyat : 0,
+        so = Model.Siparis ? Secenekler.Coz(u.Secenek).Select(x => new object[] { x.Ad, x.Fiyat }) : []
     });
 }
 @section Bas {
@@ -403,6 +408,23 @@
                 <h3>@Model.T("Alerjen ve içerik")</h3>
                 <ul class="urun-alerjen" id="detay-alerjen"></ul>
             </div>
+            @if (Model.Siparis)
+            {
+                <div class="m-sepete" id="detay-sepete">
+                    <fieldset class="m-sepet-secenek" id="detay-sepet-secenek" hidden>
+                        <legend>@Model.T("Porsiyon seçin")</legend>
+                        <div id="detay-sepet-secenekler"></div>
+                    </fieldset>
+                    <div class="m-sepete-alt">
+                        <div class="m-adet" role="group" aria-label="@Model.T("Adet")">
+                            <button type="button" id="detay-azalt" aria-label="@Model.T("Azalt")">−</button>
+                            <output id="detay-adet">1</output>
+                            <button type="button" id="detay-arttir" aria-label="@Model.T("Arttır")">+</button>
+                        </div>
+                        <button type="button" class="dugme dugme-ana m-sepete-dugme" id="detay-sepete-ekle" disabled="@(!Model.Acik)">@Model.T("Sepete ekle")</button>
+                    </div>
+                </div>
+            }
             <div class="m-detay-ek" id="detay-oneri-kutu" hidden>
                 <h3>@Model.T("Yanında iyi gider")</h3>
                 <ul class="m-detay-oneri" id="detay-oneri"></ul>
@@ -439,9 +461,53 @@
     </dialog>
 }
 
-@if (Model.Masa is not null && Model.Isletme.CagriAcik)
+@if (Model.Siparis)
+{
+    <dialog class="m-detay m-sepet" id="sepet" aria-labelledby="sepet-baslik" data-isletme="@Model.Isletme.Slug" data-masa="@Model.Masa!.Anahtar" data-acik="@(Model.Acik ? "1" : "0")">
+        <div class="m-detay-ic">
+            <button type="button" class="m-detay-kapat" id="sepet-kapat" aria-label="@Model.T("Kapat")">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+            </button>
+            <div class="m-detay-metin">
+                <h2 id="sepet-baslik">@Model.T("Sepetiniz") · @Model.T("Masa") @Model.Masa.Ad</h2>
+                <ul class="m-sepet-liste" id="sepet-liste"></ul>
+                <p class="m-sepet-bos" id="sepet-bos">@Model.T("Sepetiniz boş. Ürüne dokunup “Sepete ekle”yi seçin.")</p>
+                <label class="m-sepet-not-etiket" for="sepet-not">@Model.T("Not (isteğe bağlı)")</label>
+                <textarea id="sepet-not" maxlength="200" rows="2" placeholder="@Model.T("Ör. az acılı, buzsuz")"></textarea>
+                <p class="m-sepet-toplam">@Model.T("Toplam") <strong id="sepet-toplam">₺0</strong></p>
+                <p class="cagri-mesaj" id="sepet-mesaj" role="status" aria-live="polite"></p>
+                <button type="button" class="dugme dugme-ana m-sepet-gonder" id="sepet-gonder">@Model.T("Siparişi gönder")</button>
+                <p class="m-sepet-ipucu">@Model.T("Siparişiniz garsona iletilir; ödemeyi masada yaparsınız.")</p>
+                <div class="m-siparislerim" id="siparislerim" hidden>
+                    <h3>@Model.T("Siparişlerim")</h3>
+                    <ul id="siparislerim-liste"></ul>
+                </div>
+            </div>
+        </div>
+    </dialog>
+    <script type="application/json" id="sepet-metin">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string>
+    {
+        ["eklendi"] = Model.T("Sepete eklendi"), ["sec"] = Model.T("Porsiyon seçin"), ["gonderildi"] = Model.T("Siparişiniz alındı!"),
+        ["hata"] = Model.T("Sipariş gönderilemedi. Lütfen tekrar deneyin."), ["baglanti"] = Model.T("İnternet bağlantınızı kontrol edip tekrar deneyin."),
+        ["yeni"] = Model.T("Alındı"), ["hazirlaniyor"] = Model.T("Hazırlanıyor"), ["hazir"] = Model.T("Hazır, geliyor"), ["teslim"] = Model.T("Teslim edildi"), ["iptal"] = Model.T("İptal edildi"),
+        ["kaldir"] = Model.T("Kaldır"), ["urun"] = Model.T("ürün"), ["gor"] = Model.T("Sepeti gör"), ["kapali"] = Model.T("İşletme şu an kapalı; sipariş alınamıyor."),
+        ["sepete"] = Model.T("Sepete ekle")
+    }))</script>
+}
+
+@if (Model.Masa is not null && (Model.Isletme.CagriAcik || Model.Siparis))
 {
     <div class="cagri-cubugu" id="cagri" data-isletme="@Model.Isletme.Slug" data-masa="@Model.Masa.Anahtar">
+        @if (Model.Siparis)
+        {
+            <button type="button" class="m-sepet-cubuk" id="sepet-ac" hidden>
+                <span class="m-sepet-simge" aria-hidden="true">🛒 <b id="sepet-sayi">0</b></span>
+                <span id="sepet-ozet">@Model.T("Sepeti gör")</span>
+                <strong id="sepet-cubuk-toplam">₺0</strong>
+            </button>
+        }
+        @if (Model.Isletme.CagriAcik)
+        {
         <p class="cagri-mesaj" id="cagri-mesaj" role="status" aria-live="polite">@(Model.Acik ? "" : Model.T("İşletme şu an kapalı; çağrı yapılamıyor."))</p>
         <div class="cagri-dugmeler">
             <button type="button" class="dugme dugme-ana" data-tur="garson" disabled="@(!Model.Acik)">
@@ -453,6 +519,7 @@
                 <span>@Model.T("Hesap iste")</span>
             </button>
         </div>
+        }
         @if (Model.Isletme.Slug == DemoVeri.Slug || DemoPanel.DemoMu(Model.Isletme.Slug))
         {
             @* Demo: çağrının nereye düştüğünü misafir de görebilsin *@

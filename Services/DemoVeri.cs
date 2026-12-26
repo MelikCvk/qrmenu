@@ -21,7 +21,7 @@ public static class DemoVeri
         var garsonAnahtari = Anahtar.Uret(24);
         // Demo her saatte denenebilsin diye açılış/kapanış boş (her zaman açık)
         var isletmeId = (long)Veritabani.Calistir(b,
-            "INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Olusturma, Sablon, Karsilama) VALUES ($s, $a, $g, $o, 'vitrin', $k) RETURNING Id",
+            "INSERT INTO Isletme (Slug, Ad, GarsonAnahtari, Olusturma, Sablon, Karsilama, SiparisAcik) VALUES ($s, $a, $g, $o, 'vitrin', $k, 1) RETURNING Id",
             ("$s", Slug), ("$a", "Örnek Kafe"), ("$g", garsonAnahtari), ("$o", Saat.SimdiMs(zaman)), ("$k", Karsilama))!;
 
         var masalar = new List<(string Ad, string Anahtar)>();

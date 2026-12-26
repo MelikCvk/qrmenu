@@ -24,12 +24,18 @@
     </header>
 
     <main class="garson-icerik">
-        <h2 class="garson-baslik">Bekleyen · <span id="bekleyen-sayi">0</span></h2>
+        <section id="siparis-bolumu" hidden>
+            <h2 class="garson-baslik">Siparişler · <span id="siparis-sayi">0</span></h2>
+            <div id="siparis-acik" class="garson-liste siparis-izgara" aria-live="polite"></div>
+            <p class="garson-bos" id="siparis-bos">Açık sipariş yok</p>
+        </section>
+        <h2 class="garson-baslik">Bekleyen çağrılar · <span id="bekleyen-sayi">0</span></h2>
         <div id="acik" class="garson-liste" aria-live="polite"></div>
         <p class="garson-bos" id="acik-bos">Bekleyen çağrı yok</p>
 
         <h2 class="garson-baslik">Son 30 dakika</h2>
         <div id="biten" class="garson-liste"></div>
+        <div id="siparis-biten" class="garson-liste"></div>
     </main>
 
     <div class="garson-perde" id="perde">

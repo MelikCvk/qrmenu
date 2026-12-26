@@ -10,12 +10,14 @@ namespace QrMenu.Pages;
 ///   /{isletme}             genel menü (çağrı düğmesi yok)
 ///   /{isletme}/m/{anahtar} masaya özel QR: garson / hesap çağrısı açık
 /// </summary>
-public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik, EkCeviriServisi ekCeviri) : PageModel
+public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik, EkCeviriServisi ekCeviri, SiparisServisi siparisler) : PageModel
 {
     public Isletme Isletme { get; private set; } = null!;
     public Masa? Masa { get; private set; }
     public IReadOnlyList<MenuKategori> Kategoriler { get; private set; } = [];
     public bool Acik { get; private set; }
+    /// <summary>Masa QR'ından açıldı ve işletme masadan siparişi açtı: ürünlerde "Sepete ekle" görünür.</summary>
+    public bool Siparis { get; private set; }
     /// <summary>Türkiye saatiyle şu an (saate göre kategoriler için).</summary>
     public TimeOnly Simdi { get; private set; }
     public string Sablon { get; private set; } = Tema.VarsayilanSablon;
@@ -78,6 +80,7 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
         Renk = Tema.RenkVar(r) ? r! : Isletme.Renk;
         Simdi = Saat.YerelSaat(zaman);
         Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Simdi);
+        Siparis = Masa is not null && siparisler.AcikMi(Isletme.Id);
         Sayiliyor = !Onizleme && Isletme.Slug != DemoVeri.Slug && !DemoPanel.DemoMu(Isletme.Slug)
             && !HttpMethods.IsHead(Request.Method) && !Istatistik.SayilmazMi(Request) && !await SahibiMi();
         if (Sayiliyor) istatistik.Ziyaret(Isletme.Id, Masa is not null);

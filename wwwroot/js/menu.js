@@ -83,6 +83,173 @@
     };
     document.addEventListener("click", (e) => { if (e.target.closest("[data-olay='yorum']")) say("yorum"); });
 
+    // ---------- Masadan sipariş: sepet ----------
+    // Sepet bu sekmede (masa başına) saklanır; fiyat yalnızca gösterim içindir, sunucu güncel fiyatı kullanır.
+    let sepetDetay = null;
+    const sepetPencere = document.getElementById("sepet");
+    if (sepetPencere && typeof sepetPencere.showModal === "function") {
+        const $ = (id) => document.getElementById(id);
+        let M = {};
+        try { M = JSON.parse($("sepet-metin").textContent); } catch { M = {}; }
+        const sIsletme = sepetPencere.dataset.isletme, sMasa = sepetPencere.dataset.masa;
+        const acikMi = sepetPencere.dataset.acik === "1";
+        const SEPET = `sepet:${sIsletme}:${sMasa}`, SIPARIS = `siparis:${sIsletme}:${sMasa}`;
+        const tl = (k) => "₺" + (k % 100 === 0 ? (k / 100).toLocaleString("tr-TR") : (k / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        const oku = (a, v) => { try { return JSON.parse(sessionStorage.getItem(a)) || v; } catch { return v; } };
+        let sepet = oku(SEPET, []);
+        let siparisler = oku(SIPARIS, []); // [{id, durum, toplam, ozet}]
+        const kaydet = () => { try { sessionStorage.setItem(SEPET, JSON.stringify(sepet)); sessionStorage.setItem(SIPARIS, JSON.stringify(siparisler)); } catch { /* depolama yok */ } };
+        const cubuk = $("sepet-ac"), mesaj = $("sepet-mesaj"), gonder = $("sepet-gonder");
+        const yap = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin !== undefined) e.textContent = metin; return e; };
+
+        function cubukCiz() {
+            const adet = sepet.reduce((t, x) => t + x.n, 0);
+            const toplam = sepet.reduce((t, x) => t + x.n * x.f, 0);
+            $("sepet-sayi").textContent = adet;
+            $("sepet-cubuk-toplam").textContent = tl(toplam);
+            $("sepet-ozet").textContent = adet > 0 ? `${M.gor || "Sepeti gör"} · ${adet} ${M.urun || "ürün"}` : (M.gor || "Sepeti gör");
+            const acikSiparis = siparisler.some((x) => ["yeni", "hazirlaniyor", "hazir"].includes(x.durum));
+            cubuk.hidden = adet === 0 && siparisler.length === 0;
+            cubuk.classList.toggle("bekliyor", adet === 0 && acikSiparis);
+            if (adet === 0 && siparisler.length > 0) {
+                const son = siparisler[siparisler.length - 1];
+                $("sepet-ozet").textContent = `#${son.id} · ${M[son.durum] || son.durum}`;
+                $("sepet-cubuk-toplam").textContent = son.toplam || "";
+            }
+        }
+
+        function listeCiz() {
+            const ul = $("sepet-liste");
+            ul.replaceChildren(...sepet.map((x, i) => {
+                const li = yap("li", "m-sepet-satir");
+                const ad = yap("span", "m-sepet-ad", x.ad + (x.sg ? ` (${x.sg})` : ""));
+                const adet = yap("div", "m-adet");
+                const eksi = yap("button", "", "−"); eksi.type = "button"; eksi.setAttribute("aria-label", M.kaldir || "Kaldır");
+                const sayi = yap("output", "", String(x.n));
+                const arti = yap("button", "", "+"); arti.type = "button"; arti.disabled = x.n >= 20;
+                eksi.addEventListener("click", () => { x.n--; if (x.n <= 0) sepet.splice(i, 1); kaydet(); ciz(); });
+                arti.addEventListener("click", () => { if (x.n < 20) { x.n++; kaydet(); ciz(); } });
+                adet.append(eksi, sayi, arti);
+                li.append(ad, adet, yap("b", "", tl(x.n * x.f)));
+                return li;
+            }));
+            $("sepet-bos").hidden = sepet.length > 0;
+            $("sepet-toplam").textContent = tl(sepet.reduce((t, x) => t + x.n * x.f, 0));
+            gonder.hidden = sepet.length === 0;
+            gonder.disabled = !acikMi;
+            for (const id of ["sepet-not", "sepet-toplam"]) $(id).closest("label, p, textarea").hidden = sepet.length === 0;
+            $("sepet-not").hidden = sepet.length === 0;
+            document.querySelector(".m-sepet-not-etiket").hidden = sepet.length === 0;
+            document.querySelector(".m-sepet-ipucu").hidden = sepet.length === 0;
+            const sl = $("siparislerim-liste");
+            sl.replaceChildren(...siparisler.slice().reverse().map((x) => {
+                const li = yap("li", "durum-" + x.durum);
+                li.append(yap("span", "", `#${x.id} · ${x.ozet}`), yap("strong", "", M[x.durum] || x.durum));
+                return li;
+            }));
+            $("siparislerim").hidden = siparisler.length === 0;
+        }
+        const ciz = () => { cubukCiz(); listeCiz(); };
+
+        function mesajYaz(metin, tur) { mesaj.textContent = metin; mesaj.className = "cagri-mesaj" + (tur ? " " + tur : ""); }
+
+        // Ürün detayındaki "Sepete ekle"
+        let secili = null, adet = 1;
+        const adetYaz = () => { $("detay-adet").textContent = String(adet); $("detay-azalt").disabled = adet <= 1; $("detay-arttir").disabled = adet >= 20; };
+        $("detay-azalt").addEventListener("click", () => { if (adet > 1) adet--; adetYaz(); });
+        $("detay-arttir").addEventListener("click", () => { if (adet < 20) adet++; adetYaz(); });
+        sepetDetay = (urun, ek) => {
+            secili = { urun, ek };
+            adet = 1; adetYaz();
+            const kutu = $("detay-sepet-secenek"), liste = $("detay-sepet-secenekler");
+            const so = ek.so || [];
+            liste.replaceChildren(...so.map((o, i) => {
+                const l = yap("label", "m-secenek-radyo");
+                const r = document.createElement("input");
+                r.type = "radio"; r.name = "detay-porsiyon"; r.value = String(i);
+                if (so.length === 1) r.checked = true;
+                l.append(r, yap("span", "", (ek.s && ek.s[i] ? ek.s[i][0] : o[0])), yap("b", "", tl(o[1])));
+                return l;
+            }));
+            kutu.hidden = so.length === 0;
+            const d = $("detay-sepete-ekle");
+            d.textContent = M.sepete || "Sepete ekle";
+            d.disabled = !acikMi || !(ek.i > 0);
+        };
+        $("detay-sepete-ekle").addEventListener("click", () => {
+            if (!secili) return;
+            const { urun, ek } = secili;
+            const so = ek.so || [];
+            let s = "", sg = "", f = ek.f;
+            if (so.length > 0) {
+                const r = document.querySelector('input[name="detay-porsiyon"]:checked');
+                if (!r) { $("detay-sepet-secenek").classList.add("uyar"); setTimeout(() => $("detay-sepet-secenek").classList.remove("uyar"), 900); return; }
+                const i = Number(r.value);
+                s = so[i][0]; f = so[i][1]; sg = ek.s && ek.s[i] ? ek.s[i][0] : s;
+            }
+            const var_ = sepet.find((x) => x.u === ek.i && x.s === s);
+            if (var_) var_.n = Math.min(20, var_.n + adet);
+            else { if (sepet.length >= 30) return; sepet.push({ u: ek.i, s, sg, ad: urun.dataset.ad, f, n: adet }); }
+            kaydet(); ciz();
+            const d = $("detay-sepete-ekle");
+            d.textContent = "✓ " + (M.eklendi || "Sepete eklendi");
+            cubuk.classList.remove("zipla"); void cubuk.offsetWidth; cubuk.classList.add("zipla");
+            setTimeout(() => document.getElementById("detay")?.close(), 450);
+        });
+
+        cubuk.addEventListener("click", () => { mesajYaz("", null); listeCiz(); sepetPencere.showModal(); sepetPencere.scrollTop = 0; });
+        $("sepet-kapat").addEventListener("click", () => sepetPencere.close());
+        sepetPencere.addEventListener("click", (e) => { if (e.target === sepetPencere) sepetPencere.close(); });
+
+        gonder.addEventListener("click", async () => {
+            if (sepet.length === 0) return;
+            gonder.disabled = true;
+            try {
+                const y = await fetch("/api/siparis", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ isletme: sIsletme, masa: sMasa, not: $("sepet-not").value, kalemler: sepet.map((x) => ({ urun: x.u, secenek: x.s, adet: x.n })) })
+                });
+                const v = await y.json().catch(() => ({}));
+                if (y.ok) {
+                    siparisler.push({ id: v.id, durum: v.durum, toplam: v.toplam, ozet: sepet.map((x) => `${x.n}× ${x.ad}`).join(", ").slice(0, 80) });
+                    if (siparisler.length > 10) siparisler = siparisler.slice(-10);
+                    sepet = []; $("sepet-not").value = "";
+                    kaydet(); ciz();
+                    mesajYaz("✓ " + (M.gonderildi || "Siparişiniz alındı!"), "iyi");
+                    izle();
+                } else {
+                    mesajYaz(en || sozluk ? (M.hata || "Sipariş gönderilemedi.") : (v.hata || M.hata), "uyari");
+                }
+            } catch {
+                mesajYaz(M.baglanti || "İnternet bağlantınızı kontrol edip tekrar deneyin.", "uyari");
+            } finally {
+                gonder.disabled = !acikMi;
+            }
+        });
+
+        // Açık siparişlerin durumu 8 sn'de bir sorulur
+        let izleyici = null;
+        async function izle() {
+            clearTimeout(izleyici);
+            const aciklar = siparisler.filter((x) => ["yeni", "hazirlaniyor", "hazir"].includes(x.durum));
+            if (aciklar.length === 0) return;
+            if (!document.hidden) {
+                for (const x of aciklar) {
+                    try {
+                        const y = await fetch(`/api/siparis/${x.id}?isletme=${encodeURIComponent(sIsletme)}&masa=${encodeURIComponent(sMasa)}`, { cache: "no-store" });
+                        if (y.status === 404) { x.durum = "iptal"; continue; }
+                        if (y.ok) { const v = await y.json(); x.durum = v.durum; }
+                    } catch { /* sonra tekrar */ }
+                }
+                kaydet(); ciz();
+            }
+            izleyici = setTimeout(izle, 8000);
+        }
+        ciz();
+        izle();
+    }
+
     // ---------- Ürün detayı (karta ya da vitrine dokununca) ----------
     const detay = document.getElementById("detay");
     if (detay && typeof detay.showModal === "function") {
@@ -131,6 +298,7 @@
                 b.addEventListener("click", () => { detay.close(); ac(hedef); });
                 li.append(b);
             });
+            if (sepetDetay) sepetDetay(urun, ek);
             detay.showModal();
             detay.scrollTop = 0;
             const id = Number((urun.id || "").replace("u-", ""));

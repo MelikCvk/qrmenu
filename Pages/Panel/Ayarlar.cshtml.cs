@@ -3,8 +3,9 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Panel;
 
-public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta) : PanelSayfasi
+public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta, SiparisServisi siparisler) : PanelSayfasi
 {
+    public bool SiparisAcik => siparisler.AcikMi(IsletmeId);
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
     [BindProperty] public string Acilis { get; set; } = "";
@@ -85,6 +86,15 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         panel.CagriKaydet(IsletmeId, acik);
         MesajVer(acik ? "Garson çağrısı açıldı: masadaki QR menüde \"Garson çağır\" ve \"Hesap iste\" düğmeleri görünür."
                       : "Garson çağrısı kapatıldı: QR menü yalnızca menüyü gösterir.");
+        return RedirectToPage();
+    }
+
+    public IActionResult OnPostSiparis(bool acik)
+    {
+        if (acik && !menu.IsletmeBul(IsletmeId)!.CagriAcik) panel.CagriKaydet(IsletmeId, true); // siparişler garson ekranına düşer
+        siparisler.Ayarla(IsletmeId, acik);
+        MesajVer(acik ? "Masadan sipariş açıldı: masa QR'ını okutan misafir ürünleri sepete ekleyip sipariş verir; siparişler garson ekranına sesli düşer."
+                      : "Masadan sipariş kapatıldı. Menü ve garson çağrısı aynen çalışır.");
         return RedirectToPage();
     }
 
