@@ -1,6 +1,40 @@
 // QR Menü — misafir sayfası: arama, kategori vurgusu, garson / hesap çağrısı.
 (() => {
     "use strict";
+
+    // ---------- Anlık haber: açık sipariş ya da çağrı varken masadaki değişikliği sunucu bildirir ----------
+    const canliIsler = []; // { acik(): takip edilecek bir şey var mı, yenile() }
+    let canliCalisiyor = false;
+    const dur = (ms) => new Promise((r) => setTimeout(r, ms));
+    async function canliBasla(isletme, masa) {
+        if (canliCalisiyor) return;
+        canliCalisiyor = true;
+        let surum = "0";
+        while (canliIsler.some((x) => x.acik())) {
+            if (document.hidden) { await dur(1000); continue; }
+            const basladi = Date.now(), kes = new AbortController(), sure = setTimeout(() => kes.abort(), 30000);
+            let dinlen = 0;
+            try {
+                const y = await fetch(`/api/bekle?isletme=${encodeURIComponent(isletme)}&masa=${encodeURIComponent(masa)}&surum=${surum}`, { cache: "no-store", signal: kes.signal });
+                if (!y.ok) throw new Error(String(y.status));
+                const yeni = String((await y.json()).surum);
+                if (yeni !== surum) { surum = yeni; await Promise.all(canliIsler.filter((x) => x.acik()).map((x) => x.yenile())); }
+                else if (Date.now() - basladi < 1000) dinlen = 5000;
+            } catch { dinlen = 5000; /* aralıklı sorgu zaten sürüyor */ }
+            finally { clearTimeout(sure); }
+            if (dinlen) await dur(dinlen);
+        }
+        canliCalisiyor = false;
+    }
+    // Aynı iş üst üste binmesin: sürerken gelen istek, bitince bir kez daha çalıştırır
+    const sirali = (is) => {
+        let suruyor = null, yine = false;
+        return () => {
+            if (suruyor) { yine = true; return suruyor; }
+            suruyor = (async () => { try { do { yine = false; await is(); } while (yine); } finally { suruyor = null; } })();
+            return suruyor;
+        };
+    };
     const en = document.documentElement.lang === "en";
     // Ek dillerde (ar, de…) sunucu çevirileri bir JSON bloğuyla gönderir; yoksa Türkçe kalır
     let sozluk = null;
@@ -228,12 +262,14 @@
             }
         });
 
-        // Açık siparişlerin durumu 8 sn'de bir sorulur
+        // Açık siparişlerin durumu değişince hemen, haber gelmezse 8 sn'de bir sorulur
         let izleyici = null;
-        async function izle() {
+        const acikSiparisler = () => siparisler.filter((x) => ["yeni", "hazirlaniyor", "hazir"].includes(x.durum));
+        const izle = sirali(async () => {
             clearTimeout(izleyici);
-            const aciklar = siparisler.filter((x) => ["yeni", "hazirlaniyor", "hazir"].includes(x.durum));
+            const aciklar = acikSiparisler();
             if (aciklar.length === 0) return;
+            canliBasla(sIsletme, sMasa);
             if (!document.hidden) {
                 for (const x of aciklar) {
                     try {
@@ -245,7 +281,8 @@
                 kaydet(); ciz();
             }
             izleyici = setTimeout(izle, 8000);
-        }
+        });
+        canliIsler.push({ acik: () => acikSiparisler().length > 0, yenile: izle });
         ciz();
         izle();
     }
@@ -450,8 +487,12 @@
         else if (durum === "zamanasimi") mesajYaz(t("Çağrı yanıtsız kaldı. Tekrar deneyebilirsiniz.", "No one answered. Please try again."), "uyari");
     }
 
-    async function sor(tur, id) {
-        if (document.hidden) { takip[tur] = setTimeout(() => sor(tur, id), SORMA_ARALIGI); return; }
+    async function durumSor(tur) {
+        const id = sessionStorage.getItem(anahtar(tur));
+        if (!id) return;
+        clearTimeout(takip[tur]);
+        canliBasla(isletme, masa);
+        if (document.hidden) { takip[tur] = setTimeout(sor[tur], SORMA_ARALIGI); return; }
         try {
             const y = await fetch(`/api/cagri/${id}?isletme=${encodeURIComponent(isletme)}&masa=${encodeURIComponent(masa)}`, { cache: "no-store" });
             if (y.status === 404) { bitir(tur, null); return; }
@@ -461,14 +502,21 @@
                 else { bitir(tur, c.durum); return; }
             }
         } catch { /* bağlantı koptu; bir sonraki turda tekrar denenir */ }
-        takip[tur] = setTimeout(() => sor(tur, id), SORMA_ARALIGI);
+        takip[tur] = setTimeout(sor[tur], SORMA_ARALIGI);
     }
+
+    const sor = {};
+    Object.keys(dugmeler).forEach((tur) => {
+        sor[tur] = sirali(() => durumSor(tur));
+        canliIsler.push({ acik: () => !!takip[tur], yenile: sor[tur] });
+    });
 
     function izle(tur, c) {
         sessionStorage.setItem(anahtar(tur), String(c.id));
         goster(tur, c.durum);
         clearTimeout(takip[tur]);
-        takip[tur] = setTimeout(() => sor(tur, c.id), SORMA_ARALIGI);
+        takip[tur] = setTimeout(sor[tur], SORMA_ARALIGI);
+        canliBasla(isletme, masa);
     }
 
     async function cagir(tur) {
@@ -498,6 +546,6 @@
     Object.keys(dugmeler).forEach((tur) => {
         dugmeler[tur].addEventListener("click", () => cagir(tur));
         const kayitli = sessionStorage.getItem(anahtar(tur));
-        if (kayitli) { takip[tur] = -1; sor(tur, kayitli); }
+        if (kayitli) { takip[tur] = -1; sor[tur](); }
     });
 })();

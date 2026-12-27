@@ -17,11 +17,13 @@ public static class SiparisApi
     {
         var api = app.MapGroup("/api");
 
-        api.MapPost("/siparis", (SiparisIstegi istek, MenuDeposu menu, SiparisServisi siparisler) =>
+        api.MapPost("/siparis", (SiparisIstegi istek, MenuDeposu menu, SiparisServisi siparisler, Degisim degisim) =>
         {
             if (CagriApi.MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
                 return CagriApi.Hata(404, "Bu QR kod geçersiz ya da yenilenmiş. Lütfen masadaki güncel kodu okutun.");
-            return siparisler.Olustur(isletme, masa, istek.Kalemler, istek.Not) switch
+            var sonuc = siparisler.Olustur(isletme, masa, istek.Kalemler, istek.Not);
+            if (sonuc is SiparisSonucu.Olusturuldu) degisim.Bildir(isletme.Id, masa.Ad);
+            return sonuc switch
             {
                 SiparisSonucu.Olusturuldu o => Results.Json(Disari(o.Siparis), statusCode: 201),
                 SiparisSonucu.Bekle b => Results.Json(new { hata = $"Az önce sipariş verildi. {b.Saniye} sn sonra tekrar deneyin.", bekle = b.Saniye }, statusCode: 429),
@@ -39,16 +41,18 @@ public static class SiparisApi
         });
 
         var garson = api.MapGroup("/garson/{isletme}/siparisler").RequireRateLimiting(CagriApi.GarsonSiniri);
-        garson.MapPost("/{id:long}/ilerle", (string isletme, long id, HttpRequest r, MenuDeposu menu, SiparisServisi siparisler) =>
+        garson.MapPost("/{id:long}/ilerle", (string isletme, long id, HttpRequest r, MenuDeposu menu, SiparisServisi siparisler, Degisim degisim) =>
         {
             if (CagriApi.GarsonDogrula(menu, isletme, r) is not { } i) return CagriApi.Hata(401, "Garson anahtarı geçersiz.");
             var s = siparisler.Ilerle(i.Id, id);
+            if (s is not null) degisim.Bildir(i.Id, s.Masa);
             return s is null ? CagriApi.Hata(409, "Bu sipariş zaten kapanmış.") : Results.Json(Disari(s));
         });
-        garson.MapPost("/{id:long}/iptal", (string isletme, long id, HttpRequest r, MenuDeposu menu, SiparisServisi siparisler) =>
+        garson.MapPost("/{id:long}/iptal", (string isletme, long id, HttpRequest r, MenuDeposu menu, SiparisServisi siparisler, Degisim degisim) =>
         {
             if (CagriApi.GarsonDogrula(menu, isletme, r) is not { } i) return CagriApi.Hata(401, "Garson anahtarı geçersiz.");
             var s = siparisler.IptalEt(i.Id, id);
+            if (s is not null) degisim.Bildir(i.Id, s.Masa);
             return s is null ? CagriApi.Hata(409, "Bu sipariş zaten kapanmış.") : Results.Json(Disari(s));
         });
     }

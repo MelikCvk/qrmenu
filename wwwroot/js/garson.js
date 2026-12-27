@@ -1,10 +1,12 @@
-// QR Menü — garson ekranı. 3 sn'de bir çağrıları sorar; yeni çağrıda ses + titreşim.
+// QR Menü — garson ekranı. Değişikliği sunucu anında bildirir (dinle); yeni işte ses + titreşim.
 (() => {
     "use strict";
 
     const kok = document.getElementById("garson");
     const isletme = kok.dataset.isletme;
-    const SORMA_ARALIGI = 3000;
+    // Anlık bağlantı varken yalnız güvenlik ağı; bağlantı koparsa 3 sn'de bir sorulur
+    const ARALIK_ANLIK = 15000, ARALIK_YEDEK = 3000;
+    let anlik = false;
     const DEPO = `garson:${isletme}`;
     // Ekran türü: "" tek ekran, "mutfak" yalnız sipariş, "garson" çağrı + hazır siparişler, "istasyon" ayrı menünün ürünleri
     const ekran = kok.dataset.ekran || "";
@@ -233,7 +235,38 @@
         });
     }
 
+    // Aynı anda tek sorgu: sürerken gelen haber, bitince bir kez daha sordurur (eski yanıt yenisini ezmesin)
+    let soruyor = false, yineSor = false;
     async function sor() {
+        if (soruyor) { yineSor = true; return; }
+        soruyor = true;
+        try { do { yineSor = false; await listeyiSor(); } while (yineSor); }
+        finally { soruyor = false; }
+    }
+
+    // Sunucu, bir şey değişene kadar isteği açık tutar; yanıt gelince liste hemen yenilenir
+    async function dinle() {
+        let surum = "0";
+        for (;;) {
+            const basladi = Date.now(), kes = new AbortController(), sure = setTimeout(() => kes.abort(), 30000);
+            let dinlen = 0;
+            try {
+                if (!anahtar) throw new Error("anahtar yok");
+                const y = await istek(`/bekle?surum=${surum}`, { signal: kes.signal });
+                if (!y.ok) throw new Error(String(y.status));
+                const yeni = String((await y.json()).surum);
+                anlik = true;
+                if (yeni !== surum) { surum = yeni; sor(); }
+                else if (Date.now() - basladi < 1000) dinlen = ARALIK_YEDEK;
+            } catch {
+                if (anlik) { anlik = false; sor(); }
+                dinlen = ARALIK_YEDEK;
+            } finally { clearTimeout(sure); }
+            if (dinlen) await new Promise((r) => setTimeout(r, dinlen));
+        }
+    }
+
+    async function listeyiSor() {
         clearTimeout(zamanlayici);
         if (!anahtar) { anahtarYok(); return; }
         try {
@@ -251,11 +284,11 @@
             veri.acik.forEach((c) => gorulen.add(c.id));
             veri.siparis?.acik.forEach((s) => gorulenSiparis.add(`${s.id}:${ekran === "garson" ? s.durum : ""}`));
             ilkYukleme = false;
-            baglanti(true, "Bağlı · 3 sn'de bir yenileniyor");
+            baglanti(true, anlik ? "Bağlı · siparişler anında düşer" : "Bağlı · 3 sn'de bir yenileniyor");
         } catch {
             baglanti(false, "Bağlantı yok · yeniden deneniyor");
         }
-        zamanlayici = setTimeout(sor, SORMA_ARALIGI);
+        zamanlayici = setTimeout(sor, anlik ? ARALIK_ANLIK : ARALIK_YEDEK);
     }
 
     async function ilerle(id, dugme) {
@@ -278,4 +311,5 @@
     // Süreler ("3 dk") sorma aralığı dışında da güncel kalsın
     setInterval(() => { if (sonVeri) ciz(sonVeri); }, 30000);
     sor();
+    dinle();
 })();
