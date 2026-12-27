@@ -441,11 +441,53 @@ public sealed partial class HesapDeposu
         return sonuc;
     }
 
+    /// <summary>Tek kullanımlık (geçici) e-posta servisleri: bunlarla deneme açılmaz.</summary>
+    private static readonly HashSet<string> GeciciAlanlar = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "mailinator.com", "guerrillamail.com", "guerrillamail.net", "guerrillamail.org", "sharklasers.com", "grr.la", "10minutemail.com",
+        "10minutemail.net", "temp-mail.org", "tempmail.com", "tempmail.net", "tempmail.dev", "tempmailo.com", "temp-mail.io", "yopmail.com",
+        "yopmail.fr", "yopmail.net", "getnada.com", "nada.email", "dispostable.com", "maildrop.cc", "throwawaymail.com", "fakeinbox.com",
+        "trashmail.com", "trashmail.de", "mohmal.com", "emailondeck.com", "mintemail.com", "tempr.email", "discard.email", "mailnesia.com",
+        "moakt.com", "1secmail.com", "1secmail.org", "1secmail.net", "burnermail.io", "spamgourmet.com", "mytemp.email", "tempail.com",
+        "emailfake.com", "crazymailing.com", "inboxkitten.com", "mail.tm", "mailpoof.com", "dropmail.me", "minuteinbox.com", "tmpmail.org",
+        "tmpmail.net", "spambox.us", "mailcatch.com", "33mail.com", "harakirimail.com", "luxusmail.org", "emltmp.com", "linshiyouxiang.net",
+    };
+
+    public static bool GeciciEpostaMi(string eposta)
+    {
+        var at = eposta.LastIndexOf('@');
+        if (at < 0) return false;
+        var alan = eposta[(at + 1)..].Trim().TrimEnd('.');
+        return GeciciAlanlar.Contains(alan) || GeciciAlanlar.Any(g => alan.EndsWith("." + g, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Telefonun son 10 hanesi: "+90 532 123 45 67" ile "0532 123 45 67" aynı numaradır.</summary>
+    public static string TelefonAnahtari(string tel)
+    {
+        var r = new string(tel.Where(char.IsAsciiDigit).ToArray());
+        return r.Length > 10 ? r[^10..] : r;
+    }
+
+    /// <summary>Bu telefonla daha önce bir işletme açılmış mı (deneme bitmiş ya da silinmemiş olsa bile)?</summary>
+    public bool TelefonKullanildi(string tel)
+    {
+        var anahtar = TelefonAnahtari(tel);
+        if (anahtar.Length < 10) return false;
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = "SELECT Telefon FROM Isletme WHERE Telefon IS NOT NULL AND Telefon <> '' AND DemoBitis IS NULL";
+        using var r = k.ExecuteReader();
+        while (r.Read()) if (TelefonAnahtari(r.GetString(0)) == anahtar) return true;
+        return false;
+    }
+
+    public const string TelefonKullanildiMesaji = "Bu telefon numarasıyla daha önce bir hesap açılmış; ücretsiz deneme her işletmeye bir kez verilir. Giriş yapın ya da paket almak için bize yazın.";
+
     public static readonly TimeSpan BasvuruSuresi = TimeSpan.FromHours(24);
     /// <summary>Aynı e-postaya saatte en çok bu kadar onay e-postası gider (başkasının adresine e-posta yağdırılamasın).</summary>
     public const int SaatlikBasvuruSiniri = 3;
 
-    public sealed record DenemeBasvurusu(string IsletmeAdi, string AdSoyad, string Eposta, string Telefon);
+    public sealed record DenemeBasvurusu(string IsletmeAdi, string AdSoyad, string Eposta, string Telefon, bool Ileti = false);
 
     /// <summary>Başvuru sonucu: e-posta kayıtlıysa Kod null, KayitliHesap true (sayfa yine "e-postanızı kontrol edin" der).</summary>
     public sealed record BasvuruSonucu(string? Hata, string? Kod, bool KayitliHesap, string Eposta, string AdSoyad);
@@ -454,7 +496,10 @@ public sealed partial class HesapDeposu
     /// Deneme başvurusunu kaydeder; işletme AÇILMAZ. Onay bağlantısının kodunu yalnızca bir kez döndürür
     /// (veritabanında özeti durur). İşletme, bağlantı açılıp şifre belirlenince <see cref="DenemeOnayla"/> ile açılır.
     /// </summary>
-    public BasvuruSonucu DenemeBasvur(string? isletmeAdi, string? adSoyad, string? eposta, string? telefon)
+    public BasvuruSonucu DenemeBasvur(string? isletmeAdi, string? adSoyad, string? eposta, string? telefon) => DenemeBasvur(isletmeAdi, adSoyad, eposta, telefon, false);
+
+    /// <param name="ileti">Tanıtım e-postası onayı; hesap açılınca kullanıcıya işlenir.</param>
+    public BasvuruSonucu DenemeBasvur(string? isletmeAdi, string? adSoyad, string? eposta, string? telefon, bool ileti)
     {
         var ad = (isletmeAdi ?? "").Trim();
         var kisi = (adSoyad ?? "").Trim();
@@ -464,6 +509,8 @@ public sealed partial class HesapDeposu
         if (kisi.Length is < 3 or > 80) return Hata("Ad soyad 3–80 karakter olmalı.");
         if (e.Length > 120 || !EpostaDeseni().IsMatch(e)) return Hata("Geçerli bir e-posta adresi yazın.");
         if (TelefonHatasi(telefon, out var tel) is { } th) return Hata(th);
+        if (GeciciEpostaMi(e)) return Hata("Geçici (tek kullanımlık) e-posta adresleri kabul edilmiyor. Kendi e-posta adresinizi yazın; onay bağlantısı oraya gidecek.");
+        if (TelefonKullanildi(tel)) return Hata(TelefonKullanildiMesaji);
 
         var simdi = Saat.SimdiMs(_zaman);
         using var b = _db.Ac();
@@ -475,9 +522,9 @@ public sealed partial class HesapDeposu
 
         var kod = Anahtar.Uret(32);
         Veritabani.Calistir(b, """
-            INSERT INTO DenemeBasvuru (KodOzet, IsletmeAdi, AdSoyad, Eposta, Telefon, Olusturma, Son)
-            VALUES ($k, $a, $p, $e, $t, $o, $s)
-            """, ("$k", Sifre.KodOzeti(kod)), ("$a", ad), ("$p", kisi), ("$e", e), ("$t", tel), ("$o", simdi),
+            INSERT INTO DenemeBasvuru (KodOzet, IsletmeAdi, AdSoyad, Eposta, Telefon, Olusturma, Son, Ileti)
+            VALUES ($k, $a, $p, $e, $t, $o, $s, $il)
+            """, ("$il", ileti ? 1 : 0), ("$k", Sifre.KodOzeti(kod)), ("$a", ad), ("$p", kisi), ("$e", e), ("$t", tel), ("$o", simdi),
             ("$s", simdi + (long)BasvuruSuresi.TotalMilliseconds));
         _log.LogInformation("Deneme başvurusu alındı, onay bekliyor");
         return new(null, kod, false, e, kisi);
@@ -489,17 +536,18 @@ public sealed partial class HesapDeposu
         if (string.IsNullOrWhiteSpace(kod) || kod.Length > 80) return null;
         using var b = _db.Ac();
         using var k = b.CreateCommand();
-        k.CommandText = "SELECT IsletmeAdi, AdSoyad, Eposta, Telefon FROM DenemeBasvuru WHERE KodOzet = $k AND Son > $s";
+        k.CommandText = "SELECT IsletmeAdi, AdSoyad, Eposta, Telefon, Ileti FROM DenemeBasvuru WHERE KodOzet = $k AND Son > $s";
         k.Parameters.AddWithValue("$k", Sifre.KodOzeti(kod));
         k.Parameters.AddWithValue("$s", Saat.SimdiMs(_zaman));
         using var r = k.ExecuteReader();
-        return r.Read() ? new(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3)) : null;
+        return r.Read() ? new(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetInt64(4) == 1) : null;
     }
 
     /// <summary>E-posta onaylandı ve şifre belirlendi: işletme ve hesap şimdi açılır; bu e-postanın tüm başvuruları silinir.</summary>
     public KayitSonucu DenemeOnayla(string? kod, string? sifre, int gun)
     {
         if (Basvuru(kod) is not { } bv) return new KayitSonucu.Hatali("Onay bağlantısı geçersiz, kullanılmış ya da süresi dolmuş. Kayıt formunu yeniden doldurun.", true);
+        if (TelefonKullanildi(bv.Telefon)) return new KayitSonucu.Hatali(TelefonKullanildiMesaji, false); // aynı numarayla iki başvuru birden yapılmışsa
         var sonuc = DenemeAc(bv.IsletmeAdi, bv.AdSoyad, bv.Eposta, bv.Telefon, sifre, gun);
         if (sonuc is KayitSonucu.Basarili)
         {

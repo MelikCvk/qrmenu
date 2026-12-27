@@ -3871,3 +3871,6 @@ body.tema.yazi-caveat { --baslik: Caveat, cursive; }
 .ekran-karti:hover { border-color: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
 .ekran-karti strong { font-size: 16px; }
 .ekran-karti span { font-size: 13px; color: #57534e; }
+.alan-cift { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 12px; }
+.dugme-satiri { display: flex; flex-wrap: wrap; gap: 10px; }
+.dugme.kucuk { min-height: 32px; padding: 4px 12px; font-size: 13px; margin-left: 8px; vertical-align: middle; }

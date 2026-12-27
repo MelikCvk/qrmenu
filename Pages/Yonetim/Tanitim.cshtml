@@ -1,0 +1,59 @@
+@page
+@model QrMenu.Pages.Yonetim.TanitimModel
+@{ ViewData["Baslik"] = "Tanıtım e-postaları"; Model.TaslakYukle(); }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
+<div class="kutu">
+    <h1>Tanıtım e-postaları</h1>
+    <p class="panel-aciklama">Yalnız kayıtta ya da panelde <strong>onay kutusunu işaretleyen</strong> işletmelere gider. Her e-postaya gönderen adı ve <strong>tek tıkla ayrılma</strong> bağlantısı kendiliğinden eklenir; ayrılan bir daha listede çıkmaz. Onay ve retler tarihi ve IP'siyle saklanır.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    @if (!Model.EpostaHazir) { <p class="uyari-kutu bilgi"><span>E-posta gönderimi kurulu değil. <a href="/yonetim/eposta">Ayarlar → E-posta</a>'dan kurun; listeyi CSV ile yine indirebilirsiniz.</span></p> }
+    @if (Model.Gonderim.Toplam > 0)
+    {
+        <p class="uyari-kutu @(Model.Gonderim.Calisiyor ? "bilgi" : "iyi")" role="status">
+            “@Model.Gonderim.SonKonu”: @Model.Gonderim.Gonderilen / @Model.Gonderim.Toplam gönderildi@(Model.Gonderim.Hatali > 0 ? $", {Model.Gonderim.Hatali} hatalı" : "")@(Model.Gonderim.Calisiyor ? " · sürüyor…" : " · bitti").
+        </p>
+    }
+
+    <div class="siparis-ozet">
+        <div><span>Onay veren</span><strong>@Model.Izinliler.Count</strong></div>
+        <div><span>Tüm kullanıcılar</span><strong>@Model.Toplam</strong></div>
+    </div>
+
+    <h2 class="alan-baslik">Yeni e-posta</h2>
+    <form method="post" class="form">
+        <div class="alan"><label for="konu">Konu</label><input id="konu" asp-for="Konu" maxlength="120" placeholder="Yeni: Ayrı mutfak ve bar ekranları"></div>
+        <div class="alan"><label for="metin">Metin</label><textarea id="metin" asp-for="Metin" rows="8" maxlength="5000" placeholder="Paragrafları boş satırla ayırın. **kalın** yazabilirsiniz."></textarea><small>“Merhaba Ad Soyad,” başa kendiliğinden eklenir.</small></div>
+        <div class="alan-cift">
+            <div class="alan"><label for="dy">Düğme yazısı (isteğe bağlı)</label><input id="dy" asp-for="DugmeYazi" maxlength="40" placeholder="Paneli aç"></div>
+            <div class="alan"><label for="da">Düğme adresi</label><input id="da" asp-for="DugmeAdres" maxlength="300" placeholder="https://qrmenu.cevikpos.com/panel"></div>
+        </div>
+        <div class="alan"><label for="deneme">Önce kendinize deneme gönderin</label><input id="deneme" type="email" asp-for="DenemeAdresi" maxlength="120" placeholder="siz@ornek.com"></div>
+        <div class="dugme-satiri">
+            <button type="submit" asp-page-handler="Deneme" class="dugme dugme-cizgi">Bana deneme gönder</button>
+            <button type="submit" asp-page-handler="Gonder" class="dugme dugme-ana" data-onay="@Model.Izinliler.Count kişiye gönderilsin mi? Bu geri alınamaz.">@Model.Izinliler.Count kişiye gönder</button>
+        </div>
+    </form>
+
+    <h2 class="alan-baslik">Onay verenler <a class="dugme dugme-cizgi kucuk" href="?handler=Csv">CSV indir</a></h2>
+    <p class="panel-aciklama">CSV'yi Excel'de açabilir ya da kendi e-posta aracınıza (Mailchimp, Brevo…) aktarabilirsiniz. Dış araçtan gönderirken de ayrılma bağlantısı koymayı unutmayın.</p>
+    @if (Model.Izinliler.Count == 0) { <p class="panel-aciklama">Henüz onay veren yok.</p> }
+    else
+    {
+        <div class="tablo-kap">
+        <table class="tablo">
+            <thead><tr><th>İşletme</th><th>Ad soyad</th><th>E-posta</th><th>Onay</th></tr></thead>
+            <tbody>
+            @foreach (var k in Model.Izinliler)
+            {
+                <tr><td>@k.IsletmeAdi</td><td>@k.AdSoyad</td><td>@k.Eposta</td><td>@TanitimIzni.TarihYazisi(k.Tarih) · @TanitimIzni.KaynakAdi(k.Kaynak)</td></tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    }
+</div>
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

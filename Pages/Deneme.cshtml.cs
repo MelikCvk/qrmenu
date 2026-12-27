@@ -15,6 +15,7 @@ public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEposta
     [BindProperty] public string Eposta { get; set; } = "";
     [BindProperty] public string Telefon { get; set; } = "";
     [BindProperty] public bool Onay { get; set; }
+    [BindProperty] public bool Ileti { get; set; }
     /// <summary>Botlar için görünmez tuzak alan: doluysa hiçbir şey yapılmaz.</summary>
     [BindProperty] public string? Web { get; set; }
     public string? Hata { get; private set; }
@@ -34,7 +35,7 @@ public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEposta
         if (!string.IsNullOrEmpty(Web)) { GonderilenAdres = Eposta.Trim(); return Page(); } // bot: başarılı gibi görünür, hiçbir şey yapılmaz
         if (!Onay) { Hata = "Devam etmek için KVKK Aydınlatma Metni'ni onaylayın."; return Page(); }
 
-        var s = hesap.DenemeBasvur(IsletmeAdi, AdSoyad, Eposta, Telefon);
+        var s = hesap.DenemeBasvur(IsletmeAdi, AdSoyad, Eposta, Telefon, Ileti);
         if (s.Hata is not null) { Hata = s.Hata; return Page(); }
         if (s.Kod is { } kod) eposta.DenemeOnayi(s.Eposta, s.AdSoyad, IsletmeAdi.Trim(), kod);
         else if (s.KayitliHesap) eposta.HesapZatenVar(s.Eposta, s.AdSoyad);

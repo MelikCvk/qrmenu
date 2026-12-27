@@ -152,6 +152,16 @@
 
         @if (!Model.Demo)
         {
+        <section class="kutu" aria-labelledby="ileti-baslik" id="eposta-tercihi">
+            <h2 id="ileti-baslik">E-posta tercihi</h2>
+            <p class="panel-aciklama">Kampanya, indirim ve yeniliklerden e-postayla haberdar olun. Şifre ve ödeme gibi zorunlu e-postalar bu ayardan bağımsızdır.</p>
+            <form method="post" asp-page-handler="Ileti" class="form">
+                <input type="hidden" name="acik" value="@(Model.IletiIzni ? "false" : "true")">
+                <p><strong>Durum: @(Model.IletiIzni ? "Kampanya e-postaları açık" : "Kampanya e-postaları kapalı")</strong></p>
+                <button type="submit" class="dugme @(Model.IletiIzni ? "dugme-cizgi" : "dugme-ana")">@(Model.IletiIzni ? "Kampanya e-postalarını kapat" : "Kampanya e-postalarını aç")</button>
+            </form>
+        </section>
+
         <section class="kutu" aria-labelledby="sifre-baslik">
             <h2 id="sifre-baslik">Şifre değiştir</h2>
             @if (Model.SifreHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.SifreHata</p> }

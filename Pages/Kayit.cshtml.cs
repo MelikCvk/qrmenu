@@ -5,13 +5,14 @@ using QrMenu.Services;
 namespace QrMenu.Pages;
 
 /// <summary>İşletme sahibi, yöneticinin verdiği kayıt anahtarıyla hesabını açar.</summary>
-public class KayitModel(HesapDeposu hesap, KayitSiniri sinir) : PageModel
+public class KayitModel(HesapDeposu hesap, KayitSiniri sinir, TanitimIzni tanitim) : PageModel
 {
     [BindProperty(SupportsGet = true)] public string Anahtar { get; set; } = "";
     [BindProperty] public string AdSoyad { get; set; } = "";
     [BindProperty] public string Eposta { get; set; } = "";
     [BindProperty] public string Sifre { get; set; } = "";
     [BindProperty] public string SifreTekrar { get; set; } = "";
+    [BindProperty] public bool Ileti { get; set; }
     public string? IsletmeAdi { get; private set; }
     public string? Hata { get; private set; }
 
@@ -35,6 +36,7 @@ public class KayitModel(HesapDeposu hesap, KayitSiniri sinir) : PageModel
         {
             case KayitSonucu.Basarili b:
                 sinir.Sinir.Temizle(ip);
+                if (Ileti) tanitim.Ayarla(b.Kullanici.Id, true, "kayit", ip);
                 await Oturum.IsletmeGirisi(HttpContext, b.Kullanici, hatirla: true);
                 TempData["Hosgeldin"] = true;
                 return Redirect("/panel");

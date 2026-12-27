@@ -1,0 +1,28 @@
+@page "/ileti/ret"
+@model IletiRetModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "E-posta aboneliği";
+    ViewData["Gizli"] = true;
+}
+<div class="kutu dar">
+    <h1>Kampanya e-postaları</h1>
+    @if (Model.Tamam)
+    {
+        <p class="uyari-kutu iyi" role="status">Tamam, artık size kampanya e-postası göndermeyeceğiz.</p>
+        <p class="panel-aciklama">Hesabınızla ilgili zorunlu e-postalar (şifre, ödeme) gelmeye devam eder. Fikrinizi değiştirirseniz Panel → İşletme bilgileri → E-posta tercihi'nden yeniden açabilirsiniz.</p>
+    }
+    else if (!Model.Gecerli)
+    {
+        <p class="uyari-kutu hata" role="alert">Bu bağlantı geçersiz. Panelinize girip İşletme bilgileri → E-posta tercihi'nden kapatabilirsiniz.</p>
+    }
+    else
+    {
+        <p class="panel-aciklama">Kampanya, indirim ve yenilik e-postalarını artık almak istemiyor musunuz?</p>
+        <form method="post" class="form">
+            <input type="hidden" name="k" value="@Model.Kod">
+            <button type="submit" class="dugme dugme-ana">Evet, e-posta listesinden çık</button>
+        </form>
+    }
+    <p class="panel-aciklama"><a href="/giris">Panele giriş</a></p>
+</div>

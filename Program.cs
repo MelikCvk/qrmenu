@@ -35,6 +35,8 @@ builder.Services.AddSingleton<CagriServisi>();
 builder.Services.AddSingleton<GorselHavuzu>();
 builder.Services.AddSingleton<AltMenuDeposu>();
 builder.Services.AddSingleton<GoogleGirisi>();
+builder.Services.AddSingleton<TanitimIzni>();
+builder.Services.AddSingleton<TanitimGonderimi>();
 builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();

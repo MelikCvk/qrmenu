@@ -8,7 +8,7 @@ namespace QrMenu.Pages;
 /// E-postadaki onay bağlantısı: şifre belirlenince işletme ve hesap açılır. Bağlantıyı açmak (GET) hiçbir şey değiştirmez;
 /// e-posta güvenlik tarayıcıları bağlantıyı önceden açsa da kod harcanmaz.
 /// </summary>
-public class DenemeOnayModel(HesapDeposu hesap, SistemAyarlari ayarlar, KayitSiniri sinir) : PageModel
+public class DenemeOnayModel(HesapDeposu hesap, SistemAyarlari ayarlar, KayitSiniri sinir, TanitimIzni tanitim) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "k")] public string Kod { get; set; } = "";
     [BindProperty] public string Sifre { get; set; } = "";
@@ -35,6 +35,7 @@ public class DenemeOnayModel(HesapDeposu hesap, SistemAyarlari ayarlar, KayitSin
         switch (hesap.DenemeOnayla(Kod, Sifre, ayarlar.DenemeGunu))
         {
             case KayitSonucu.Basarili b:
+                if (Basvuru.Ileti) tanitim.Ayarla(b.Kullanici.Id, true, "deneme", ip); // onay başvuruda verildi, e-posta artık doğrulandı
                 await Oturum.IsletmeGirisi(HttpContext, b.Kullanici, hatirla: true);
                 TempData["Hosgeldin"] = true;
                 return Redirect("/panel");

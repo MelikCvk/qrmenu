@@ -3,9 +3,10 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Panel;
 
-public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta, SiparisServisi siparisler) : PanelSayfasi
+public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta, SiparisServisi siparisler, TanitimIzni tanitim) : PanelSayfasi
 {
     public bool SiparisAcik => siparisler.AcikMi(IsletmeId);
+    public bool IletiIzni => !Demo && tanitim.IzinVarMi(Oturum.KullaniciId(User));
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
     [BindProperty] public string Acilis { get; set; } = "";
@@ -79,6 +80,14 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         panel.GarsonAnahtariYenile(IsletmeId);
         MesajVer("Garson bağlantısı yenilendi. Eski bağlantıyla açık ekranlar çalışmayı bıraktı; yeni bağlantıyı personelinizle paylaşın.");
         return Redirect("/panel");
+    }
+
+    public IActionResult OnPostIleti(bool acik)
+    {
+        if (Demo) return RedirectToPage();
+        tanitim.Ayarla(Oturum.KullaniciId(User), acik, "panel", Oturum.Ip(HttpContext));
+        MesajVer(acik ? "Teşekkürler! Kampanya ve yenilikleri e-postayla göndereceğiz." : "Tamam, artık kampanya e-postası göndermeyeceğiz. Hesabınızla ilgili zorunlu e-postalar (şifre, ödeme) gelmeye devam eder.");
+        return RedirectToPage();
     }
 
     public IActionResult OnPostCagri(bool acik)

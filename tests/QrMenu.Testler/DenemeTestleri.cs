@@ -200,4 +200,45 @@ public sealed class DenemeTestleri : IDisposable
         _hesap.IsletmeEkle("Deneme", "deneme", out var hata);
         Assert.NotNull(hata);
     }
+
+    [Fact]
+    public void Gecici_eposta_ve_ayni_telefonla_ikinci_deneme_acilmaz()
+    {
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "x@mailinator.com", "0532 111 22 33").Hata);
+        Assert.NotNull(_hesap.DenemeBasvur("Çınar", "Ayşe Çınar", "x@eu.yopmail.com", "0532 111 22 33").Hata);
+        Assert.False(HesapDeposu.GeciciEpostaMi("ayse@gmail.com"));
+        Assert.IsType<KayitSonucu.Basarili>(Ac(tel: "0532 999 88 77"));
+        // aynı numara başka yazımla: +90 ...
+        var b = _hesap.DenemeBasvur("Başka Kafe", "Veli Can", "veli@example.com", "+90 (532) 999-88-77");
+        Assert.Equal(HesapDeposu.TelefonKullanildiMesaji, b.Hata);
+        Assert.Null(_hesap.DenemeBasvur("Başka Kafe", "Veli Can", "veli@example.com", "0533 000 00 00").Hata);
+    }
+
+    [Fact]
+    public void Tanitim_izni_kayit_ret_ve_kanit()
+    {
+        var k = Assert.IsType<KayitSonucu.Basarili>(Ac()).Kullanici;
+        var koruma = new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider();
+        var izin = new TanitimIzni(_db, _zaman, koruma);
+        Assert.False(izin.IzinVarMi(k.Id));
+        Assert.Empty(izin.Izinliler());
+        izin.Ayarla(k.Id, true, "kayit", "1.2.3.4");
+        var kisi = Assert.Single(izin.Izinliler());
+        Assert.Equal("ali@example.com", kisi.Eposta);
+        Assert.Contains("ali@example.com", System.Text.Encoding.UTF8.GetString(izin.Csv()));
+        var kod = izin.RetKodu(k.Id);
+        Assert.Equal(k.Id, izin.RetCoz(kod));
+        Assert.Null(izin.RetCoz("uydurma"));
+        izin.Ayarla(k.Id, false, "eposta", "5.6.7.8");
+        Assert.Empty(izin.Izinliler());
+        using var b = _db.Ac();
+        using var c = b.CreateCommand();
+        c.CommandText = "SELECT COUNT(*) FROM IletiIzniKaydi WHERE KullaniciId = " + k.Id;
+        Assert.Equal(2L, (long)c.ExecuteScalar()!);
+        // Deneme başvurusundaki onay saklanır
+        var bv = _hesap.DenemeBasvur("Çınar Kahve", "Ayşe Çınar", "ayse@example.com", "0532 111 22 33", true);
+        Assert.True(_hesap.Basvuru(bv.Kod)!.Ileti);
+        Assert.Null(TanitimGonderimi.Denetle("Konu", "Yeterince uzun metin", "", ""));
+        Assert.NotNull(TanitimGonderimi.Denetle("Konu", "Yeterince uzun metin", "Aç", "http://x"));
+    }
 }

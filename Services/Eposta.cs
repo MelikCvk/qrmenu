@@ -308,12 +308,24 @@ public sealed class SistemEpostalari(IEpostaGonderici gonderici, AlanAdlari alan
                 ("Panele git", Ana + "/panel"), ["Teşekkür ederiz!"], null)));
     }
 
+    /// <summary>Tanıtım/kampanya e-postası (ticari ileti): gönderen kimliği ve tek tıkla ret bağlantısı her zaman eklenir.</summary>
+    public async Task Tanitim(string alici, string adSoyad, string konu, string metin, string? dugmeYazi, string? dugmeAdres, string retKodu)
+    {
+        var ret = $"{Ana}/ileti/ret?k={Uri.EscapeDataString(retKodu)}";
+        var paragraflar = metin.Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        paragraflar.Insert(0, $"Merhaba **{adSoyad}**,");
+        (string, string)? dugme = string.IsNullOrWhiteSpace(dugmeYazi) || string.IsNullOrWhiteSpace(dugmeAdres) ? null : (dugmeYazi.Trim(), dugmeAdres.Trim());
+        var alt = $"Bu e-postayı {MarkaAdi} kampanya ve yenilik bildirimlerine onay verdiğiniz için aldınız. Almak istemiyorsanız tek tıkla ayrılabilirsiniz: {ret}";
+        var duz = $"Merhaba {adSoyad},\n\n{metin.Trim()}\n\n{(dugme is { } d ? $"{d.Item1}: {d.Item2}\n\n" : "")}—\n{alt}";
+        await gonderici.Gonder(alici, konu.Trim(), duz, EpostaSablonu.Html(MarkaAdi, Logo, konu.Trim(), paragraflar, dugme, altNot: alt));
+    }
+
     public async Task Deneme(string alici, CancellationToken iptal) => await gonderici.Gonder(alici, "Deneme e-postası",
         "E-posta gönderimi çalışıyor. Müşterileriniz \"Şifremi unuttum\" ile kendi şifrelerini yenileyebilir.",
         EpostaSablonu.Html(MarkaAdi, Logo, "E-posta gönderimi çalışıyor ✓",
             ["Müşterileriniz giriş sayfasındaki **“Şifremi unuttum”** ile şifrelerini artık kendileri yenileyebilir."]), iptal);
 
-    private static readonly TimeZoneInfo TurkiyeSaati =
+    internal static readonly TimeZoneInfo TurkiyeSaati =
         TimeZoneInfo.TryFindSystemTimeZoneById("Europe/Istanbul", out var tz) ? tz
         : TimeZoneInfo.TryFindSystemTimeZoneById("Turkey Standard Time", out tz) ? tz
         : TimeZoneInfo.CreateCustomTimeZone("TRT", TimeSpan.FromHours(3), "TRT", "TRT");

@@ -95,6 +95,7 @@ public sealed class Veritabani
         if (surum < 25) Adim(b, 25, V25);
         if (surum < 26) Adim(b, 26, V26);
         if (surum < 27) Adim(b, 27, V27);
+        if (surum < 28) Adim(b, 28, V28);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -434,6 +435,24 @@ public sealed class Veritabani
             Olusturma   INTEGER NOT NULL,
             UNIQUE (IsletmeId, Kod)
         );
+        """;
+
+    // Tanıtım e-postası izni (ticari elektronik ileti onayı) ve onay/ret geçmişi (kanıt)
+    private const string V28 = """
+        ALTER TABLE Kullanici ADD COLUMN Ileti INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE Kullanici ADD COLUMN IletiTarih INTEGER NULL;
+        ALTER TABLE Kullanici ADD COLUMN IletiKaynak TEXT NOT NULL DEFAULT '';
+        ALTER TABLE DenemeBasvuru ADD COLUMN Ileti INTEGER NOT NULL DEFAULT 0;
+        CREATE TABLE IletiIzniKaydi (
+            Id          INTEGER PRIMARY KEY,
+            KullaniciId INTEGER NOT NULL,
+            Eposta      TEXT    NOT NULL,
+            Onay        INTEGER NOT NULL,               -- 1 onay, 0 ret
+            Kaynak      TEXT    NOT NULL,               -- kayit / deneme / panel / eposta
+            Ip          TEXT    NOT NULL DEFAULT '',
+            Tarih       INTEGER NOT NULL
+        );
+        CREATE INDEX IX_IletiIzniKaydi_Kullanici ON IletiIzniKaydi (KullaniciId);
         """;
 
     private const string V8 = """
