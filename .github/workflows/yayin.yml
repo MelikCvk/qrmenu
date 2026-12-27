@@ -80,13 +80,15 @@ jobs:
           # güvenlik duvarı kısa sürede çok bağlantı görünce IP'yi bir süre engelleyip zaman aşımına düşürüyordu).
           AYAR="set ftp:ssl-force true; set ssl:verify-certificate no; set ftp:passive-mode true; set net:timeout 30; set net:max-retries 4; set net:reconnect-interval-base 15; set net:reconnect-interval-multiplier 2; set xfer:clobber on"
           case "$FTP_SERVER" in ftp://*) FTP_URL="$FTP_SERVER" ;; *) FTP_URL="ftp://$FTP_SERVER" ;; esac
-          oturum() { lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "$AYAR; set cmd:fail-exit $1; source $2; bye" "$FTP_SERVER"; }
+          # SURE: bu bağlantı en çok kaç saniye sürebilir (0 = sınırsız). Sunucu bazen ilk bağlantıyı yanıtsız bekletiyor;
+          # süre sınırı olmazsa iş 30 dk boyunca takılı kalıyordu. Sınırla takılan bağlantı kesilir ve "tekrar" yeniden dener.
+          oturum() { timeout "${SURE:-0}" lftp -u "$FTP_USERNAME,$FTP_PASSWORD" -e "$AYAR; set cmd:fail-exit $1; source $2; bye" "$FTP_SERVER"; }
           tekrar() { for i in 1 2 3; do "$@" && return 0; if [ "$i" -lt 3 ]; then echo "Bağlantı denemesi $i olmadı, $((i * 45)) sn sonra tekrar..." >&2; sleep $((i * 45)); fi; done; return 1; }
 
           # 1. bağlantı: kökü listele, son yayının özetini ve bakım sayfasını indir (yoksa sorun değil)
           rm -f kok.txt eski-ozet.txt bakim.htm
           printf 'cls -1 / > kok.txt\nget /%s/yayin-ozet.txt -o eski-ozet.txt\nget /%s/App_Data/bakim.htm -o bakim.htm\necho bitti\n' "$FTP_KLASORU" "$FTP_KLASORU" > bilgi.lftp
-          bilgi_al() { rm -f kok.txt; oturum no bilgi.lftp && [ -s kok.txt ]; }
+          bilgi_al() { rm -f kok.txt; SURE=90 oturum no bilgi.lftp && [ -s kok.txt ]; }
           tekrar bilgi_al || { echo "::error::FTP'ye bağlanılamadı (sunucu cevap vermiyor ya da kullanıcı adı / şifre yanlış)."; exit 1; }
           [ -s kok.txt ] || { echo "::error::FTP kökü okunamadı."; exit 1; }
           echo "FTP kökü:"; tr -d '\r' < kok.txt | sed 's|^/||; s|/$||; s/^/  /'
@@ -134,7 +136,7 @@ jobs:
           # 3. bağlantı: sunucudaki boyutlar yerel dosyalarla aynı mı? Yarım kalan varsa yeniden yükle (en fazla 3 tur)
           eksikleri_bul() {
             printf 'find -l %s > uzak.txt\necho bitti\n' "$(q "$SITE_DIR")" > liste.lftp
-            rm -f uzak.txt; tekrar oturum no liste.lftp && [ -s uzak.txt ] || { echo "::error::Sunucudaki dosyalar listelenemedi."; exit 1; }
+            rm -f uzak.txt; SURE=180 tekrar oturum no liste.lftp && [ -s uzak.txt ] || { echo "::error::Sunucudaki dosyalar listelenemedi."; exit 1; }
             # Satır: izinler [sahip] boyut YYYY-AA-GG SS:DD:SS yol  → boyutu tarihin hemen önündeki alandan al (liste biçimi sunucuya göre değişebilir)
             awk -v kok="$SITE_DIR" '{ for (i = 2; i <= NF; i++) if ($i ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) break; if (i > NF || i + 2 > NF) next;
               yol = $0; for (j = 0; j < i + 1; j++) sub(/^[^ ]+ +/, "", yol); if (yol ~ /\/$/) next; sub("^" kok, "", yol); print $(i - 1) "\t" yol }' uzak.txt | sort -t$'\t' -k2 > uzak-boyut.txt
