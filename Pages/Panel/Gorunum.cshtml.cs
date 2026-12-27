@@ -12,6 +12,8 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Sablon { get; set; } = Tema.VarsayilanSablon;
     [BindProperty] public string Renk { get; set; } = Tema.VarsayilanRenk;
+    [BindProperty] public string OzelRenk { get; set; } = "#0f766e";
+    [BindProperty] public string Yazi { get; set; } = "";
     [BindProperty] public string? Karsilama { get; set; }
     [BindProperty] public bool Ingilizce { get; set; }
     [BindProperty] public string? KarsilamaEn { get; set; }
@@ -28,6 +30,8 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
         (Sablon, Renk, Karsilama, Ingilizce, KarsilamaEn) = (Isletme.Sablon, Isletme.Renk, Isletme.Karsilama, Isletme.Ingilizce, Isletme.KarsilamaEn);
         EkDiller = [.. Isletme.EkDilListesi];
         KapakKategori = Isletme.KapakKategori;
+        if (Isletme.OzelRenk.Length > 0) OzelRenk = Isletme.OzelRenk;
+        Yazi = Isletme.Yazi;
     }
 
     public IActionResult OnPost()
@@ -36,13 +40,13 @@ public class GorunumModel(PanelDeposu panel, MenuDeposu menu, GorselDeposu gorse
         Eksik = ceviri.Eksikler(IsletmeId);
         // Karşılama değişti, İngilizcesine dokunulmadı: eski çeviri silinir, otomatik yeniden çevrilir
         if ((Karsilama ?? "").Trim() != Isletme.Karsilama && (KarsilamaEn ?? "").Trim() == Isletme.KarsilamaEn) KarsilamaEn = "";
-        Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama) ?? panel.DilKaydet(IsletmeId, Ingilizce, KarsilamaEn);
+        Hata = panel.GorunumKaydet(IsletmeId, Sablon, Renk, OzelRenk, Yazi) ?? panel.KarsilamaKaydet(IsletmeId, Karsilama) ?? panel.DilKaydet(IsletmeId, Ingilizce, KarsilamaEn);
         if (Hata is not null) return Page();
         panel.EkDilKaydet(IsletmeId, EkDiller);
         panel.KapakKategoriKaydet(IsletmeId, KapakKategori);
         var s = Tema.Sablonlar.First(x => x.Kod == Sablon).Ad;
-        var r = Tema.Renkler.First(x => x.Kod == Renk).Ad;
-        MesajVer($"Menünüz artık “{s}” şablonunda, {r.ToLower(new System.Globalization.CultureInfo("tr-TR"))} renkte.");
+        var r = Tema.Renkler.FirstOrDefault(x => x.Kod == Renk)?.Ad ?? "Özel";
+        MesajVer($"Menünüz artık “{s}” şablonunda, {r.ToLower(new System.Globalization.CultureInfo("tr-TR"))} renkte" + (Yazi.Length > 0 ? $", {Tema.Yazilar.First(y => y.Kod == Yazi).Ad} yazı tipiyle." : "."));
         return RedirectToPage();
     }
 

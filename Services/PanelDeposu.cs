@@ -298,9 +298,22 @@ public sealed class PanelDeposu(Veritabani db)
 
     public string? GorunumKaydet(long isletmeId, string? sablon, string? renk)
     {
-        if (!Tema.SablonVar(sablon) || !Tema.RenkVar(renk)) return "Geçersiz şablon ya da renk.";
+        if (!Tema.SablonVar(sablon) || !Tema.RenkVar(renk) || renk == Tema.OzelRenkKodu) return "Geçersiz şablon ya da renk.";
         using var b = db.Ac();
         Calistir(b, "UPDATE Isletme SET Sablon = $s, Renk = $r WHERE Id = $i", ("$s", sablon), ("$r", renk), ("$i", isletmeId));
+        return null;
+    }
+
+    /// <summary>Şablon, renk (hazır ya da "ozel" + hex) ve başlık yazı tipi ('' = şablonun kendi yazısı).</summary>
+    public string? GorunumKaydet(long isletmeId, string? sablon, string? renk, string? ozelRenk, string? yazi)
+    {
+        if (!Tema.SablonVar(sablon) || !Tema.RenkVar(renk)) return "Geçersiz şablon ya da renk.";
+        var hex = Tema.OzelRenkTemizle(ozelRenk);
+        if (renk == Tema.OzelRenkKodu && hex is null) return "Özel renk için bir renk seçin.";
+        if (!string.IsNullOrEmpty(yazi) && !Tema.YaziVar(yazi)) return "Geçersiz yazı tipi.";
+        using var b = db.Ac();
+        Calistir(b, "UPDATE Isletme SET Sablon = $s, Renk = $r, OzelRenk = $o, Yazi = $y WHERE Id = $i",
+            ("$s", sablon), ("$r", renk), ("$o", hex ?? ""), ("$y", yazi ?? ""), ("$i", isletmeId));
         return null;
     }
 

@@ -213,6 +213,7 @@ app.MapRazorPages();
 CagriApi.Esle(app);
 QrMenu.Api.SiparisApi.Esle(app);
 QrMenu.Api.OlayApi.Esle(app);
+QrMenu.Api.StilApi.Esle(app);
 
 // Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir
 app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>

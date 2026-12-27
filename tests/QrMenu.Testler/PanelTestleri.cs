@@ -187,6 +187,36 @@ public sealed class PanelTestleri : IDisposable
         Assert.Equal(("sade", "turuncu"), (_menu.IsletmeBul(_b)!.Sablon, _menu.IsletmeBul(_b)!.Renk));
     }
 
+    [Fact]
+    public void Ozel_renk_ve_yazi_tipi_kaydedilir()
+    {
+        Assert.NotNull(_panel.GorunumKaydet(_a, "gece", "ozel", "", ""));           // renk seçilmedi
+        Assert.NotNull(_panel.GorunumKaydet(_a, "gece", "ozel", "#12345", ""));     // bozuk hex
+        Assert.NotNull(_panel.GorunumKaydet(_a, "gece", "bordo", "", "comic"));     // bilinmeyen yazı
+        Assert.NotNull(_panel.GorunumKaydet(_a, "gece", "ozel"));                   // eski imza özel rengi kabul etmez
+        Assert.Null(_panel.GorunumKaydet(_a, "gece", "ozel", "#1A7F5A", "playfair"));
+        var i = _menu.IsletmeBul(_a)!;
+        Assert.Equal(("ozel", "#1a7f5a", "playfair"), (i.Renk, i.OzelRenk, i.Yazi));
+        Assert.Null(_panel.GorunumKaydet(_a, "sade", "zeytin", null, ""));
+        i = _menu.IsletmeBul(_a)!;
+        Assert.Equal(("zeytin", ""), (i.Renk, i.Yazi));
+    }
+
+    [Theory]
+    [InlineData("#fde047")] // çok açık sarı
+    [InlineData("#ffffff")]
+    [InlineData("#000000")]
+    [InlineData("#1a7f5a")]
+    public void Ozel_renk_her_zeminde_okunur(string hex)
+    {
+        var css = Tema.OzelRenkCss(hex);
+        var m = System.Text.RegularExpressions.Regex.Matches(css, "--(v|v-gece): (#[0-9a-f]{6})");
+        Assert.True(Tema.Kontrast(m[0].Groups[2].Value, "#ffffff") >= 4.5, css);
+        Assert.True(Tema.Kontrast(m[1].Groups[2].Value, "#12100e") >= 4.5, css);
+        Assert.Null(Tema.OzelRenkTemizle("red"));
+        Assert.Null(Tema.OzelRenkTemizle("#12g456"));
+    }
+
     [Theory]
     [InlineData("yok", "turuncu")]
     [InlineData("kart", "pembe")]

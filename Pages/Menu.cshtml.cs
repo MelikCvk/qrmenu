@@ -22,6 +22,9 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
     public TimeOnly Simdi { get; private set; }
     public string Sablon { get; private set; } = Tema.VarsayilanSablon;
     public string Renk { get; private set; } = Tema.VarsayilanRenk;
+    /// <summary>Renk "ozel" iken kullanılan renk (#rrggbb) ve başlık yazı tipi ('' = şablonun).</summary>
+    public string OzelRenk { get; private set; } = "";
+    public string Yazi { get; private set; } = "";
     /// <summary>Paneldeki "Görünüm" önizlemesi: ?sablon=gece&amp;renk=bordo kaydetmeden gösterir.</summary>
     public bool Onizleme { get; private set; }
     public IReadOnlyList<Kampanya> Kampanyalar { get; private set; } = [];
@@ -78,6 +81,11 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
         Onizleme = Tema.SablonVar(s) || Tema.RenkVar(r);
         Sablon = Tema.SablonVar(s) ? s! : Isletme.Sablon;
         Renk = Tema.RenkVar(r) ? r! : Isletme.Renk;
+        string? oz = Request.Query["ozel"], yz = Request.Query["yazi"];
+        OzelRenk = Tema.OzelRenkTemizle(oz) ?? Isletme.OzelRenk;
+        Yazi = yz is not null && (yz == "" || Tema.YaziVar(yz)) ? yz : Isletme.Yazi;
+        Onizleme |= oz is not null || yz is not null;
+        if (Renk == Tema.OzelRenkKodu && OzelRenk.Length == 0) Renk = Tema.VarsayilanRenk;
         Simdi = Saat.YerelSaat(zaman);
         Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Simdi);
         Siparis = Masa is not null && siparisler.AcikMi(Isletme.Id);
@@ -151,7 +159,7 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
     public string DilAdresi(string dil)
     {
         var q = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(Request.QueryString.Value)
-            .Where(p => p.Key is "sablon" or "renk").ToDictionary(p => p.Key, p => (string?)p.Value.ToString());
+            .Where(p => p.Key is "sablon" or "renk" or "ozel" or "yazi").ToDictionary(p => p.Key, p => (string?)p.Value.ToString());
         if (dil != "tr") q["dil"] = dil;
         return Microsoft.AspNetCore.WebUtilities.QueryHelpers.AddQueryString(Request.Path, q);
     }

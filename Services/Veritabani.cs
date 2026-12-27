@@ -92,6 +92,7 @@ public sealed class Veritabani
         if (surum < 22) Adim(b, 22, V22);
         if (surum < 23) Adim(b, 23, V23);
         if (surum < 24) Adim(b, 24, V24);
+        if (surum < 25) Adim(b, 25, V25);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -407,6 +408,12 @@ public sealed class Veritabani
         );
         ALTER TABLE OdemeBildirimi ADD COLUMN Kupon TEXT NOT NULL DEFAULT '';
         ALTER TABLE OdemeBildirimi ADD COLUMN Indirim INTEGER NOT NULL DEFAULT 0;
+        """;
+
+    /// <summary>Görünüm: serbest marka rengi (Renk = 'ozel' iken) ve başlık yazı tipi ('' = şablonun kendi yazısı).</summary>
+    private const string V25 = """
+        ALTER TABLE Isletme ADD COLUMN OzelRenk TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN Yazi TEXT NOT NULL DEFAULT '';
         """;
 
     private const string V8 = """

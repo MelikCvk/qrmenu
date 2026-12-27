@@ -2,12 +2,13 @@ namespace QrMenu.Services;
 
 public sealed record SablonBilgisi(string Kod, string Ad, string Aciklama);
 public sealed record RenkBilgisi(string Kod, string Ad, string Ornek);
+public sealed record YaziBilgisi(string Kod, string Ad, string Aile);
 
 /// <summary>
 /// Misafir menüsünün görünümü: şablon (yerleşim ve zemin) × renk (vurgu rengi).
 /// Renkler beyaz ve koyu zeminde okunurluk (WCAG AA) gözetilerek seçildi.
 /// </summary>
-public static class Tema
+public static partial class Tema
 {
     public const string VarsayilanSablon = "sade";
     public const string VarsayilanRenk = "turuncu";
@@ -59,8 +60,97 @@ public static class Tema
     /// <summary>Tam ekran açılış kapağı gösterilen şablonlar (Kafe hızlı açılsın diye kapaksız).</summary>
     public static bool KapakVar(string sablon) => sablon != "sade";
 
+    /// <summary>Başlık yazı tipleri ('' = şablonun kendi yazısı). Dosyalar wwwroot/fonts'ta, @font-face site.css'te.</summary>
+    public static readonly IReadOnlyList<YaziBilgisi> Yazilar =
+    [
+        new("playfair", "Playfair", "\"Playfair Display\", Georgia, serif"),
+        new("lora", "Lora", "Lora, Georgia, serif"),
+        new("cormorant", "Cormorant", "\"Cormorant Garamond\", Georgia, serif"),
+        new("dmserif", "DM Serif", "\"DM Serif Display\", Georgia, serif"),
+        new("fraunces", "Fraunces", "Fraunces, Georgia, serif"),
+        new("cinzel", "Cinzel", "Cinzel, Georgia, serif"),
+        new("jost", "Jost", "Jost, system-ui, sans-serif"),
+        new("grotesk", "Grotesk", "\"Space Grotesk\", system-ui, sans-serif"),
+        new("oswald", "Oswald", "Oswald, \"Arial Narrow\", sans-serif"),
+        new("bebas", "Bebas", "\"Bebas Neue\", Impact, sans-serif"),
+        new("fredoka", "Fredoka", "Fredoka, system-ui, sans-serif"),
+        new("pacifico", "Pacifico", "Pacifico, cursive"),
+        new("caveat", "Caveat", "Caveat, cursive")
+    ];
+
+    public static bool YaziVar(string? kod) => Yazilar.Any(y => y.Kod == kod);
+    public static string Yazi(string? kod) => YaziVar(kod) ? kod! : "";
+
+    /// <summary>Seçilen başlık yazı tipinin önceden yüklenecek dosyaları.</summary>
+    public static IReadOnlyList<string> YaziTipiDosyalari(string yazi) => yazi switch
+    {
+        "playfair" => Dosyalar("playfair-display", "700-normal"),
+        "lora" => Dosyalar("lora", "600-normal"),
+        "cormorant" => Dosyalar("cormorant-garamond", "600-normal"),
+        "dmserif" => Dosyalar("dm-serif-display", "400-normal"),
+        "fraunces" => Dosyalar("fraunces", "700-normal"),
+        "cinzel" => Dosyalar("cinzel", "600-normal"),
+        "jost" => Dosyalar("jost", "500-normal"),
+        "grotesk" => Dosyalar("space-grotesk", "700-normal"),
+        "oswald" => Dosyalar("oswald", "600-normal"),
+        "bebas" => Dosyalar("bebas-neue", "400-normal"),
+        "fredoka" => Dosyalar("fredoka", "600-normal"),
+        "pacifico" => Dosyalar("pacifico", "400-normal"),
+        "caveat" => Dosyalar("caveat", "700-normal"),
+        _ => []
+    };
+
+    /// <summary>Serbest renk: panelde "Özel" seçilince kullanılır.</summary>
+    public const string OzelRenkKodu = "ozel";
+
+    [System.Text.RegularExpressions.GeneratedRegex("^#[0-9a-f]{6}$")]
+    private static partial System.Text.RegularExpressions.Regex HexBicimi();
+
+    /// <summary>"#1A7F5A" / "1a7f5a" → "#1a7f5a"; geçersizse null.</summary>
+    public static string? OzelRenkTemizle(string? hex)
+    {
+        var h = (hex ?? "").Trim().ToLowerInvariant();
+        if (h.Length == 6) h = "#" + h;
+        return HexBicimi().IsMatch(h) ? h : null;
+    }
+
+    /// <summary>
+    /// Tek renkten menünün beş vurgu değişkenini üretir. Açık zeminde okunsun diye beyaza karşı en az 4.5:1 olana kadar
+    /// koyulaştırılır; koyu şablonlarda kullanılan ton koyu zemine karşı 4.5:1 olana kadar açılır.
+    /// </summary>
+    public static string OzelRenkCss(string hex)
+    {
+        var c = Rgb(hex);
+        (double, double, double) beyaz = (255, 255, 255), siyah = (0, 0, 0), gece = (18, 16, 14);
+        var v = c;
+        for (var i = 0; i < 20 && Kontrast(v, beyaz) < 4.5; i++) v = Karistir(v, siyah, .08);
+        var g = c;
+        for (var i = 0; i < 20 && Kontrast(g, gece) < 4.5; i++) g = Karistir(g, beyaz, .1);
+        var yumusak = Karistir(c, beyaz, .9);
+        var lux = Karistir(g, (232, 220, 200), .4);
+        var neon = Karistir(g, beyaz, .1);
+        return $".renk-ozel {{ --v: {Hex(v)}; --v-yumusak: {Hex(yumusak)}; --v-gece: {Hex(g)}; --v-lux: {Hex(lux)}; --v-neon: {Hex(neon)}; }}\n";
+    }
+
+    private static (double R, double G, double B) Rgb(string hex) =>
+        (Convert.ToInt32(hex.Substring(1, 2), 16), Convert.ToInt32(hex.Substring(3, 2), 16), Convert.ToInt32(hex.Substring(5, 2), 16));
+    private static string Hex((double R, double G, double B) c) => $"#{(int)Math.Round(c.R):x2}{(int)Math.Round(c.G):x2}{(int)Math.Round(c.B):x2}";
+    private static (double, double, double) Karistir((double R, double G, double B) a, (double R, double G, double B) b, double t) =>
+        (a.R + (b.R - a.R) * t, a.G + (b.G - a.G) * t, a.B + (b.B - a.B) * t);
+    private static double Parlaklik((double R, double G, double B) c)
+    {
+        static double K(double x) { x /= 255; return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        return 0.2126 * K(c.R) + 0.7152 * K(c.G) + 0.0722 * K(c.B);
+    }
+    public static double Kontrast((double, double, double) a, (double, double, double) b)
+    {
+        double x = Parlaklik(a), y = Parlaklik(b);
+        return (Math.Max(x, y) + 0.05) / (Math.Min(x, y) + 0.05);
+    }
+    public static double Kontrast(string hexA, string hexB) => Kontrast(Rgb(hexA), Rgb(hexB));
+
     public static bool SablonVar(string? kod) => Sablonlar.Any(s => s.Kod == kod);
-    public static bool RenkVar(string? kod) => Renkler.Any(r => r.Kod == kod);
+    public static bool RenkVar(string? kod) => kod == OzelRenkKodu || Renkler.Any(r => r.Kod == kod);
 
     /// <summary>Bilinmeyen değer gelirse varsayılana düşer (eski kayıt, elle yazılmış adres).</summary>
     public static string Sablon(string? kod) => SablonVar(kod) ? kod! : VarsayilanSablon;

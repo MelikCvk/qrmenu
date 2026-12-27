@@ -6,7 +6,7 @@
     ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
     // Masaya özel adres ve demo kopyaları arama motorlarına girmesin
     ViewData["Gizli"] = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug);
-    ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Masa is null ? "" : " masali") + (Model.Siparis ? " siparisli" : "");
+    ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Yazi.Length > 0 ? $" yazi-{Model.Yazi}" : "") + (Model.Masa is null ? "" : " masali") + (Model.Siparis ? " siparisli" : "");
     ViewData["TemaRengi"] = Tema.TarayiciRengi(Model.Sablon, Model.Renk);
     ViewData["Dil"] = Model.Dil;
     var tr = new System.Globalization.CultureInfo("tr-TR");
@@ -28,9 +28,13 @@
     });
 }
 @section Bas {
-    @foreach (var yazi in Tema.YaziDosyalari(Model.Sablon))
+    @foreach (var yazi in Model.Yazi.Length > 0 ? Tema.YaziTipiDosyalari(Model.Yazi) : Tema.YaziDosyalari(Model.Sablon))
     {
         <link rel="preload" href="@yazi" as="font" type="font/woff2" crossorigin>
+    }
+    @if (Model.Renk == Tema.OzelRenkKodu)
+    {
+        <link rel="stylesheet" href="/stil/renk/@(Model.OzelRenk.TrimStart('#')).css">
     }
 }
 @functions {

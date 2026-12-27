@@ -224,7 +224,8 @@
     if (gorunum && onizleme) {
         gorunum.addEventListener("change", () => {
             const v = new FormData(gorunum);
-            const adres = `/${encodeURIComponent(gorunum.dataset.slug)}?sablon=${encodeURIComponent(v.get("Sablon"))}&renk=${encodeURIComponent(v.get("Renk"))}`;
+            const adres = `/${encodeURIComponent(gorunum.dataset.slug)}?sablon=${encodeURIComponent(v.get("Sablon"))}&renk=${encodeURIComponent(v.get("Renk"))}`
+                + `&ozel=${encodeURIComponent((v.get("OzelRenk") || "").replace("#", ""))}&yazi=${encodeURIComponent(v.get("Yazi") || "")}`;
             onizleme.contentWindow?.location.replace(adres);
         });
     }

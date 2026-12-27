@@ -34,6 +34,32 @@
                         <span>@r.Ad</span>
                     </label>
                 }
+                <label class="renk-secenek">
+                    <input type="radio" name="Renk" value="@Tema.OzelRenkKodu" checked="@(Model.Renk == Tema.OzelRenkKodu)">
+                    <span class="renk-ornek renk-ozel" aria-hidden="true"></span>
+                    <span>Özel</span>
+                </label>
+            </div>
+            <div class="renk-ozel-alan">
+                <input type="color" id="ozel-renk" name="OzelRenk" value="@Model.OzelRenk" aria-label="Markanızın rengi">
+                <label for="ozel-renk" class="panel-aciklama">Markanızın rengini seçin (“Özel” işaretliyken kullanılır). Okunmayacak kadar açık renkler yazılarda kendiliğinden koyulaştırılır.</label>
+            </div>
+        </fieldset>
+
+        <fieldset class="kutu">
+            <legend>Başlık yazı tipi</legend>
+            <div class="yazi-izgara">
+                <label class="yazi-secenek">
+                    <input type="radio" name="Yazi" value="" checked="@(Model.Yazi == "")">
+                    <strong>Aa</strong><span>Şablonun kendi yazısı</span>
+                </label>
+                @foreach (var y in Tema.Yazilar)
+                {
+                    <label class="yazi-secenek">
+                        <input type="radio" name="Yazi" value="@y.Kod" checked="@(Model.Yazi == y.Kod)">
+                        <strong class="yazi-ornek-@y.Kod">Lezzet</strong><span>@y.Ad</span>
+                    </label>
+                }
             </div>
         </fieldset>
 
