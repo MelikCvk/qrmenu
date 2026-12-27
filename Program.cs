@@ -248,7 +248,7 @@ app.MapGet("/sitemap.xml", (SiteDeposu site, Veritabani db, HttpContext http) =>
     var s = site.Oku();
     var adresler = new List<string> { "/" };
     adresler.AddRange((s.Sayfalar ?? []).Where(x => x.Gorunur).Select(x => "/rehber/" + x.Adres));
-    adresler.AddRange(["/kvkk", "/gizlilik"]);
+    adresler.AddRange(["/hesapla", "/kvkk", "/gizlilik"]);
     using (var b = db.Ac())
     using (var k = b.CreateCommand())
     {

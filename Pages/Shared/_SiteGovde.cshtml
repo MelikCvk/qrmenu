@@ -242,6 +242,25 @@
                 @if (b.Tur == "metin") { Dugmeler(b.Dugmeler); }
             </section>
             break;
+        case "hesaplayici":
+            <section class="t-bolum hesap" id="hesapla" aria-labelledby="hesap-baslik">
+                <h2 id="hesap-baslik">@b.Baslik</h2>
+                @if (b.Aciklama.Length > 0) { <p class="t-aciklama">@b.Aciklama</p> }
+                <form class="hesap-form" id="hesap-formu" data-yillik="@b.Rozet">
+                    <label>Masa sayısı<input type="number" name="masa" min="1" max="500" value="15" inputmode="numeric"></label>
+                    <label>Masa başına menü<input type="number" name="adet" min="1" max="10" value="2" inputmode="numeric"></label>
+                    <label>Bir menünün baskı maliyeti (₺)<input type="number" name="fiyat" min="10" max="5000" value="250" inputmode="numeric"></label>
+                    <label>Yılda kaç kez yeniden basılıyor?<input type="number" name="basim" min="1" max="24" value="4" inputmode="numeric"><small>Zam, yıpranma, yeni ürün…</small></label>
+                </form>
+                <div class="hesap-sonuc" aria-live="polite">
+                    <div><span>Kâğıt menünün yıllık maliyeti</span><strong id="hesap-kagit">—</strong></div>
+                    <div><span>QR Menü yıllık paket</span><strong id="hesap-qr">—</strong></div>
+                    <div class="hesap-kazanc"><span>Yıllık tasarrufunuz</span><strong id="hesap-fark">—</strong></div>
+                </div>
+                <p class="t-aciklama hesap-not">Üstüne: fiyat değişikliği anında yansır, menü 20 dilde açılır, masadan sipariş alırsınız. Bu kazançlar hesaba dahil değil.</p>
+                @{ Dugmeler(b.Dugmeler); }
+            </section>
+            break;
     }
 }
 </main>

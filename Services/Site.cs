@@ -114,7 +114,7 @@ public static class Site
         new("iletisim", "İletişim", "WhatsApp, telefon, e-posta ve adres kartları (bilgiler “İletişim bilgileri”nden gelir).", false, false, ""),
     ];
 
-    public const int AzamiSayfa = 12;
+    public const int AzamiSayfa = 20;
     /// <summary>Düğme adresi olarak yazılınca WhatsApp'a (numara yoksa İletişim bölümüne) gider.</summary>
     public const string WhatsappAdresi = "whatsapp";
 
@@ -302,6 +302,7 @@ public static class Site
         var s = VarsayilanHam();
         YeniBolumleriEkle(s);
         Surum4(s);
+        Surum5(s);
         return s;
     }
 
@@ -538,7 +539,7 @@ public static class Site
         ];
     }
 
-    public const int GuncelSayfaSurumu = 4;
+    public const int GuncelSayfaSurumu = 5;
     private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
@@ -550,6 +551,7 @@ public static class Site
                 if (s.Sayfalar.Count < AzamiSayfa && s.Sayfalar.All(x => x.Adres != yeni.Adres)) s.Sayfalar.Add(yeni);
         if (s.SayfaSurumu < 3) YeniBolumleriEkle(s);
         if (s.SayfaSurumu < 4) Surum4(s);
+        if (s.SayfaSurumu < 5) Surum5(s);
         s.SayfaSurumu = GuncelSayfaSurumu;
     }
 
@@ -641,6 +643,111 @@ public static class Site
         if (s.Sayfalar is { } sayfalar)
             foreach (var yeni in Surum4Sayfalari())
                 if (sayfalar.Count < AzamiSayfa && sayfalar.All(x => x.Adres != yeni.Adres)) sayfalar.Add(yeni);
+    }
+
+    private const string EskiDilKarti = "Türkçe ve İngilizcenin yanında Arapça, Rusça, Almanca, Fransızca, İspanyolca, İtalyanca, Farsça ve Çince. Çeviri kendiliğinden yapılır.";
+
+    /// <summary>
+    /// Sürüm 5 (bir kez): 20 dil, yeni özellik kartları (görsel havuzu, ayrı menü QR'ları, marka rengi, Google ile giriş),
+    /// maliyet hesaplayıcısı bağlantısı ve üç yeni rehber yazısı. Değiştirilmiş metinlere dokunulmaz.
+    /// </summary>
+    public static void Surum5(SiteIcerigi s)
+    {
+        SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
+        if (s.Bolumler.FirstOrDefault(b => b.Capa == "ozellikler") is { } oz)
+        {
+            if (oz.Ogeler.FirstOrDefault(o => o.Baslik == "🌍 10 dilde menü" && o.Metin == EskiDilKarti) is { } dil)
+                (dil.Baslik, dil.Metin) = ("🌍 20 dilde menü", "Arapça, Rusça, Almanca, Ukraynaca, Japonca, Korece ve 14 dil daha. Misafir kendi dilini seçer, çeviri kendiliğinden yapılır.");
+            foreach (var o in new[]
+            {
+                O("🖼️ Hazır görsel havuzu", "Fotoğrafı olmayan ürüne tek dokunuşla lisanslı yemek fotoğrafı; ürün adına uyanlar başta gelir."),
+                O("🔗 Ayrı menü QR'ları", "Paket servis, bar ya da kahvaltı için yalnız seçtiğiniz kategorileri gösteren ayrı QR'lar."),
+                O("🎨 Kendi renginiz ve yazınız", "Markanızın rengini seçin, 13 başlık yazı tipinden birini kullanın; okunurluk kendiliğinden korunur."),
+                O("🔐 Google ile giriş", "Panele şifre yazmadan Google hesabınızla girin; ekibiniz için de pratik."),
+            })
+                if (oz.Ogeler.Count < AzamiOge && oz.Ogeler.All(x => x.Baslik != o.Baslik)) oz.Ogeler.Add(o);
+        }
+        if (s.Bolumler.FirstOrDefault(b => b.Tur == "fiyatlar") is { } fiyat)
+            foreach (var o in fiyat.Ogeler) o.Metin = o.Metin.Replace("10 dilde menü, otomatik çeviri", "20 dilde menü, otomatik çeviri");
+        if (s.Sayfalar is { } sayfalar)
+        {
+            foreach (var o in sayfalar.SelectMany(x => x.Bolumler).SelectMany(b => b.Ogeler).Where(o => o.Metin == "Menü 10 dilde; yabancı misafir kendi dilinde okur."))
+                o.Metin = "Menü 20 dilde; yabancı misafir kendi dilinde okur.";
+            foreach (var yeni in Surum5Sayfalari())
+                if (sayfalar.Count < AzamiSayfa && sayfalar.All(x => x.Adres != yeni.Adres)) sayfalar.Add(yeni);
+        }
+        if (s.AltBaglantilar.All(b => b.Adres != "/hesapla") && s.AltBaglantilar.Count < AzamiBaglanti)
+            s.AltBaglantilar.Add(new SiteBaglanti { Metin = "Maliyet hesapla", Adres = "/hesapla", Stil = "metin" });
+    }
+
+    private static List<SiteSayfasi> Surum5Sayfalari()
+    {
+        SiteBaglanti B(string m, string a, string st = "ana") => new() { Metin = m, Adres = a, Stil = st };
+        SiteOge O(string b, string m) => new() { Baslik = b, Metin = m };
+        SiteBolum Bolum(string tur, string baslik, string aciklama = "", SiteOge[]? ogeler = null, SiteBaglanti[]? dugmeler = null, string rozet = "") =>
+            new() { Kimlik = YeniKimlik(), Tur = tur, Rozet = rozet, Baslik = baslik, Aciklama = aciklama, Ogeler = [.. ogeler ?? []], Dugmeler = [.. dugmeler ?? []] };
+        SiteBolum Cagri() => Bolum("cagri", "QR menünüz bugün hazır olsun", "Demo menüyü inceleyin ya da bize yazın, menünüzü birlikte girelim.",
+            dugmeler: [B("Bilgi al", WhatsappAdresi, "amber"), B("Demo menüyü aç", "/ornek-kafe", "acik")]);
+        return
+        [
+            new()
+            {
+                Adres = "kagit-menu-maliyeti", Ad = "Kâğıt menü maliyeti",
+                SeoBaslik = "Kâğıt Menü Maliyeti 2027 | Baskı mı, QR Menü mü?",
+                SeoAciklama = "Kâğıt menü baskısı yılda ne kadar tutar? Masa sayısına göre maliyet, zam dönemlerinde yeniden basım ve QR menü ile tasarruf.",
+                Bolumler =
+                [
+                    Bolum("hero", "Kâğıt menü yılda ne kadar tutar?", "15 masalı bir kafe, masa başına iki menüyle her basımda 30 menü bastırır. Yılda dört kez fiyat değişirse yalnız baskıya ₺30.000 civarı gider.",
+                        dugmeler: [B("Kendi maliyetini hesapla", "/hesapla"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Maliyet"),
+                    Bolum("ozellikler", "Kâğıt menünün gizli maliyetleri", ogeler:
+                    [
+                        O("Her zamda yeniden baskı", "Fiyat değiştikçe menüyü baştan bastırmak ya da üstüne etiket yapıştırmak gerekir."),
+                        O("Yıpranma ve hijyen", "Lamine menüler çizilir, lekelenir; birkaç ayda bir yenilenir."),
+                        O("Tükenen ürün", "Biten ürün menüde kalır, misafir sipariş edip hayal kırıklığı yaşar."),
+                        O("Tek dil", "Turist misafir için ayrı menü bastırmak ayrı maliyettir."),
+                    ]),
+                    Bolum("metin", "QR menüyle ne değişir?", "Fiyatı panelden değiştirirsiniz, anında bütün masalara yansır. Biten ürünü tek dokunuşla gizlersiniz. Menü 20 dilde açılır, fotoğraflı ürünler daha çok satar. Yıllık paket, çoğu işletmede tek bir baskı turundan ucuzdur."),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "cok-dilli-menu", Ad = "Çok dilli menü",
+                SeoBaslik = "Çok Dilli QR Menü | 20 Dilde Otomatik Çeviri",
+                SeoAciklama = "Turist misafirler için 20 dilde QR menü: Arapça, Rusça, Almanca, Ukraynaca, Japonca ve daha fazlası. Çeviri otomatik, düzeltmesi kolay.",
+                Bolumler =
+                [
+                    Bolum("hero", "Turist misafire kendi dilinde menü", "Misafir QR'ı okutur, kendi dilini seçer. Ürün adları ve açıklamaları kendiliğinden çevrilir; beğenmediğiniz çeviriyi düzeltirsiniz.",
+                        dugmeler: [B("Demo menüde dene", "/ornek-kafe"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "20 dil"),
+                    Bolum("ozellikler", "Neden önemli?", ogeler:
+                    [
+                        O("Daha az soru, daha hızlı sipariş", "Garson her masada ürünü tek tek anlatmak zorunda kalmaz."),
+                        O("Alerjen bilgisi kendi dilinde", "14 alerjen ve porsiyon adları da misafirin dilinde görünür."),
+                        O("Sağdan sola diller", "Arapça ve Farsça menü doğru yönde açılır."),
+                        O("Siz seçersiniz", "Yalnız ihtiyacınız olan dilleri açın; menüde o dillerin düğmesi çıkar."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+            new()
+            {
+                Adres = "menu-fiyat-guncelleme", Ad = "Menü fiyat güncelleme",
+                SeoBaslik = "Menü Fiyatı Nasıl Güncellenir? | Zam Döneminde QR Menü",
+                SeoAciklama = "Zam döneminde menü fiyatlarını yeniden baskı yapmadan saniyeler içinde güncelleyin. Toplu fiyat değişikliği ve anında yansıyan QR menü.",
+                Bolumler =
+                [
+                    Bolum("hero", "Zam geldi: menüyü yeniden bastırmayın", "Fiyatı panelden değiştirin, masadaki QR'lar aynı kalır ve yeni fiyat anında görünür.",
+                        dugmeler: [B("Paneli ücretsiz dene", "/demo"), B("Bilgi al", WhatsappAdresi, "cizgi")], rozet: "Fiyat"),
+                    Bolum("adimlar", "Üç adımda", ogeler:
+                    [
+                        O("Panele girin", "Telefondan ya da bilgisayardan; uygulama indirmeniz gerekmez."),
+                        O("Fiyatı yazın", "Ürünün fiyatını değiştirip kaydedin; porsiyonlu ürünlerde her boyun fiyatı ayrı."),
+                        O("Bitti", "Misafir menüyü yeniden açtığında yeni fiyatı görür. Masadan siparişte de yeni fiyat kullanılır."),
+                    ]),
+                    Cagri(),
+                ],
+            },
+        ];
     }
 
     private static List<SiteSayfasi> Surum4Sayfalari()

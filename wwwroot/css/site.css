@@ -3851,3 +3851,18 @@ body.tema.yazi-caveat { --baslik: Caveat, cursive; }
 .google-dugme:hover { background: #f8f9fa; }
 .ayrac-yazi { display: flex; align-items: center; gap: 10px; color: #78716c; font-size: 13px; margin: 14px 0; }
 .ayrac-yazi::before, .ayrac-yazi::after { content: ""; flex: 1; height: 1px; background: #e7e5e4; }
+/* Tanıtım: kâğıt menü maliyet hesaplayıcısı (/hesapla) */
+.hesap { max-width: 880px; margin: 0 auto; }
+.hesap-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin: 18px 0; }
+.hesap-form label { display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+.hesap-form input { font: inherit; font-size: 20px; font-weight: 700; padding: 10px 12px; border: 1px solid #d6d3d1; border-radius: 12px; background: #fff; }
+.hesap-form small { font-weight: 500; color: #78716c; font-size: 12px; }
+.hesap-sonuc { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.hesap-sonuc div { background: #fff; border: 1px solid #e7e5e4; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 4px; }
+.hesap-sonuc span { font-size: 13px; color: #57534e; font-weight: 600; }
+.hesap-sonuc strong { font-size: 28px; letter-spacing: -.02em; }
+.hesap-kazanc { background: #f0fdf4 !important; border-color: #86efac !important; }
+.hesap-kazanc strong { color: #15803d; }
+.hesap-kazanc.eksi { background: #fff !important; border-color: #e7e5e4 !important; }
+.hesap-kazanc.eksi strong { color: #57534e; }
+.hesap-not { margin-top: 14px; }

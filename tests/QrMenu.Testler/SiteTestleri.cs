@@ -279,6 +279,29 @@ public sealed class SiteTestleri : IDisposable
     }
 
     [Fact]
+    public void Surum5_yirmi_dil_yeni_kartlar_ve_yazilar_bir_kez()
+    {
+        var s = Site.Varsayilan();
+        var oz = s.Bolumler.Single(b => b.Capa == "ozellikler");
+        Assert.Contains(oz.Ogeler, o => o.Baslik == "🌍 20 dilde menü");
+        Assert.Equal(12, oz.Ogeler.Count);
+        Assert.Contains(s.Sayfalar!, x => x.Adres == "kagit-menu-maliyeti");
+        Assert.Contains(s.AltBaglantilar, b => b.Adres == "/hesapla");
+        // Sürüm 4'teki kayıt: yönetici dil kartını kendi yazmışsa dokunulmaz
+        oz.Ogeler.RemoveAll(o => o.Baslik.StartsWith("🖼️") || o.Baslik.StartsWith("🔗") || o.Baslik.StartsWith("🎨 Kendi") || o.Baslik.StartsWith("🔐"));
+        oz.Ogeler.First(o => o.Baslik.StartsWith("🌍")).Metin = "Benim dil metnim";
+        s.Sayfalar!.RemoveAll(x => x.Adres is "kagit-menu-maliyeti" or "cok-dilli-menu" or "menu-fiyat-guncelleme");
+        s.SayfaSurumu = 4;
+        Site.Yukselt(s);
+        Site.Yukselt(s);
+        Assert.Equal("Benim dil metnim", oz.Ogeler.First(o => o.Baslik.StartsWith("🌍")).Metin);
+        Assert.Equal(12, oz.Ogeler.Count);
+        Assert.Single(s.Sayfalar!, x => x.Adres == "cok-dilli-menu");
+        Assert.Single(s.AltBaglantilar, b => b.Adres == "/hesapla");
+        Assert.Null(Site.Denetle(s));
+    }
+
+    [Fact]
     public void Surum4_bir_kez_uygulanir_yoneticinin_metnine_dokunmaz()
     {
         // Sürüm 3 içerik: yönetici fiyatları kendi yazmış, hero'yu değiştirmiş
