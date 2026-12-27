@@ -26,6 +26,8 @@ public sealed class SiteOge
     public string Fiyat { get; set; } = "";
     public string Donem { get; set; } = "";
     public bool OneCikan { get; set; }
+    /// <summary>Görselli bölümlerde kartın hazır çizimi (bkz. <see cref="Site.OgeGorselleri"/>); boşsa görselsiz.</summary>
+    public string Simge { get; set; } = "";
 }
 
 public sealed class SiteBolum
@@ -105,6 +107,11 @@ public static class Site
         new("hero", "Karşılama (büyük başlık)", "Sayfanın en üstü: rozet, büyük başlık, açıklama, düğmeler; istersen canlı demo telefonu.", false, false, ""),
         new("adimlar", "Numaralı adımlar", "1-2-3 diye ilerleyen kartlar.", true, false, "Adım"),
         new("ozellikler", "Özellik kartları", "Başlık + kısa metinli kart ızgarası.", true, false, "Kart"),
+        new("rakamlar", "Rakam şeridi", "Yan yana kısa rakamlar: “27 / hazır tasarım” gibi.", true, false, "Rakam"),
+        new("akis", "Görselli adımlar", "Her adımın üstünde küçük bir çizim olan 1-2-3-4 akışı.", true, false, "Adım"),
+        new("ekranlar", "Sipariş yolculuğu (koyu)", "Misafir, mutfak, bar ve garson ekranlarının gerçek görüntüleri.", true, false, "Ekran"),
+        new("tasarimlar", "Tasarım vitrini", "Ziyaretçi tasarım seçer, telefonlardaki menü değişir.", false, false, ""),
+        new("vitrin", "Görselli özellikler", "Her özelliğin küçük bir çizimle anlatıldığı kartlar; görselsiz öğeler altta kısa liste olur.", true, false, "Özellik"),
         new("gorsel", "Görsel + metin", "Bir yanda fotoğraf, öbür yanda başlık, metin ve düğmeler.", false, true, ""),
         new("sss", "Sıkça sorulan sorular", "Açılır kapanır soru-cevap listesi.", true, false, "Soru"),
         new("metin", "Düz metin", "Başlık ve paragraflar.", false, false, ""),
@@ -113,6 +120,16 @@ public static class Site
         new("cagri", "Çağrı bandı (koyu)", "Ortalanmış koyu bant: başlık, kısa metin, düğmeler.", false, false, ""),
         new("iletisim", "İletişim", "WhatsApp, telefon, e-posta ve adres kartları (bilgiler “İletişim bilgileri”nden gelir).", false, false, ""),
     ];
+
+    /// <summary>Görselli kartlarda seçilebilen hazır çizim ve ekran görüntüleri (Pages/Shared/_SiteGorsel.cshtml).</summary>
+    public static readonly IReadOnlyList<(string Kod, string Ad)> OgeGorselleri =
+    [
+        ("foto", "Basılı menüyü okutma"), ("liste", "Menü listesi"), ("tasarim", "Tasarım seçimi"), ("qr", "Masa kartı ve QR"),
+        ("ekran-misafir", "Ekran: misafir sepeti"), ("ekran-mutfak", "Ekran: mutfak"), ("ekran-bar", "Ekran: bar"), ("ekran-garson", "Ekran: garson"),
+        ("fiyat", "Fiyat değişikliği"), ("gizle", "Ürünü gizleme"), ("dil", "Diller"), ("alerjen", "Kalori ve alerjen"),
+        ("oneri", "Yanında iyi gider"), ("saat", "Saatli menü"), ("istatistik", "İstatistik grafiği"), ("kampanya", "Kampanya kartı"),
+    ];
+    public static bool GorselliTur(string tur) => tur is "akis" or "ekranlar" or "vitrin";
 
     public const int AzamiSayfa = 20;
     /// <summary>Düğme adresi olarak yazılınca WhatsApp'a (numara yoksa İletişim bölümüne) gider.</summary>
@@ -286,6 +303,7 @@ public static class Site
                 o.Metin = Kirp(o.Metin, 500, $"{yer}: {t.OgeAdi.ToLowerInvariant()} metni");
                 if (t.Kod == "fiyatlar") { o.Fiyat = Kirp(o.Fiyat, 30, $"{yer}: paket fiyatı"); o.Donem = Kirp(o.Donem, 30, $"{yer}: paket dönemi"); }
                 else (o.Fiyat, o.Donem, o.OneCikan) = ("", "", false);
+                if (!GorselliTur(t.Kod) || OgeGorselleri.All(g => g.Kod != o.Simge)) o.Simge = "";
                 if (o.Baslik.Length > 0 || o.Metin.Length > 0) ogeler.Add(o);
             }
             if (ogeler.Count > AzamiOge) { hatalar.Add($"{yer}: en fazla {AzamiOge} öğe olabilir."); ogeler = ogeler.Take(AzamiOge).ToList(); }
@@ -299,10 +317,8 @@ public static class Site
     /// <summary>Kurulumda gelen içerik: sitenin elle yazılmış ilk hâli.</summary>
     public static SiteIcerigi Varsayilan()
     {
-        var s = VarsayilanHam();
-        YeniBolumleriEkle(s);
-        Surum4(s);
-        Surum5(s);
+        var s = Surum5Varsayilani();
+        Surum6(s);
         return s;
     }
 
@@ -539,7 +555,7 @@ public static class Site
         ];
     }
 
-    public const int GuncelSayfaSurumu = 5;
+    public const int GuncelSayfaSurumu = 6;
     private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
@@ -552,6 +568,7 @@ public static class Site
         if (s.SayfaSurumu < 3) YeniBolumleriEkle(s);
         if (s.SayfaSurumu < 4) Surum4(s);
         if (s.SayfaSurumu < 5) Surum5(s);
+        if (s.SayfaSurumu < 6) Surum6(s);
         s.SayfaSurumu = GuncelSayfaSurumu;
     }
 
@@ -599,7 +616,7 @@ public static class Site
                     O("🥗 Kalori ve 14 alerjen", "Her ürüne kalori ve yasal 14 alerjeni ekleyin; misafir ne yediğini bilsin."),
                     O("🤝 “Yanında iyi gider”", "Ürüne öneri bağlayın; burgerin yanında patates, kahvenin yanında tatlı. Sepet tutarı kendiliğinden büyür."),
                     O("🕒 Saatli menü", "Kahvaltı menüsü sabah, akşam menüsü akşam öne çıksın; saati dışındaki kategori soluk görünür."),
-                    O("🎨 33 tasarım, videolu kapak", "Lokantadan lüks restorana 33 hazır tasarım. Menünüz videolu bir karşılama ekranıyla açılsın, Wi-Fi şifresi tek dokunuşla kopyalansın."),
+                    O("🎨 27 tasarım, videolu kapak", "Lokantadan lüks restorana 27 hazır tasarım. Menünüz videolu bir karşılama ekranıyla açılsın, Wi-Fi şifresi tek dokunuşla kopyalansın."),
                 ],
             };
             var ilk = s.Bolumler.FindIndex(b => b.Tur == "ozellikler");
@@ -615,7 +632,7 @@ public static class Site
             fiyat.Aciklama = "Tüm özellikler her pakette. Kurulum ve menü girişi ücretsiz; istediğiniz zaman bırakın.";
             fiyat.Ogeler =
             [
-                new() { Baslik = "Aylık", Fiyat = "₺500", Donem = "/ ay", Metin = "Sınırsız ürün, kategori ve masa\nMasadan sipariş ve mutfak ekranı\nGarson ve hesap çağrısı\n10 dilde menü, otomatik çeviri\nFotoğraftan menü aktarma, 33 tasarım" },
+                new() { Baslik = "Aylık", Fiyat = "₺500", Donem = "/ ay", Metin = "Sınırsız ürün, kategori ve masa\nMasadan sipariş ve mutfak ekranı\nGarson ve hesap çağrısı\n10 dilde menü, otomatik çeviri\nFotoğraftan menü aktarma, 27 tasarım" },
                 new() { Baslik = "Yıllık", Fiyat = "₺4.990", Donem = "/ yıl", OneCikan = true, Metin = "Aylık paketteki her şey\nYaklaşık 2 ay bedava\n12 ay fiyat sabit, zam yok\nÖncelikli WhatsApp desteği" },
             ];
             fiyat.Dugmeler = [new() { Metin = "Paneli ücretsiz dene", Adres = "/demo", Stil = "ana" }, new() { Metin = "Bilgi al", Adres = WhatsappAdresi, Stil = "cizgi" }];
@@ -679,6 +696,135 @@ public static class Site
         if (s.AltBaglantilar.All(b => b.Adres != "/hesapla") && s.AltBaglantilar.Count < AzamiBaglanti)
             s.AltBaglantilar.Add(new SiteBaglanti { Metin = "Maliyet hesapla", Adres = "/hesapla", Stil = "metin" });
     }
+
+    /// <summary>Sürüm 5'teki hazır içerik: Sürüm 6 "yönetici değiştirmiş mi?" sorusunu bununla karşılaştırarak yanıtlar.</summary>
+    private static SiteIcerigi Surum5Varsayilani()
+    {
+        var s = VarsayilanHam();
+        YeniBolumleriEkle(s);
+        Surum4(s);
+        Surum5(s);
+        return s;
+    }
+
+    /// <summary>
+    /// Sürüm 6 (bir kez): görselli ana sayfa. Yalnız yazıdan oluşan üç hazır bölüm hiç değiştirilmediyse gizlenir (silinmez,
+    /// yönetimden geri açılır); yöneticinin düzenlediği bölüm olduğu gibi görünür kalır. "33 tasarım" yanlışı düzeltilir (27).
+    /// </summary>
+    public static void Surum6(SiteIcerigi s)
+    {
+        SiteBaglanti B(string m, string a, string st = "ana") => new() { Metin = m, Adres = a, Stil = st };
+        SiteOge O(string b, string m, string simge = "") => new() { Baslik = b, Metin = m, Simge = simge };
+        static string Duzelt(string m) => m.Replace("33 tasarım", "27 tasarım").Replace("33 hazır tasarım", "27 hazır tasarım");
+        foreach (var b in s.Bolumler.Concat((s.Sayfalar ?? []).SelectMany(x => x.Bolumler)))
+        {
+            (b.Baslik, b.Aciklama) = (Duzelt(b.Baslik), Duzelt(b.Aciklama));
+            foreach (var o in b.Ogeler) (o.Baslik, o.Metin) = (Duzelt(o.Baslik), Duzelt(o.Metin));
+        }
+
+        var hazir = Surum5Varsayilani();
+        if (s.Bolumler.FirstOrDefault(b => b.Tur == "hero") is { } hero)
+        {
+            var eski = hazir.Bolumler.First(b => b.Tur == "hero");
+            if (hero.Baslik == eski.Baslik) hero.Baslik = "QR menünüz masada, sipariş anında mutfakta.";
+            if (hero.Aciklama == eski.Aciklama)
+                hero.Aciklama = "Misafir QR'ı okutur, menünüz uygulama indirmeden açılır. Siparişini masadan verir: yemek mutfağa, içecek bara, çağrı garsona düşer. Fiyatı değiştirdiğiniz an her masada güncellenir.";
+            if (hero.Dugmeler.Select(d => (d.Metin, d.Adres, d.Stil)).SequenceEqual(eski.Dugmeler.Select(d => (d.Metin, d.Adres, d.Stil))))
+                hero.Dugmeler = [B("Paneli ücretsiz dene", "/demo"), B("Örnek menüyü gör", "/ornek-kafe", "cizgi")];
+        }
+
+        foreach (var eski in hazir.Bolumler.Where(b => b.Tur is "adimlar" or "ozellikler"))
+            if (s.Bolumler.FirstOrDefault(b => b.Tur == eski.Tur && AyniMetin(b, eski)) is { } b)
+                (b.Gorunur, b.Capa) = (false, "");
+
+        var yeniler = new List<SiteBolum>
+        {
+            new()
+            {
+                Tur = "rakamlar",
+                Ogeler = [O("27", "hazır tasarım"), O("20", "dilde menü"), O("4", "ekran: misafir, mutfak, bar, garson"), O("₺0", "kurulum ve menü girişi")],
+            },
+            new()
+            {
+                Tur = "akis", Capa = "nasil", Rozet = "Nasıl çalışır", Baslik = "Basılı menünüzden masadaki QR'a dört adım",
+                Aciklama = "Menünüzü baştan yazmazsınız. Fotoğrafını çekin, gerisini birlikte halledelim.",
+                Ogeler =
+                [
+                    O("Menünüzün fotoğrafını çekin", "Basılı menünüzü telefonla çekip yükleyin. PDF de olur.", "foto"),
+                    O("Yapay zekâ listeye çevirsin", "Kategoriler, ürünler ve fiyatlar dolu gelir. Siz yalnızca kontrol edersiniz.", "liste"),
+                    O("Tasarımınızı seçin", "Mekânınıza yakışanı seçin, renginizi ve logonuzu ekleyin.", "tasarim"),
+                    O("QR'ı masaya koyun", "Her masanın QR'ı hazır çıkar; yazdırıp yerleştirin. Menünüz yayında.", "qr"),
+                ],
+            },
+            new()
+            {
+                Tur = "ekranlar", Capa = "siparis", Rozet = "Masadan sipariş", Baslik = "Bir sipariş, doğru ekranda, aynı anda",
+                Aciklama = "Garson not almaz, mutfak kâğıt beklemez. Ek cihaz da gerekmez: elinizdeki telefon, tablet ya da bilgisayar yeter.",
+                Dugmeler = [B("Örnek menüyü gör", "/ornek-kafe", "amber"), B("Bilgi al", WhatsappAdresi, "acik")],
+                Ogeler =
+                [
+                    O("Misafir siparişini gönderir", "Porsiyonunu seçer, notunu yazar, durumunu telefonundan izler.", "ekran-misafir"),
+                    O("Mutfak hemen görür", "Masa numarası, ürünler ve not tek kartta, sesli uyarıyla.", "ekran-mutfak"),
+                    O("Bar yalnız kendi işini görür", "Kahve ve içecekler bara ayrılır, yemekler karışmaz.", "ekran-bar"),
+                    O("Garson hazır olanı götürür", "Hazır siparişler, garson ve hesap çağrıları cebindeki ekranda.", "ekran-garson"),
+                ],
+            },
+            new()
+            {
+                Tur = "tasarimlar", Capa = "tasarimlar", Rozet = "Tasarımlar", Baslik = "Menünüz mekânınıza benzesin",
+                Aciklama = "27 hazır tasarımdan onu burada. Birine dokunun, telefonlardaki menü değişsin. Renk, yazı tipi ve videolu kapak da sizin seçiminiz.",
+            },
+            new()
+            {
+                Tur = "vitrin", Capa = "ozellikler", Rozet = "Özellikler", Baslik = "Günlük işinizi kolaylaştıran ayrıntılar",
+                Aciklama = "Hepsi her pakette var, telefonunuzdan yönetirsiniz.",
+                Dugmeler = [B("Paneli ücretsiz dene", "/demo")],
+                Ogeler =
+                [
+                    O("Zam mı geldi? Bir dakikada güncelleyin", "Yeni fiyatı yazıp kaydedin, bütün masalarda değişsin. QR aynı kalır, yeniden baskı yok.", "fiyat"),
+                    O("Biten ürünü tek dokunuşla gizleyin", "Garson “kalmadı” demek zorunda kalmaz. Gelince yeniden açın.", "gizle"),
+                    O("Turist kendi dilinde okur", "Menünüz 20 dile kendiliğinden çevrilir.", "dil"),
+                    O("Kalori ve 14 alerjen", "Misafir ne yediğini bilir, siz tek tek anlatmazsınız.", "alerjen"),
+                    O("Kahvenin yanına tatlı önerin", "“Yanında iyi gider” önerisiyle sepet büyür.", "oneri"),
+                    O("Kahvaltı sabah, akşam menüsü akşam", "Kategorilere saat verin, zamanı gelen öne çıksın.", "saat"),
+                    O("Menünüze kaç kişi baktı?", "Hangi gün yoğun, hangi ürün ilgi görüyor; panelde görün.", "istatistik"),
+                    O("Kampanyanız menünün en üstünde", "İndirimi ve günün önerisini fotoğrafla öne çıkarın.", "kampanya"),
+                    O("Fotoğrafınız yoksa hazır görsel havuzu", ""),
+                    O("Paket servis ve bar için ayrı QR'lar", ""),
+                    O("Kendi marka renginiz ve yazı tipiniz", ""),
+                    O("Wi-Fi şifresi menüde, tek dokunuşla", ""),
+                ],
+            },
+        };
+        var yer = s.Bolumler.FindIndex(b => b.Tur == "hero") + 1;
+        foreach (var y in yeniler)
+        {
+            if (s.Bolumler.Count >= AzamiBolum || s.Bolumler.Any(b => b.Tur == y.Tur)) continue;
+            y.Kimlik = YeniKimlik();
+            if (s.Bolumler.Any(b => b.Capa == y.Capa)) y.Capa = "";
+            s.Bolumler.Insert(yer++, y);
+        }
+
+        // Fiyatlar soruların önüne: önce ne olduğu, sonra kaça olduğu, en son sorular
+        var sss = s.Bolumler.FindIndex(b => b.Tur == "sss");
+        var fiyat = s.Bolumler.FindIndex(b => b.Tur == "fiyatlar");
+        if (sss >= 0 && fiyat > sss)
+        {
+            var f = s.Bolumler[fiyat];
+            s.Bolumler.RemoveAt(fiyat);
+            s.Bolumler.Insert(sss, f);
+        }
+        if (s.Bolumler.Any(b => b.Capa == "tasarimlar") && s.UstBaglantilar.All(b => b.Adres != "#tasarimlar") && s.UstBaglantilar.Count < AzamiBaglanti)
+            s.UstBaglantilar.Insert(Math.Min(1, s.UstBaglantilar.Count), B("Tasarımlar", "#tasarimlar", "metin"));
+        // Üst menü de sayfadaki sırayı izlesin: Fiyatlar, SSS
+        var ustSss = s.UstBaglantilar.FindIndex(b => b.Adres == "#sss");
+        if (ustSss >= 0 && ustSss + 1 < s.UstBaglantilar.Count && s.UstBaglantilar[ustSss + 1].Adres == "#fiyatlar")
+            s.UstBaglantilar.Reverse(ustSss, 2);
+    }
+
+    private static bool AyniMetin(SiteBolum a, SiteBolum b) =>
+        a.Baslik == b.Baslik && a.Aciklama == b.Aciklama && a.Gorsel is null
+        && a.Ogeler.Select(o => (o.Baslik, o.Metin)).SequenceEqual(b.Ogeler.Select(o => (o.Baslik, o.Metin)));
 
     private static List<SiteSayfasi> Surum5Sayfalari()
     {

@@ -342,7 +342,7 @@ Veritabanı işlemleri: `Services/PanelDeposu.cs`.
 | `/panel/kampanya/{id?}` | `Panel/Kampanya` | Başlık, açıklama, fotoğraf, aktif, İngilizce | `OnPostAsync`, `Sil` | `Kampanya` |
 | `/panel/masalar` | `Panel/Masalar` | Masa ekleme, ad değiştirme, QR indirme/yenileme, silme | `Ekle`, `Ad`, `QrYenile`, `Sil`; `OnGetQr` (PNG indirme) | `Masa` |
 | `/panel/masalar/yazdir` | `Panel/Yazdir` | A4'e 6 masa kartı (Wi-Fi girildiyse karta Wi-Fi QR'ı da basılır) → "PDF olarak kaydet" | — | Okur |
-| `/panel/gorunum` | `Panel/Gorunum` | Şablon (33), renk (6), açılış kapağı (fotoğraf, karşılama yazısı, kapakta kategoriler), **kapak videosu**, dil (İngilizce + ek diller), çeviri kartı; canlı telefon önizlemesi | `OnPost` (görünüm), `KapakAsync` (kapak foto), `CevirAsync` (Hepsini çevir) | `Isletme` |
+| `/panel/gorunum` | `Panel/Gorunum` | Şablon (27), renk (6), açılış kapağı (fotoğraf, karşılama yazısı, kapakta kategoriler), **kapak videosu**, dil (İngilizce + ek diller), çeviri kartı; canlı telefon önizlemesi | `OnPost` (görünüm), `KapakAsync` (kapak foto), `CevirAsync` (Hepsini çevir) | `Isletme` |
 | `/panel/kapak-video` | `Panel/KapakVideo` | Görünüm sayfasındaki video formunun hedefi (12 MB'a kadar istek kabul eder) | `OnPostAsync` (yükle/kaldır) | `Isletme.KapakVideo/KapakAfis` |
 | `/panel/ayarlar` | `Panel/Ayarlar` | İşletme bilgileri ve çalışma saatleri, logo, **iletişim ve sosyal medya** (Instagram, WhatsApp, telefon, konum, Wi-Fi, rezervasyon), garson çağrısı aç/kapa, **masadan sipariş aç/kapa**, garson bağlantısını yenileme, Google yorum bağlantısı, şifre değiştirme | `Bilgiler`, `LogoAsync`, `Iletisim`, `Cagri`, `Siparis`, `GarsonYenile`, `Yorum`, `Sifre` | `Isletme`, `Kullanici` |
 | `/panel/cikis` | `Panel/Cikis` | Çıkış (demodaysa demo kopyasını siler) | `OnPostAsync` | — |
@@ -570,6 +570,7 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
 
 - **İçerik:** Yönetim → Site. Bütün site tek JSON olarak `SiteIcerik` tablosundadır (`Services/Site.cs`).
   - Bölüm türleri: karşılama, adımlar, özellik kartları, görsel+metin, SSS, düz metin, çağrı bandı.
+  - Görselli bölümler: rakam şeridi, görselli adımlar, sipariş yolculuğu, tasarım vitrini, görselli özellikler. Kartın görseli yönetimden seçilir (`Site.OgeGorselleri`, çizimler `_SiteGorsel.cshtml`, görüntüler `wwwroot/img/ana`).
   - Sınırlar: 20 bölüm, bölüm başına 12 öğe, 12 rehber sayfası.
   - **Sürüm yükseltmeleri** (`Site.Yukselt`, `SayfaSurumu`): yeni hazır içerik eski kayda **bir kez** eklenir; yönetici silerse geri gelmez, yazdığı metne dokunulmaz.
     Sürüm 4: "Rakiplerde olan her şey, fazlasıyla" özellik kartları (`#ozellikler`), fiyat bölümü ₺000 yer tutucusundaysa ₺500/ay – ₺4.990/yıl ile açılır, 4 yeni SSS, üst menüye "Fiyatlar", rehber sayfaları `qr-menu-siparis` ve `bar-meyhane-qr-menu`. Fiyatları değiştirmek için: Yönetim → Site → Fiyat paketleri (Paketim'deki fiyatlar ayrıca Yönetim → Ödemeler'den).

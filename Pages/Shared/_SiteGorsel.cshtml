@@ -1,0 +1,89 @@
+@model string
+@* Ana sayfadaki küçük çizimler ve ekran görüntüleri (Site.OgeGorselleri). Hepsi süs: anlamı yanındaki metin taşır. *@
+@switch (Model)
+{
+    case "foto":
+        <div class="g-foto" aria-hidden="true">
+            <div class="g-kagit"><b>Menü</b><i>Menemen<span>180</span></i><i>Kaşarlı Tost<span>140</span></i><i>Latte<span>120</span></i><i>Limonata<span>95</span></i><i>San Sebastian<span>210</span></i></div>
+            <span class="g-tara"></span><span class="g-kose"></span>
+        </div>
+        break;
+    case "liste":
+        <div class="g-liste" aria-hidden="true">
+            @foreach (var (r, ad, f) in new[] { ("menemen", "Menemen", "₺180"), ("kasarli-tost", "Kaşarlı Tost", "₺140"), ("latte", "Latte", "₺120") })
+            {
+                <p><img src="~/img/ana/@(r).webp" alt="" width="40" height="40" loading="lazy"><b>@ad</b><span>@f</span><em>✓</em></p>
+            }
+            <small>11 ürün bulundu</small>
+        </div>
+        break;
+    case "tasarim":
+        <div class="g-tasarim" aria-hidden="true">
+            <img src="~/img/ana/t-gece-k.webp" alt="" width="88" height="180" loading="lazy">
+            <img src="~/img/ana/t-pastane-k.webp" alt="" width="88" height="180" loading="lazy">
+            <img src="~/img/ana/t-kart-k.webp" alt="" width="88" height="180" loading="lazy">
+        </div>
+        break;
+    case "qr":
+        <div class="g-qr" aria-hidden="true">
+            <div class="g-ayak"><b>Menü için okutun</b>
+                @if (ViewData["qr"] is string qr) { <img src="@qr" alt="" width="96" height="96" loading="lazy"> }
+                else { <span class="g-qr-bos"></span> }
+                <small>Masa 7</small></div>
+            <span class="g-masa"></span>
+        </div>
+        break;
+    case "ekran-misafir":
+        <div class="t-cihaz"><img src="~/img/ana/ekran-misafir.webp" alt="Misafirin telefonunda sepet: porsiyon, not ve “Siparişi gönder” düğmesi" width="390" height="800" loading="lazy" asp-append-version="true"></div>
+        break;
+    case "ekran-mutfak":
+        <div class="t-tablet"><img src="~/img/ana/ekran-mutfak.webp" alt="Mutfak ekranı: masa 7 ve masa 3'ün siparişleri" width="710" height="470" loading="lazy" asp-append-version="true"></div>
+        break;
+    case "ekran-bar":
+        <div class="t-tablet"><img src="~/img/ana/ekran-bar.webp" alt="Bar ekranı: yalnız içecek siparişleri" width="710" height="470" loading="lazy" asp-append-version="true"></div>
+        break;
+    case "ekran-garson":
+        <div class="t-cihaz"><img src="~/img/ana/ekran-garson.webp" alt="Garson ekranı: servise hazır sipariş, hesap ve garson çağrıları" width="390" height="800" loading="lazy" asp-append-version="true"></div>
+        break;
+    case "fiyat":
+        <div class="g-kutu" aria-hidden="true">
+            <p class="g-urun"><img src="~/img/ana/serpme-kahvalti.webp" alt="" width="56" height="56" loading="lazy"><b>Serpme Kahvaltı</b><span class="g-fiyat"><s>₺650</s><strong>₺720</strong></span></p>
+            <p class="g-bildirim">Bütün masalarda güncellendi</p>
+        </div>
+        break;
+    case "gizle":
+        <div class="g-kutu" aria-hidden="true">
+            <p class="g-urun"><img src="~/img/ana/menemen.webp" alt="" width="48" height="48" loading="lazy"><b>Menemen</b><span class="g-anahtar acik"></span></p>
+            <p class="g-urun g-soluk"><img src="~/img/ana/firin-sutlac.webp" alt="" width="48" height="48" loading="lazy"><b>Fırın Sütlaç</b><span class="g-anahtar"></span></p>
+        </div>
+        break;
+    case "dil":
+        <div class="g-diller" aria-hidden="true"><span>Kahvaltı</span><span lang="en">Breakfast</span><span lang="ar" dir="rtl">فطور</span><span lang="ru">Завтрак</span><span lang="de">Frühstück</span><span lang="ja">朝食</span><span lang="ko">아침 식사</span><span lang="fr">Petit déjeuner</span></div>
+        break;
+    case "alerjen":
+        <div class="g-kutu" aria-hidden="true">
+            <p class="g-urun"><img src="~/img/ana/san-sebastian.webp" alt="" width="56" height="56" loading="lazy"><b>San Sebastian<small>430 kcal</small></b></p>
+            <p class="g-etiketler"><span>Süt</span><span>Yumurta</span><span>Gluten</span></p>
+        </div>
+        break;
+    case "oneri":
+        <div class="g-oneri" aria-hidden="true">
+            <figure><img src="~/img/ana/latte.webp" alt="" width="84" height="84" loading="lazy"><figcaption>Latte</figcaption></figure>
+            <i>+</i>
+            <figure><img src="~/img/ana/san-sebastian.webp" alt="" width="84" height="84" loading="lazy"><figcaption>San Sebastian</figcaption></figure>
+        </div>
+        break;
+    case "saat":
+        <div class="g-saat" aria-hidden="true">
+            <p><b>Kahvaltı</b><span class="g-s1">08.00 – 12.00</span></p>
+            <p><b>Öğle menüsü</b><span class="g-s2">12.00 – 16.00</span></p>
+            <p><b>Akşam menüsü</b><span class="g-s3">18.00 – 23.00</span></p>
+        </div>
+        break;
+    case "istatistik":
+        <div class="g-grafik" aria-hidden="true"><i class="y1"><b>Pt</b></i><i class="y2"><b>Sa</b></i><i class="y3"><b>Ça</b></i><i class="y4"><b>Pe</b></i><i class="y5"><b>Cu</b></i><i class="y6"><b>Ct</b></i><i class="y5"><b>Pz</b></i></div>
+        break;
+    case "kampanya":
+        <div class="g-kampanya" aria-hidden="true"><img src="~/img/ana/serpme-kahvalti.webp" alt="" width="280" height="170" loading="lazy"><span>Hafta içi</span><b>İki kişilik kahvaltıda çay bizden</b></div>
+        break;
+}

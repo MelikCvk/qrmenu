@@ -215,6 +215,13 @@
                             <span class="site-oge-no">@(j + 1)</span>
                             <div class="site-oge-alanlar">
                                 <input name="@($"{on}.Ogeler[{j}].Baslik")" value="@o.Baslik" maxlength="100" placeholder="@(t.Kod == "sss" ? "Soru" : "Başlık")" aria-label="@t.OgeAdi başlığı">
+                                @if (Site.GorselliTur(t.Kod))
+                                {
+                                    <select name="@($"{on}.Ogeler[{j}].Simge")" aria-label="Kartın görseli">
+                                        <!option value="" selected="@(o.Simge.Length == 0)">Görsel yok</!option>
+                                        @foreach (var g in Site.OgeGorselleri) { <!option value="@g.Kod" selected="@(g.Kod == o.Simge)">@g.Ad</!option> }
+                                    </select>
+                                }
                                 @if (t.Kod == "fiyatlar")
                                 {
                                     <div class="izgara-2">

@@ -21,7 +21,7 @@ public sealed class SiteTestleri : IDisposable
     {
         var s = _site.Oku();
         Assert.Equal("QR Menü", s.MarkaAd);
-        Assert.Equal(9, s.Bolumler.Count); // sürüm 4: yeni özellikler bölümü
+        Assert.Equal(14, s.Bolumler.Count); // sürüm 6: beş görselli bölüm
         Assert.True(s.Bolumler[0].Demo);
         Assert.Null(Site.Denetle(Site.Varsayilan()));
     }
@@ -122,7 +122,7 @@ public sealed class SiteTestleri : IDisposable
         s.Renk = "pembe";
         s.Logo = "../../web.config";
         Assert.Null(Site.Denetle(s));
-        Assert.Equal(5, s.UstBaglantilar.Count); // sürüm 4: "Fiyatlar" bağlantısı
+        Assert.Equal(6, s.UstBaglantilar.Count); // sürüm 6: "Tasarımlar" bağlantısı
         Assert.False(hero2.Demo);
         Assert.Empty(metin.Ogeler);
         Assert.Null(metin.Gorsel);
@@ -282,8 +282,10 @@ public sealed class SiteTestleri : IDisposable
     public void Surum5_yirmi_dil_yeni_kartlar_ve_yazilar_bir_kez()
     {
         var s = Site.Varsayilan();
-        var oz = s.Bolumler.Single(b => b.Capa == "ozellikler");
-        Assert.Contains(oz.Ogeler, o => o.Baslik == "🌍 20 dilde menü");
+        // Sürüm 6 bu bölümü gizler; burada yalnız Sürüm 5'in kartları sınanıyor
+        s.Bolumler.Single(b => b.Tur == "vitrin").Capa = "";
+        var oz = s.Bolumler.Single(b => b.Tur == "ozellikler" && b.Ogeler.Any(o => o.Baslik == "🌍 20 dilde menü"));
+        oz.Capa = "ozellikler";
         Assert.Equal(12, oz.Ogeler.Count);
         Assert.Contains(s.Sayfalar!, x => x.Adres == "kagit-menu-maliyeti");
         Assert.Contains(s.AltBaglantilar, b => b.Adres == "/hesapla");
@@ -331,6 +333,57 @@ public sealed class SiteTestleri : IDisposable
         s.Bolumler.RemoveAll(b => b.Capa == "ozellikler"); // yönetici sildi
         Site.Yukselt(s);
         Assert.DoesNotContain(s.Bolumler, b => b.Capa == "ozellikler");
+    }
+
+    [Fact]
+    public void Surum6_gorselli_bolumler_bir_kez_eklenir_eski_yazi_bolumleri_gizlenir()
+    {
+        var s = Site.Varsayilan();
+        Assert.Equal(["hero", "rakamlar", "akis", "ekranlar", "tasarimlar", "vitrin", "fiyatlar", "sss", "iletisim", "cagri"],
+            s.Bolumler.Where(b => b.Gorunur).Select(b => b.Tur));
+        Assert.Equal(3, s.Bolumler.Count(b => !b.Gorunur && b.Tur is "adimlar" or "ozellikler"));
+        Assert.Null(Site.Denetle(s));
+        Assert.All(s.Bolumler.Single(b => b.Tur == "akis").Ogeler, o => Assert.NotEqual("", o.Simge)); // Denetle geçerli görseli silmez
+        var tumu = System.Text.Json.JsonSerializer.Serialize(s, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        Assert.DoesNotContain("33 tasarım", tumu);
+        Assert.Contains($"{Tema.Sablonlar.Count} hazır tasarım", tumu); // yazılan sayı gerçek tasarım sayısı
+
+        s.Bolumler.RemoveAll(b => b.Tur == "vitrin"); // yönetici sildi: geri gelmez
+        Site.Yukselt(s);
+        Assert.DoesNotContain(s.Bolumler, b => b.Tur == "vitrin");
+    }
+
+    [Fact]
+    public void Surum6_yoneticinin_duzenledigi_bolume_ve_metne_dokunmaz()
+    {
+        var s = Site.Varsayilan();
+        // Sürüm 5 hâline dön
+        s.Bolumler.RemoveAll(b => b.Tur is "rakamlar" or "akis" or "ekranlar" or "tasarimlar" or "vitrin");
+        foreach (var b in s.Bolumler) b.Gorunur = true;
+        var adim = s.Bolumler.Single(b => b.Tur == "adimlar");
+        (adim.Capa, adim.Ogeler[0].Metin) = ("nasil", "Benim adımım");
+        var hero = s.Bolumler[0];
+        hero.Baslik = "Benim başlığım";
+        s.SayfaSurumu = 5;
+        Site.Yukselt(s);
+        Assert.True(adim.Gorunur);
+        Assert.Equal("nasil", adim.Capa);
+        Assert.Equal("Benim adımım", adim.Ogeler[0].Metin);
+        Assert.Equal("Benim başlığım", hero.Baslik);
+        Assert.Equal("", s.Bolumler.Single(b => b.Tur == "akis").Capa); // çapa çakışmaz
+        Assert.Null(Site.Denetle(s));
+    }
+
+    [Fact]
+    public void Vitrindeki_her_tasarimin_ve_kartin_goruntusu_var()
+    {
+        var kok = AppContext.BaseDirectory;
+        while (!File.Exists(Path.Combine(kok, "QrMenu.csproj"))) kok = Path.GetDirectoryName(kok)!;
+        foreach (var t in SiteVitrini.Tasarimlar)
+            foreach (var ek in new[] { "kapak", "menu", "k" })
+                Assert.True(File.Exists(Path.Combine(kok, "wwwroot", "img", "ana", $"t-{t.Kod}-{ek}.webp")), t.Kod + "-" + ek);
+        var cizimler = File.ReadAllText(Path.Combine(kok, "Pages", "Shared", "_SiteGorsel.cshtml"));
+        Assert.All(Site.OgeGorselleri, g => Assert.Contains($"case \"{g.Kod}\":", cizimler));
     }
 
     public void Dispose()
