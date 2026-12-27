@@ -12,8 +12,29 @@
     }
     else
     {
-        <p class="panel-aciklama">Yeni siparişler <strong>garson ekranına sesli</strong> düşer; oradan “Hazırlanıyor → Hazır → Teslim edildi” diye ilerletin. Mutfakta bir tablet ya da telefonda garson ekranını açık bırakmanız yeter.</p>
-        <p><a class="dugme dugme-ana" href="/garson/@i.Slug#@i.GarsonAnahtari" target="_blank" rel="noopener">Garson / mutfak ekranını aç</a></p>
+        <p class="panel-aciklama">Her cihazda ayrı ekran açabilirsiniz. Bağlantıyı o cihazda açın (ya da WhatsApp ile gönderin), “Bildirimleri başlat”a dokunun; yeni iş geldikçe ses çalar.</p>
+        <div class="ekran-kartlari">
+            <a class="ekran-karti" href="@Model.EkranAdresi("ekran=mutfak")" target="_blank" rel="noopener">
+                <strong>👨‍🍳 Mutfak ekranı</strong>
+                <span>Yalnız siparişler. “Hazırlanıyor → Hazır” diye ilerletin.</span>
+            </a>
+            <a class="ekran-karti" href="@Model.EkranAdresi("ekran=garson")" target="_blank" rel="noopener">
+                <strong>🛎️ Garson ekranı</strong>
+                <span>Garson ve hesap çağrıları + mutfakta <strong>hazır olan</strong> siparişler (servise götürmek için). “Teslim ettim” ile kapatır.</span>
+            </a>
+            <a class="ekran-karti" href="@Model.EkranAdresi("")" target="_blank" rel="noopener">
+                <strong>📋 Tek ekran</strong>
+                <span>Küçük işletme için hepsi bir arada: çağrılar ve tüm siparişler.</span>
+            </a>
+            @foreach (var m in Model.Istasyonlar)
+            {
+                <a class="ekran-karti" href="@Model.EkranAdresi("istasyon=" + Uri.EscapeDataString(m.Kod))" target="_blank" rel="noopener">
+                    <strong>🍹 @m.Ad ekranı</strong>
+                    <span>Yalnız “@m.Ad” kategorilerindeki ürünler (ör. bar içecekleri). “Hazırladım” deyince kart bu ekrandan kalkar.</span>
+                </a>
+            }
+        </div>
+        <p class="panel-aciklama">Bar ya da tatlı bölümü için ayrı ekran mı lazım? <a href="/panel/menuler">Ayrı menü</a> oluşturun (ör. “Bar” → içecek kategorileri); ekranı burada çıkar.</p>
     }
 
     <div class="siparis-ozet">

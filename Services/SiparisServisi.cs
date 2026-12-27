@@ -20,7 +20,7 @@ public static class SiparisDurumu
 /// <summary>Misafirin sepetindeki bir satır (istemciden gelir; fiyat sunucuda veritabanından okunur).</summary>
 public sealed record SepetSatiri(long Urun, string? Secenek, int Adet);
 
-public sealed record SiparisKalemi(string Ad, string Secenek, int Adet, long BirimFiyat)
+public sealed record SiparisKalemi(string Ad, string Secenek, int Adet, long BirimFiyat, long? KategoriId = null)
 {
     public long Tutar => BirimFiyat * Adet;
 }
@@ -221,6 +221,15 @@ public sealed class SiparisServisi(Veritabani db, TimeProvider zaman)
     }
 
     /// <summary>Panel: son siparişler (en fazla 100).</summary>
+    /// <summary>
+    /// İstasyon ekranı (ör. Bar): yalnız seçili kategorilerin satırları; hiç satırı kalmayan sipariş düşer.
+    /// Silinmiş ürünün satırı (kategorisi bilinmez) hiçbir istasyona düşmez, ana mutfak ekranında görünür.
+    /// </summary>
+    public static IReadOnlyList<Siparis> IstasyonaSuz(IEnumerable<Siparis> liste, IReadOnlySet<long> kategoriler) =>
+        liste.Select(s => s.Kalemler.Where(k => k.KategoriId is long id && kategoriler.Contains(id)).ToList())
+            .Zip(liste, (kalem, s) => s with { Kalemler = kalem, Toplam = kalem.Sum(k => k.Tutar) })
+            .Where(s => s.Kalemler.Count > 0).ToList();
+
     public IReadOnlyList<Siparis> Son(long isletmeId, int adet = 50)
     {
         using var b = db.Ac();
@@ -250,9 +259,9 @@ public sealed class SiparisServisi(Veritabani db, TimeProvider zaman)
         var kalemler = satirlar.ToDictionary(s => s.Id, _ => new List<SiparisKalemi>());
         using (var k = b.CreateCommand())
         {
-            k.CommandText = $"SELECT SiparisId, Ad, Secenek, Adet, BirimFiyat FROM SiparisKalem WHERE SiparisId IN ({string.Join(',', satirlar.Select(s => s.Id))}) ORDER BY Id";
+            k.CommandText = $"SELECT sk.SiparisId, sk.Ad, sk.Secenek, sk.Adet, sk.BirimFiyat, u.KategoriId FROM SiparisKalem sk LEFT JOIN Urun u ON u.Id = sk.UrunId WHERE sk.SiparisId IN ({string.Join(',', satirlar.Select(s => s.Id))}) ORDER BY sk.Id";
             using var r = k.ExecuteReader();
-            while (r.Read()) kalemler[r.GetInt64(0)].Add(new SiparisKalemi(r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetInt64(4)));
+            while (r.Read()) kalemler[r.GetInt64(0)].Add(new SiparisKalemi(r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetInt64(4), r.IsDBNull(5) ? null : r.GetInt64(5)));
         }
         return satirlar.Select(s => new Siparis(s.Id, s.Masa, s.Durum, s.Not, s.Toplam, s.Olusturma, s.Guncelleme, kalemler[s.Id])).ToList();
     }

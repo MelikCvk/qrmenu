@@ -47,7 +47,7 @@ public static class CagriApi
 
         var garson = api.MapGroup("/garson/{isletme}").RequireRateLimiting(GarsonSiniri);
 
-        garson.MapGet("/cagrilar", (string isletme, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar, SiparisServisi siparisler, TimeProvider zaman) =>
+        garson.MapGet("/cagrilar", (string isletme, string? istasyon, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar, SiparisServisi siparisler, AltMenuDeposu altMenuler, TimeProvider zaman) =>
         {
             if (GarsonDogrula(menu, isletme, r) is not { } i) return Hata(401, "Garson anahtarı geçersiz.");
             var (acik, biten) = cagrilar.Liste(i.Id);
@@ -56,6 +56,12 @@ public static class CagriApi
             if (siparisler.AcikMi(i.Id))
             {
                 var (sAcik, sBiten) = siparisler.Liste(i.Id);
+                // İstasyon ekranı: yalnız o ayrı menünün kategorilerindeki ürünler
+                if (!string.IsNullOrEmpty(istasyon) && altMenuler.Bul(i.Id, istasyon) is { } am)
+                {
+                    var kume = am.Kategoriler.ToHashSet();
+                    (sAcik, sBiten) = (SiparisServisi.IstasyonaSuz(sAcik, kume), SiparisServisi.IstasyonaSuz(sBiten, kume));
+                }
                 siparis = new { acik = sAcik.Select(SiparisApi.Disari), biten = sBiten.Select(SiparisApi.Disari) };
             }
             return Results.Json(new

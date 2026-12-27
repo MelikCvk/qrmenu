@@ -89,4 +89,17 @@ public sealed class AltMenuTestleri : IDisposable
         Assert.Null(GoogleGirisi.KimliktenEposta(Jwt(new { iss = "accounts.google.com", aud = id, exp, email = "a@b.c", email_verified = false }), id, simdi));
         Assert.Null(GoogleGirisi.KimliktenEposta("bozuk", id, simdi));
     }
+
+    [Fact]
+    public void Istasyon_ekrani_yalniz_kendi_kategorilerini_gorur()
+    {
+        var s1 = new Siparis(1, "3", "yeni", "", 300, 0, 0, [new("Kola", "", 1, 100, 10), new("Köfte", "", 1, 200, 20)]);
+        var s2 = new Siparis(2, "4", "yeni", "", 200, 0, 0, [new("Köfte", "", 1, 200, 20), new("Silinmiş", "", 1, 0, null)]);
+        var bar = SiparisServisi.IstasyonaSuz([s1, s2], new HashSet<long> { 10 });
+        var tek = Assert.Single(bar);
+        Assert.Equal(1, tek.Id);
+        Assert.Equal("Kola", Assert.Single(tek.Kalemler).Ad);
+        Assert.Equal(100, tek.Toplam);       // istasyon kendi payının tutarını görür
+        Assert.Equal(2, s1.Kalemler.Count); // asıl sipariş değişmez
+    }
 }

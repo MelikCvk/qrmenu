@@ -3,16 +3,16 @@
 @inject QrMenu.Services.AlanAdlari Alanlar
 @{
     var isletme = Model.Isletme;
-    ViewData["Baslik"] = $"Garson ekranı · {isletme.Ad}";
+    ViewData["Baslik"] = $"{Model.EkranAdi} · {isletme.Ad}";
     ViewData["Gizli"] = true;
     ViewData["GovdeSinifi"] = "garson-sayfasi";
     ViewData["Uygulama"] = QrMenu.Services.Uygulama.Garson(isletme.Slug, isletme.Ad, Alanlar.Slug(HttpContext.Request.Host.Host) is not null);
 }
-<div class="garson-ekran" id="garson" data-isletme="@isletme.Slug">
+<div class="garson-ekran ekran-@(Model.Ekran.Length > 0 ? Model.Ekran : "tek")" id="garson" data-isletme="@isletme.Slug" data-ekran="@Model.Ekran" data-istasyon="@Model.Istasyon" data-ad="@Model.EkranAdi">
     <header class="garson-ust">
         <div class="garson-ust-satir">
             <div>
-                <h1>Garson ekranı</h1>
+                <h1>@Model.EkranAdi</h1>
                 <p>@isletme.Ad</p>
             </div>
             <button type="button" class="ses-dugmesi" id="ses" aria-pressed="false">
@@ -25,16 +25,18 @@
 
     <main class="garson-icerik">
         <section id="siparis-bolumu" hidden>
-            <h2 class="garson-baslik">Siparişler · <span id="siparis-sayi">0</span></h2>
+            <h2 class="garson-baslik"><span id="siparis-baslik">@(Model.Ekran == "garson" ? "Servise hazır siparişler" : "Siparişler")</span> · <span id="siparis-sayi">0</span></h2>
             <div id="siparis-acik" class="garson-liste siparis-izgara" aria-live="polite"></div>
             <p class="garson-bos" id="siparis-bos">Açık sipariş yok</p>
         </section>
-        <h2 class="garson-baslik">Bekleyen çağrılar · <span id="bekleyen-sayi">0</span></h2>
-        <div id="acik" class="garson-liste" aria-live="polite"></div>
-        <p class="garson-bos" id="acik-bos">Bekleyen çağrı yok</p>
+        <div id="cagri-bolumu" hidden="@(Model.Ekran is "mutfak" or "istasyon")">
+            <h2 class="garson-baslik">Bekleyen çağrılar · <span id="bekleyen-sayi">0</span></h2>
+            <div id="acik" class="garson-liste" aria-live="polite"></div>
+            <p class="garson-bos" id="acik-bos">Bekleyen çağrı yok</p>
+        </div>
 
-        <h2 class="garson-baslik">Son 30 dakika</h2>
-        <div id="biten" class="garson-liste"></div>
+        <h2 class="garson-baslik" hidden="@(Model.Ekran == "istasyon")">Son 30 dakika</h2>
+        <div id="biten" class="garson-liste" hidden="@(Model.Ekran is "mutfak" or "istasyon")"></div>
         <div id="siparis-biten" class="garson-liste"></div>
     </main>
 

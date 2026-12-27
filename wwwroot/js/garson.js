@@ -6,6 +6,13 @@
     const isletme = kok.dataset.isletme;
     const SORMA_ARALIGI = 3000;
     const DEPO = `garson:${isletme}`;
+    // Ekran türü: "" tek ekran, "mutfak" yalnız sipariş, "garson" çağrı + hazır siparişler, "istasyon" ayrı menünün ürünleri
+    const ekran = kok.dataset.ekran || "";
+    const istasyon = kok.dataset.istasyon || "";
+    const ekranAdi = kok.dataset.ad || "Garson ekranı";
+    const BITEN_DEPO = `istasyon:${isletme}:${istasyon}`;
+    const istasyonBiten = new Set(JSON.parse(sessionStorage.getItem(BITEN_DEPO) || "[]"));
+    const arama = location.search.replace(/([?&])eski=[^&]*&?/, "$1").replace(/[?&]$/, "");
 
     // Anahtar adresin # kısmında gelir; ekranda görünmesin diye adresten silinir, bu cihazda saklanır.
     // iPhone/iPad Safari'de silinmez: "Ana Ekrana Ekle" o anki adresi alır ve uygulama tarayıcının
@@ -15,7 +22,7 @@
     let anahtar = decodeURIComponent(location.hash.slice(1));
     if (anahtar) {
         localStorage.setItem(DEPO, anahtar);
-        if (!ios || uygulamada) history.replaceState(null, "", location.pathname);
+        if (!ios || uygulamada) history.replaceState(null, "", location.pathname + arama);
     } else {
         anahtar = localStorage.getItem(DEPO) || "";
         // Kısa ad değiştiyse eski adla kaydedilmiş anahtarı yeni ada taşı
@@ -23,7 +30,7 @@
         const eskiAnahtar = !anahtar && eski && localStorage.getItem(`garson:${eski}`);
         if (eskiAnahtar) { anahtar = eskiAnahtar; localStorage.setItem(DEPO, anahtar); }
     }
-    if (location.search.includes("eski=")) history.replaceState(null, "", location.pathname + location.hash);
+    if (location.search.includes("eski=")) history.replaceState(null, "", location.pathname + arama + location.hash);
     // Android'de ana ekrana eklenen garson ekranı da anahtarla açılsın
     const bildirim = document.querySelector('link[rel="manifest"]');
     if (bildirim && anahtar) bildirim.href += "&k=" + encodeURIComponent(anahtar);
@@ -123,7 +130,7 @@
 
     function siparisKart(s) {
         const k = yap("article", `kart siparis-kart s-${s.durum}`);
-        if (!ilkYukleme && !gorulenSiparis.has(s.id)) k.classList.add("yeni");
+        if (!ilkYukleme && !gorulenSiparis.has(`${s.id}:${ekran === "garson" ? s.durum : ""}`)) k.classList.add("yeni");
         const ust = yap("div", "kart-ust");
         ust.append(yap("div", "kart-masa", s.masa));
         const tur = yap("div", "kart-tur");
@@ -140,6 +147,19 @@
         k.append(ust, ul);
         if (s.not) k.append(yap("p", "siparis-not", "Not: " + s.not));
         const alt = yap("div", "siparis-dugmeler");
+        if (ekran === "istasyon") {
+            // İstasyon kendi payını hazırlayınca kartı bu cihazda kapatır; siparişin genel durumu mutfak/garson ekranında ilerler
+            const t = yap("button", "", "Hazırladım ✓");
+            t.type = "button";
+            t.addEventListener("click", () => {
+                istasyonBiten.add(s.id);
+                sessionStorage.setItem(BITEN_DEPO, JSON.stringify([...istasyonBiten].slice(-200)));
+                if (sonVeri) ciz(sonVeri);
+            });
+            alt.append(t);
+            k.append(alt);
+            return k;
+        }
         const d = yap("button", "", sonrakiAdim[s.durum] || "İlerle");
         d.type = "button";
         d.addEventListener("click", () => siparisIslem(s.id, "ilerle", d));
@@ -151,13 +171,24 @@
         return k;
     }
 
+    // Ekran türüne göre hangi siparişler görünür
+    function gorunenSiparisler(liste) {
+        if (ekran === "garson") return liste.filter((s) => s.durum === "hazir");
+        if (ekran === "istasyon") return liste.filter((s) => (s.durum === "yeni" || s.durum === "hazirlaniyor") && !istasyonBiten.has(s.id));
+        return liste;
+    }
+    function sesliSiparis(s) {
+        return ekran === "garson" ? s.durum === "hazir" : ekran === "istasyon" ? s.durum === "yeni" || s.durum === "hazirlaniyor" : s.durum === "yeni";
+    }
+
     function siparisCiz(veri) {
-        const sp = veri.siparis;
+        const sp = veri.siparis ? { ...veri.siparis, acik: gorunenSiparisler(veri.siparis.acik) } : null;
         siparisBolumu.hidden = !sp;
         if (!sp) { siparisBiten.replaceChildren(); return; }
         siparisAcik.replaceChildren(...sp.acik.map(siparisKart));
         siparisBos.hidden = sp.acik.length > 0;
         siparisSayi.textContent = sp.acik.length;
+        siparisBiten.hidden = ekran === "istasyon" || ekran === "garson";
         siparisBiten.replaceChildren(...sp.biten.slice(0, 8).map((s) => {
             const g = yap("div", "gecmis");
             g.append(yap("strong", "", `Masa ${s.masa} · Sipariş #${s.id} · ${s.toplam}`), yap("span", "", siparisDurum[s.durum] || s.durum));
@@ -183,8 +214,9 @@
                 yap("span", "", c.durum === "zamanasimi" ? "yanıtsız kaldı" : "tamamlandı"));
             return s;
         }));
-        const yeniSiparis = veri.siparis && veri.siparis.acik.some((s) => s.durum === "yeni");
-        document.title = (veri.acik.some((c) => c.durum === "bekliyor") || yeniSiparis ? "● " : "") + `Garson ekranı · ${veri.isletme}`;
+        const yeniSiparis = veri.siparis && gorunenSiparisler(veri.siparis.acik).some(sesliSiparis);
+        const cagriVar = ekran !== "mutfak" && ekran !== "istasyon" && veri.acik.some((c) => c.durum === "bekliyor");
+        document.title = (cagriVar || yeniSiparis ? "● " : "") + `${ekranAdi} · ${veri.isletme}`;
     }
 
     function baglanti(iyi, metin) {
@@ -205,17 +237,19 @@
         clearTimeout(zamanlayici);
         if (!anahtar) { anahtarYok(); return; }
         try {
-            const y = await istek("/cagrilar");
+            const y = await istek("/cagrilar" + (istasyon ? `?istasyon=${encodeURIComponent(istasyon)}` : ""));
             if (y.status === 401) { anahtarYok(); return; }
             if (!y.ok) throw new Error(String(y.status));
             const veri = await y.json();
             saatFarki = veri.simdi - Date.now();
-            const yeniVar = veri.acik.some((c) => c.durum === "bekliyor" && !gorulen.has(c.id))
-                || (veri.siparis && veri.siparis.acik.some((s) => s.durum === "yeni" && !gorulenSiparis.has(s.id)));
+            // Ses: bu ekranı ilgilendiren yeni iş (sipariş kimliği + durum birlikte izlenir; garson ekranı "hazır" olunca öter)
+            const cagriSesi = ekran !== "mutfak" && ekran !== "istasyon";
+            const yeniVar = (cagriSesi && veri.acik.some((c) => c.durum === "bekliyor" && !gorulen.has(c.id)))
+                || (veri.siparis && gorunenSiparisler(veri.siparis.acik).some((s) => sesliSiparis(s) && !gorulenSiparis.has(`${s.id}:${ekran === "garson" ? s.durum : ""}`)));
             ciz(veri);
             if (yeniVar && !ilkYukleme) bipCal();
             veri.acik.forEach((c) => gorulen.add(c.id));
-            veri.siparis?.acik.forEach((s) => gorulenSiparis.add(s.id));
+            veri.siparis?.acik.forEach((s) => gorulenSiparis.add(`${s.id}:${ekran === "garson" ? s.durum : ""}`));
             ilkYukleme = false;
             baglanti(true, "Bağlı · 3 sn'de bir yenileniyor");
         } catch {
