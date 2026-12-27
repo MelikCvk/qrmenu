@@ -200,7 +200,10 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
     overflow: hidden; color: #fff; background: #12100e; isolation: isolate;
 }
 .m-giris-arka { position: absolute; inset: 0; z-index: -1; }
-.m-giris-arka :is(img, video) { width: 100%; height: 100%; object-fit: cover; animation: yakinlas 22s ease-out both; }
+.m-giris-arka :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+/* Yakınlaşma, fotoğraf tamamen çözüldükten sonra başlar (menu.js "hazir" ekler): iPhone Safari aşamalı (progressive) JPEG'i
+   animasyonlu katmanda ilk kaba haliyle dondurup pikselli gösteriyordu */
+.m-giris-arka :is(img, video).hazir { animation: yakinlas 22s ease-out both; }
 .m-giris-arka::after {
     content: ""; position: absolute; inset: 0;
     background: linear-gradient(180deg, rgba(0, 0, 0, .25) 0%, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, .55) 62%, rgba(0, 0, 0, .86) 100%);
@@ -264,7 +267,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 
 
 @media (prefers-reduced-motion: reduce) {
-    .m-giris-arka :is(img, video), .m-giris-ic, .m-giris-asagi { animation: none; }
+    .m-giris-arka :is(img, video), .m-giris-arka :is(img, video).hazir, .m-giris-ic, .m-giris-asagi { animation: none; }
 }
 
 
@@ -3038,7 +3041,9 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .tel-giris:not(.acildi) ~ .tel-durum { background: transparent; color: #fff; }
 .tel-durum { transition: background .5s; }
 .tel-giris.acildi { transform: translateY(-100%); opacity: .6; pointer-events: none; }
-.tel-giris-arka { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: tel-giris-yakin 9s ease-out both; }
+.tel-giris-arka { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tel-giris-arka.hazir { animation: tel-giris-yakin 9s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .tel-giris-arka.hazir { animation: none; } }
 .tel-giris::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(28, 25, 23, .15) 0%, rgba(28, 25, 23, .25) 40%, rgba(28, 25, 23, .9) 100%); }
 @keyframes tel-giris-yakin { from { transform: scale(1.12); } to { transform: scale(1); } }
 .tel-giris-ic { position: relative; z-index: 1; width: 100%; padding: 0 20px 52px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }

@@ -116,7 +116,7 @@ public static class Site
         new("sss", "Sıkça sorulan sorular", "Açılır kapanır soru-cevap listesi.", true, false, "Soru"),
         new("metin", "Düz metin", "Başlık ve paragraflar.", false, false, ""),
         new("kampanya", "Kampanya / duyuru", "Dikkat çeken renkli bant: indirim rozeti, başlık, metin, düğmeler; istersen yanında fotoğraf.", false, true, ""),
-        new("fiyatlar", "Fiyat paketleri", "Paket kartları: ad, fiyat, dönem ve madde madde özellikler; bir paketi öne çıkarabilirsin.", true, false, "Paket"),
+        new("fiyatlar", "Fiyat paketleri", "Paket kartları: ad, fiyat, dönem ve madde madde özellikler; bir paketi öne çıkarabilirsin. Fiyata {aylik} ya da {yillik} yazarsan Ödemeler'deki fiyat otomatik gelir; {yillik-kazanc} satırı yıllık avantajı hesaplar.", true, false, "Paket"),
         new("cagri", "Çağrı bandı (koyu)", "Ortalanmış koyu bant: başlık, kısa metin, düğmeler.", false, false, ""),
         new("iletisim", "İletişim", "WhatsApp, telefon, e-posta ve adres kartları (bilgiler “İletişim bilgileri”nden gelir).", false, false, ""),
     ];
@@ -632,8 +632,8 @@ public static class Site
             fiyat.Aciklama = "Tüm özellikler her pakette. Kurulum ve menü girişi ücretsiz; istediğiniz zaman bırakın.";
             fiyat.Ogeler =
             [
-                new() { Baslik = "Aylık", Fiyat = "₺500", Donem = "/ ay", Metin = "Sınırsız ürün, kategori ve masa\nMasadan sipariş ve mutfak ekranı\nGarson ve hesap çağrısı\n10 dilde menü, otomatik çeviri\nFotoğraftan menü aktarma, 27 tasarım" },
-                new() { Baslik = "Yıllık", Fiyat = "₺4.990", Donem = "/ yıl", OneCikan = true, Metin = "Aylık paketteki her şey\nYaklaşık 2 ay bedava\n12 ay fiyat sabit, zam yok\nÖncelikli WhatsApp desteği" },
+                new() { Baslik = "Aylık", Fiyat = PaketFiyati.AylikIsareti, Donem = "/ ay", Metin = "Sınırsız ürün, kategori ve masa\nMasadan sipariş ve mutfak ekranı\nGarson ve hesap çağrısı\n10 dilde menü, otomatik çeviri\nFotoğraftan menü aktarma, 27 tasarım" },
+                new() { Baslik = "Yıllık", Fiyat = PaketFiyati.YillikIsareti, Donem = "/ yıl", OneCikan = true, Metin = "Aylık paketteki her şey\n" + PaketFiyati.KazancIsareti + "\n12 ay fiyat sabit, zam yok\nÖncelikli WhatsApp desteği" },
             ];
             fiyat.Dugmeler = [new() { Metin = "Paneli ücretsiz dene", Adres = "/demo", Stil = "ana" }, new() { Metin = "Bilgi al", Adres = WhatsappAdresi, Stil = "cizgi" }];
         }
@@ -1050,3 +1050,47 @@ public sealed class SiteDeposu(Veritabani db)
         return Regex.Matches(json, "[a-z0-9]{24}\\.(?:jpg|png|webp)").Select(m => m.Value).ToList();
     }
 }
+
+/// <summary>
+/// Ana sayfadaki paket kartlarının fiyatı Yönetim → Ödemeler'deki fiyattan gelir; orada değişince sitede de değişir.
+/// Kartta {aylik} / {yillik} yazılırsa o fiyat, {yillik-kazanc} satırı yıllık ödemenin avantajı olur.
+/// Eski kurulumların hazır yazıları (₺500 / ₺4.990 / "Yaklaşık 2 ay bedava") da otomatik sayılır; elle yazılmış başka fiyat olduğu gibi kalır.
+/// </summary>
+public static class PaketFiyati
+{
+    public const string AylikIsareti = "{aylik}", YillikIsareti = "{yillik}", KazancIsareti = "{yillik-kazanc}";
+    private const string EskiAylik = "₺500", EskiYillik = "₺4.990", EskiKazanc = "Yaklaşık 2 ay bedava";
+
+    public static string Tutar(SiteOge o, OdemeBilgisi b)
+    {
+        var f = o.Fiyat.Trim();
+        if (f == AylikIsareti || (f == EskiAylik && o.Donem.Contains("ay") && !o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Aylik);
+        if (f == YillikIsareti || (f == EskiYillik && o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Yillik);
+        return f.Replace(AylikIsareti, Saat.Fiyat(b.Aylik)).Replace(YillikIsareti, Saat.Fiyat(b.Yillik));
+    }
+
+    /// <summary>Kart maddeleri; kazanç satırı gerçek fiyatlardan hesaplanır (kazanç yoksa satır gösterilmez).</summary>
+    public static IEnumerable<string> Maddeler(SiteOge o, OdemeBilgisi b)
+    {
+        var otomatik = o.Fiyat.Trim() is YillikIsareti or EskiYillik;
+        foreach (var m in Site.Paragraflar(o.Metin))
+        {
+            if (m.Trim() == KazancIsareti || (otomatik && m.Trim() == EskiKazanc))
+            {
+                if (Kazanc(b) is { } k) yield return k;
+                continue;
+            }
+            yield return m.Replace(AylikIsareti, Saat.Fiyat(b.Aylik)).Replace(YillikIsareti, Saat.Fiyat(b.Yillik));
+        }
+    }
+
+    public static string? Kazanc(OdemeBilgisi b)
+    {
+        if (b.Aylik <= 0 || b.Yillik <= 0) return null;
+        var fark = b.Aylik * 12 - b.Yillik;
+        if (fark <= 0) return null;
+        var ay = (int)Math.Round((double)fark / b.Aylik);
+        return ay >= 1 ? $"Yaklaşık {ay} ay bedava ({Saat.Fiyat(fark)} kazanç)" : $"Aylığa göre {Saat.Fiyat(fark)} kazanç";
+    }
+}
+

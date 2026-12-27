@@ -1,4 +1,6 @@
 @model QrMenu.Pages.SiteSayfaModel
+@inject QrMenu.Services.OdemeDeposu PaketOdemeleri
+@{ var PaketBilgisi = PaketOdemeleri.Bilgi(); }
 @* Tanıtım sitesinin gövdesi: üst menü, bölümler, alt bilgi. Ana sayfa ve rehber sayfaları ortak kullanır. *@
 @{
     var s = Model.Icerik;
@@ -262,8 +264,8 @@
                         <div class="t-fiyat @(o.OneCikan ? "t-fiyat-one" : "")">
                             @if (o.OneCikan) { <span class="t-fiyat-etiket">Önerilen</span> }
                             @if (o.Baslik.Length > 0) { <h3>@o.Baslik</h3> }
-                            @if (o.Fiyat.Length > 0) { <p class="t-fiyat-tutar"><strong>@o.Fiyat</strong>@if (o.Donem.Length > 0) { <span>@o.Donem</span> }</p> }
-                            @if (Site.Paragraflar(o.Metin).ToList() is { Count: > 0 } maddeler)
+                            @if (o.Fiyat.Length > 0) { <p class="t-fiyat-tutar"><strong>@PaketFiyati.Tutar(o, PaketBilgisi)</strong>@if (o.Donem.Length > 0) { <span>@o.Donem</span> }</p> }
+                            @if (PaketFiyati.Maddeler(o, PaketBilgisi).ToList() is { Count: > 0 } maddeler)
                             {
                                 <ul>@foreach (var m in maddeler) { <li>@m</li> }</ul>
                             }

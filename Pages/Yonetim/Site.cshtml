@@ -225,7 +225,7 @@
                                 @if (t.Kod == "fiyatlar")
                                 {
                                     <div class="izgara-2">
-                                        <input name="@($"{on}.Ogeler[{j}].Fiyat")" value="@o.Fiyat" maxlength="30" placeholder="Fiyat (ör. ₺499)" aria-label="Paket fiyatı">
+                                        <input name="@($"{on}.Ogeler[{j}].Fiyat")" value="@o.Fiyat" maxlength="30" placeholder="{aylik}, {yillik} ya da ₺499" aria-label="Paket fiyatı" title="{aylik} ya da {yillik} yazarsanız fiyat Ödemeler sayfasındaki paket fiyatından otomatik gelir">
                                         <input name="@($"{on}.Ogeler[{j}].Donem")" value="@o.Donem" maxlength="30" placeholder="Dönem (ör. / ay)" aria-label="Paket dönemi">
                                     </div>
                                 }
