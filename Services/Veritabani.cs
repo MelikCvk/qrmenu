@@ -91,6 +91,7 @@ public sealed class Veritabani
         if (surum < 21) Adim(b, 21, V21);
         if (surum < 22) Adim(b, 22, V22);
         if (surum < 23) Adim(b, 23, V23);
+        if (surum < 24) Adim(b, 24, V24);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -389,6 +390,23 @@ public sealed class Veritabani
         );
         CREATE INDEX IX_SiparisKalem_Siparis ON SiparisKalem (SiparisId);
         UPDATE Isletme SET SiparisAcik = 1 WHERE Slug = 'ornek-kafe';  -- tanıtım menüsünde özellik görünsün
+        """;
+
+    /// <summary>İndirim kuponu: yönetici kod tanımlar, işletme Paketim'de girer; bildirim tutarı indirimli kaydedilir.</summary>
+    private const string V24 = """
+        CREATE TABLE Kupon (
+            Id         INTEGER PRIMARY KEY,
+            Kod        TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+            Tur        TEXT    NOT NULL DEFAULT 'yuzde',  -- yuzde | tutar
+            Deger      INTEGER NOT NULL,                  -- yüzde (1–90) ya da kuruş
+            Paket      TEXT    NOT NULL DEFAULT '',       -- '' = hepsi, aylik, yillik
+            SonTarih   INTEGER NULL,                      -- ms; NULL = süresiz
+            Sinir      INTEGER NULL,                      -- en fazla kaç kez; NULL = sınırsız
+            Aktif      INTEGER NOT NULL DEFAULT 1,
+            Olusturma  INTEGER NOT NULL
+        );
+        ALTER TABLE OdemeBildirimi ADD COLUMN Kupon TEXT NOT NULL DEFAULT '';
+        ALTER TABLE OdemeBildirimi ADD COLUMN Indirim INTEGER NOT NULL DEFAULT 0;
         """;
 
     private const string V8 = """

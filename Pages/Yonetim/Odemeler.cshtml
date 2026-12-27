@@ -21,7 +21,7 @@
                 <li class="odeme-satiri">
                     <div class="odeme-bilgi">
                         <a href="/yonetim/isletme/@o.IsletmeId"><strong>@o.IsletmeAdi</strong></a>
-                        <span>@OdemePaketi.Ad(o.Paket) · <strong>@Saat.Fiyat(o.Tutar)</strong> · açıklama kodu <code>QRM-@o.IsletmeId</code></span>
+                        <span>@OdemePaketi.Ad(o.Paket) · <strong>@Saat.Fiyat(o.Tutar)</strong>@if (o.Kupon.Length > 0) { <text> (<code>@o.Kupon</code> ile @Saat.Fiyat(o.Indirim) indirim)</text> } · açıklama kodu <code>QRM-@o.IsletmeId</code></span>
                         <span>Gönderen: @o.Gonderen · @QrMenu.Pages.Panel.PaketimModel.Tarih(o.Olusturma) @Saat.YerelSaatDegeri(DateTimeOffset.FromUnixTimeMilliseconds(o.Olusturma))</span>
                         @if (o.Not.Length > 0) { <span class="panel-aciklama">Not: @o.Not</span> }
                     </div>
@@ -77,6 +77,53 @@
         <p class="panel-aciklama">İpucu: <a href="/yonetim/eposta">E-posta gönderimi</a> kurulursa yeni bildirimde size, onayda işletmeye e-posta gider.</p>
     }
     <p class="panel-aciklama">Kartla online ödeme (iyzico / PayTR) için şirket ve sanal POS gerekir; o zaman aynı sayfaya eklenecek. Şimdilik havale/EFT ile çalışır.</p>
+
+    <h2 class="alan-baslik" id="kuponlar">İndirim kodları</h2>
+    <p class="panel-aciklama">Satış görüşmesinde “size özel kod” verin. İşletme Paketim'de kodu girer, indirimli tutarı görür ve öyle havale yapar. Reddedilen bildirimler kullanım sayısına eklenmez.</p>
+    @if (Model.Kuponlar.Count > 0)
+    {
+        <ul class="kupon-liste">
+            @foreach (var k in Model.Kuponlar)
+            {
+                <li class="@(k.Aktif ? "" : "pasif")">
+                    <span><code>@k.Kod</code> · @k.Aciklama<br>
+                        <small>@k.Kullanim@(k.Sinir is long s ? $" / {s}" : "") kullanım@(k.SonTarih is long t ? " · son gün " + QrMenu.Pages.Panel.PaketimModel.Tarih(t) : "")@(k.Aktif ? "" : " · durduruldu")</small></span>
+                    <form method="post" asp-page-handler="KuponDurum" asp-route-id="@k.Id" asp-route-aktif="@(!k.Aktif)">
+                        <button type="submit" class="dugme dugme-kucuk dugme-cizgi">@(k.Aktif ? "Durdur" : "Yeniden aç")</button>
+                    </form>
+                </li>
+            }
+        </ul>
+    }
+    <form method="post" asp-page-handler="Kupon" class="form">
+        <div class="izgara-2">
+            <div class="alan">
+                <label for="k-kod">Kod</label>
+                <input id="k-kod" name="kod" type="text" maxlength="20" required placeholder="YENI15" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="alan">
+                <label for="k-paket">Geçerli paket</label>
+                <select id="k-paket" name="paket"><option value="">Hepsi</option><option value="aylik">Yalnız aylık</option><option value="yillik">Yalnız yıllık</option></select>
+            </div>
+            <div class="alan">
+                <label for="k-tur">İndirim türü</label>
+                <select id="k-tur" name="tur"><option value="yuzde">Yüzde (%)</option><option value="tutar">Tutar (₺)</option></select>
+            </div>
+            <div class="alan">
+                <label for="k-deger">İndirim</label>
+                <input id="k-deger" name="deger" type="text" inputmode="decimal" required placeholder="15">
+            </div>
+            <div class="alan">
+                <label for="k-son">Son gün <span class="panel-aciklama">(isteğe bağlı)</span></label>
+                <input id="k-son" name="sonTarih" type="date">
+            </div>
+            <div class="alan">
+                <label for="k-sinir">Kullanım sınırı <span class="panel-aciklama">(boş = sınırsız)</span></label>
+                <input id="k-sinir" name="sinir" type="number" min="1" inputmode="numeric">
+            </div>
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kodu ekle</button>
+    </form>
 
     @if (Model.Sonuclananlar.Count > 0)
     {

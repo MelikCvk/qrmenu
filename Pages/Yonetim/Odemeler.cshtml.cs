@@ -10,6 +10,7 @@ public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDepos
     public IReadOnlyList<OdemeBildirimi> Bekleyenler { get; private set; } = [];
     public IReadOnlyList<OdemeBildirimi> Sonuclananlar { get; private set; } = [];
     public OdemeBilgisi Bilgi { get; private set; } = null!;
+    public IReadOnlyList<Kupon> Kuponlar { get; private set; } = [];
     public string? Hata { get; private set; }
     public string? Mesaj => TempData["Mesaj"] as string;
     public bool EpostaHazir => epostalar.Hazir;
@@ -27,6 +28,7 @@ public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDepos
         Bekleyenler = odemeler.Bekleyenler();
         Sonuclananlar = odemeler.Sonuclananlar();
         Bilgi = odemeler.Bilgi();
+        Kuponlar = odemeler.Kuponlar();
     }
 
     public void OnGet()
@@ -63,5 +65,20 @@ public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDepos
         var hata = odemeler.Reddet(id, sebep);
         TempData["Mesaj"] = hata ?? "Bildirim reddedildi; işletme Paketim sayfasında sebebi görür.";
         return RedirectToPage();
+    }
+
+    public IActionResult OnPostKupon(string? kod, string? tur, string? deger, string? paket, string? sonTarih, string? sinir)
+    {
+        Hata = odemeler.KuponEkle(kod, tur, deger, paket, sonTarih, sinir);
+        if (Hata is not null) { OnGet(); return Page(); }
+        TempData["Mesaj"] = $"{OdemeDeposu.KuponTemizle(kod)} kodu eklendi. İşletmeler Paketim sayfasında bu kodu girerek indirim alır.";
+        return RedirectToPage(null, null, "kuponlar");
+    }
+
+    public IActionResult OnPostKuponDurum(long id, bool aktif)
+    {
+        odemeler.KuponAktif(id, aktif);
+        TempData["Mesaj"] = aktif ? "Kod yeniden açıldı." : "Kod durduruldu; artık kullanılamaz.";
+        return RedirectToPage(null, null, "kuponlar");
     }
 }

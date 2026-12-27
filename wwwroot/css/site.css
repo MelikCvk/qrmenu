@@ -3679,6 +3679,17 @@ fieldset[data-katla].kapali > :not(legend) { display: none; }
 .paket-rozet { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; }
 .paket-fiyat { font-size: 26px; font-weight: 800; letter-spacing: -.02em; }
 .paket-fiyat small { font-size: 14px; font-weight: 600; color: #78716c; }
+.paket-fiyat s { font-size: 15px; font-weight: 600; color: #a8a29e; margin-right: 6px; }
+.kupon-alani { margin: 14px 0 4px; }
+.kupon-alani label { display: block; font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+.kupon-satir { display: flex; gap: 8px; }
+.kupon-satir input { flex: 1; min-width: 0; text-transform: uppercase; }
+.kupon-alani .uyari-kutu { margin-top: 8px; }
+.kupon-liste { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
+.kupon-liste li { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; border: 1px solid #e7e5e4; border-radius: 12px; padding: 10px 14px; background: #fff; }
+.kupon-liste li.pasif { opacity: .55; }
+.kupon-liste code { font-size: 15px; font-weight: 800; }
+.kupon-liste small { color: #78716c; }
 .paket-alt { font-size: 13px; color: #78716c; }
 .paket-ozellik { margin: 12px 0 4px; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #44403c; }
 .havale-bilgi { display: grid; grid-template-columns: max-content 1fr; gap: 8px 14px; align-items: baseline; margin: 0 0 8px; padding: 14px; border-radius: 12px; background: #fafaf9; border: 1px solid #e7e5e4; }

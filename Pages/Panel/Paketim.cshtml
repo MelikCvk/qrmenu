@@ -41,7 +41,7 @@
                     <label class="paket-karti">
                         <input type="radio" name="Paket" value="@OdemePaketi.Aylik" checked="@(Model.Paket == OdemePaketi.Aylik)">
                         <span class="paket-ad">Aylık</span>
-                        <span class="paket-fiyat">@Saat.Fiyat(b.Aylik)<small> / ay</small></span>
+                        <span class="paket-fiyat">@if (Model.Fiyat(OdemePaketi.Aylik) < b.Aylik) { <s>@Saat.Fiyat(b.Aylik)</s> }@Saat.Fiyat(Model.Fiyat(OdemePaketi.Aylik))<small> / ay</small></span>
                         <span class="paket-alt">30 gün · istediğiniz zaman bırakın</span>
                     </label>
                 }
@@ -51,9 +51,24 @@
                     <label class="paket-karti">
                         <input type="radio" name="Paket" value="@OdemePaketi.Yillik" checked="@(Model.Paket == OdemePaketi.Yillik)">
                         <span class="paket-ad">Yıllık @if (tasarruf > 0) { <em class="paket-rozet">@Saat.Fiyat(tasarruf) tasarruf</em> }</span>
-                        <span class="paket-fiyat">@Saat.Fiyat(b.Yillik)<small> / yıl</small></span>
+                        <span class="paket-fiyat">@if (Model.Fiyat(OdemePaketi.Yillik) < b.Yillik) { <s>@Saat.Fiyat(b.Yillik)</s> }@Saat.Fiyat(Model.Fiyat(OdemePaketi.Yillik))<small> / yıl</small></span>
                         <span class="paket-alt">365 gün · aylık @Saat.Fiyat(b.Yillik / 12)'ye gelir</span>
                     </label>
+                }
+            </div>
+            <div class="kupon-alani">
+                <label for="kupon">İndirim kodunuz var mı?</label>
+                <div class="kupon-satir">
+                    <input id="kupon" type="text" asp-for="KuponKodu" maxlength="20" autocomplete="off" spellcheck="false" placeholder="ör. YENI15">
+                    <button type="submit" class="dugme dugme-cizgi" asp-page-handler="Kupon" formnovalidate>Uygula</button>
+                </div>
+                @if (Model.Kupon is { } kp)
+                {
+                    <p class="uyari-kutu iyi" role="status">✓ <strong>@kp.Kod</strong> uygulandı: @kp.Aciklama. Ödeyeceğiniz tutar: <strong>@Saat.Fiyat(Model.Fiyat(Model.Paket))</strong></p>
+                }
+                else if (Model.KuponHata is not null)
+                {
+                    <p class="uyari-kutu hata" role="alert">@Model.KuponHata</p>
                 }
             </div>
             <ul class="paket-ozellik">
@@ -109,7 +124,7 @@
             @foreach (var g in Model.Gecmis)
             {
                 <li class="odeme-@g.Durum">
-                    <span>@PaketimModel.Tarih(g.Olusturma) · @OdemePaketi.Ad(g.Paket) · @Saat.Fiyat(g.Tutar)</span>
+                    <span>@PaketimModel.Tarih(g.Olusturma) · @OdemePaketi.Ad(g.Paket) · @Saat.Fiyat(g.Tutar)@(g.Kupon.Length > 0 ? $" ({g.Kupon})" : "")</span>
                     <strong>@OdemeDurumu.Ad(g.Durum)</strong>
                     @if (g.Durum == OdemeDurumu.Reddedildi && g.Sonuc.Length > 0)
                     {

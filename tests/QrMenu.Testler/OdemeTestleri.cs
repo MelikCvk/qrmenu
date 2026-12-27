@@ -131,4 +131,47 @@ public sealed class OdemeTestleri : IDisposable
         var demo = new DemoPanel(_db, _zaman, NullLogger<DemoPanel>.Instance).Olustur(DemoVeri.Slug)!.Value;
         Assert.NotNull(_odeme.Bildir(demo.Kullanici.IsletmeId, OdemePaketi.Aylik, "Ali Veli", "", out _));
     }
+
+    [Fact]
+    public void Kupon_dogrulanir_ve_eklenir()
+    {
+        Assert.NotNull(_odeme.KuponEkle("ab", "yuzde", "10", "", "", ""));          // kısa
+        Assert.NotNull(_odeme.KuponEkle("YENI15", "yuzde", "95", "", "", ""));      // %90 üstü
+        Assert.NotNull(_odeme.KuponEkle("YENI15", "tutar", "0,5", "", "", ""));     // 1 ₺ altı
+        Assert.NotNull(_odeme.KuponEkle("YENI15", "yuzde", "15", "", "2026-01-01", "")); // geçmiş
+        Assert.Null(_odeme.KuponEkle(" yeni15 ", "yuzde", "15", "", "2027-01-31", "2"));
+        Assert.NotNull(_odeme.KuponEkle("YENI15", "yuzde", "10", "", "", ""));      // aynı kod
+        var k = Assert.Single(_odeme.Kuponlar());
+        Assert.Equal("YENI15", k.Kod);
+        Assert.Equal(75_00, k.Indirim(500_00));
+    }
+
+    [Fact]
+    public void Kuponla_bildirim_indirimli_tutar_ve_sinir()
+    {
+        SatisiAc();
+        Assert.Null(_odeme.KuponEkle("YILLIK500", "tutar", "500", "yillik", "", "1"));
+        Assert.NotNull(_odeme.Bildir(_isletme.Id, OdemePaketi.Aylik, "Ali Veli", "", "YILLIK500", out _)); // pakete uymuyor
+        Assert.NotNull(_odeme.Bildir(_isletme.Id, OdemePaketi.Yillik, "Ali Veli", "", "YOKKOD", out _));
+        Assert.Null(_odeme.Bildir(_isletme.Id, OdemePaketi.Yillik, "Ali Veli", "", "yillik500", out var id));
+        var o = _odeme.Bul(id)!;
+        Assert.Equal(4_490_00, o.Tutar);
+        Assert.Equal(500_00, o.Indirim);
+        Assert.Equal("YILLIK500", o.Kupon);
+        Assert.Equal("Bu indirim kodunun kullanım hakkı dolmuş.", _odeme.KuponBul("YILLIK500", OdemePaketi.Yillik, out _));
+        Assert.Null(_odeme.Reddet(id, ""));                                           // ret hakkı geri verir
+        Assert.Null(_odeme.KuponBul("YILLIK500", OdemePaketi.Yillik, out _));
+        var kupon = _odeme.Kuponlar()[0];
+        Assert.True(_odeme.KuponAktif(kupon.Id, false));
+        Assert.NotNull(_odeme.KuponBul("YILLIK500", OdemePaketi.Yillik, out _));
+    }
+
+    [Fact]
+    public void Kupon_suresi_dolunca_gecersiz()
+    {
+        Assert.Null(_odeme.KuponEkle("KIS", "yuzde", "20", "", "2026-12-20", ""));
+        Assert.Null(_odeme.KuponBul("KIS", OdemePaketi.Aylik, out _));
+        _zaman.Advance(TimeSpan.FromDays(3));
+        Assert.Equal("Bu indirim kodunun süresi dolmuş.", _odeme.KuponBul("KIS", OdemePaketi.Aylik, out _));
+    }
 }

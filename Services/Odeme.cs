@@ -25,7 +25,20 @@ public static class OdemePaketi
 }
 
 public sealed record OdemeBildirimi(long Id, long IsletmeId, string Paket, long Tutar, string Gonderen, string Not, long Olusturma, string Durum, string Sonuc, long? Islem,
-    string IsletmeAdi = "", string Slug = "");
+    string IsletmeAdi = "", string Slug = "", string Kupon = "", long Indirim = 0);
+
+/// <summary>İndirim kuponu (Yönetim → Ödemeler). <c>Deger</c>: yüzde (1–90) ya da kuruş.</summary>
+public sealed record Kupon(long Id, string Kod, string Tur, long Deger, string Paket, long? SonTarih, long? Sinir, bool Aktif, int Kullanim)
+{
+    public string Aciklama => (Tur == "tutar" ? $"{Saat.Fiyat(Deger)} indirim" : $"%{Deger} indirim")
+        + (Paket.Length > 0 ? $" · yalnız {OdemePaketi.Ad(Paket).ToLowerInvariant()}" : "");
+    /// <summary>İndirim tutarı (kuruş); fiyatın en fazla %90'ı, kalan en az 1 ₺.</summary>
+    public long Indirim(long fiyat)
+    {
+        var i = Tur == "tutar" ? Deger : fiyat * Deger / 100;
+        return Math.Max(0, Math.Min(i, Math.Min(fiyat * 9 / 10, fiyat - 100)));
+    }
+}
 
 public static class OdemeDurumu
 {
@@ -109,7 +122,9 @@ public sealed partial class OdemeDeposu(Veritabani db, HesapDeposu hesaplar, Tim
     public static string AciklamaKodu(Isletme i) => $"QRM-{i.Id}";
 
     /// <summary>"Ödemeyi yaptım": yeni bildirim. İşletmenin bekleyen bildirimi varsa ikincisi açılmaz.</summary>
-    public string? Bildir(long isletmeId, string? paket, string? gonderen, string? not, out long id)
+    public string? Bildir(long isletmeId, string? paket, string? gonderen, string? not, out long id) => Bildir(isletmeId, paket, gonderen, not, null, out id);
+
+    public string? Bildir(long isletmeId, string? paket, string? gonderen, string? not, string? kupon, out long id)
     {
         id = 0;
         var bilgi = Bilgi();
@@ -124,10 +139,85 @@ public sealed partial class OdemeDeposu(Veritabani db, HesapDeposu hesaplar, Tim
             return "Önceki ödeme bildiriminiz kontrol ediliyor. Onaylanınca süreniz kendiliğinden uzar.";
         if (Veritabani.Calistir(b, "SELECT 1 FROM Isletme WHERE Id = $i AND DemoBitis IS NULL", ("$i", isletmeId)) is null)
             return "Demo hesapta ödeme yapılamaz.";
+        var fiyat = bilgi.Fiyat(paket!);
+        long indirim = 0; var kod = "";
+        if (!string.IsNullOrWhiteSpace(kupon))
+        {
+            if (KuponBul(kupon, paket!, out var k) is { } kh) return kh;
+            indirim = k!.Indirim(fiyat); kod = k.Kod;
+        }
         id = (long)Veritabani.Calistir(b, """
-            INSERT INTO OdemeBildirimi (IsletmeId, Paket, Tutar, Gonderen, Not_, Olusturma) VALUES ($i, $p, $t, $g, $n, $o) RETURNING Id
-            """, ("$i", isletmeId), ("$p", paket), ("$t", bilgi.Fiyat(paket!)), ("$g", g), ("$n", n), ("$o", Saat.SimdiMs(zaman)))!;
+            INSERT INTO OdemeBildirimi (IsletmeId, Paket, Tutar, Gonderen, Not_, Olusturma, Kupon, Indirim) VALUES ($i, $p, $t, $g, $n, $o, $k, $d) RETURNING Id
+            """, ("$i", isletmeId), ("$p", paket), ("$t", fiyat - indirim), ("$g", g), ("$n", n), ("$o", Saat.SimdiMs(zaman)), ("$k", kod), ("$d", indirim))!;
         return null;
+    }
+
+    // ---- İndirim kuponları ----
+
+    [GeneratedRegex(@"^[A-Z0-9-]{3,20}$")]
+    private static partial Regex KuponBicimi();
+
+    public static string KuponTemizle(string? kod) => (kod ?? "").Trim().ToUpperInvariant().Replace('İ', 'I').Replace(" ", "");
+
+    public IReadOnlyList<Kupon> Kuponlar()
+    {
+        using var b = db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT c.Id, c.Kod, c.Tur, c.Deger, c.Paket, c.SonTarih, c.Sinir, c.Aktif,
+                   (SELECT COUNT(*) FROM OdemeBildirimi o WHERE o.Kupon = c.Kod COLLATE NOCASE AND o.Durum <> 'reddedildi')
+            FROM Kupon c ORDER BY c.Aktif DESC, c.Id DESC
+            """;
+        using var r = k.ExecuteReader();
+        var l = new List<Kupon>();
+        while (r.Read())
+            l.Add(new Kupon(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetString(4), r.IsDBNull(5) ? null : r.GetInt64(5),
+                r.IsDBNull(6) ? null : r.GetInt64(6), r.GetInt64(7) == 1, r.GetInt32(8)));
+        return l;
+    }
+
+    /// <summary>Kodu doğrular: var mı, açık mı, süresi/sınırı dolmuş mu, bu pakete geçerli mi.</summary>
+    public string? KuponBul(string? kod, string paket, out Kupon? kupon)
+    {
+        var temiz = KuponTemizle(kod);
+        kupon = Kuponlar().FirstOrDefault(k => string.Equals(k.Kod, temiz, StringComparison.OrdinalIgnoreCase));
+        if (kupon is null || !kupon.Aktif) { kupon = null; return "Bu indirim kodu geçerli değil."; }
+        if (kupon.SonTarih is long son && Saat.SimdiMs(zaman) > son) { kupon = null; return "Bu indirim kodunun süresi dolmuş."; }
+        if (kupon.Sinir is long s && kupon.Kullanim >= s) { kupon = null; return "Bu indirim kodunun kullanım hakkı dolmuş."; }
+        if (kupon.Paket.Length > 0 && kupon.Paket != paket) { var p = kupon.Paket; kupon = null; return $"Bu kod yalnız {OdemePaketi.Ad(p).ToLowerInvariant()} pakette geçerli."; }
+        return null;
+    }
+
+    /// <summary>Yeni kupon. <paramref name="sonTarih"/>: yyyy-MM-dd (o günün sonuna kadar, Türkiye saati).</summary>
+    public string? KuponEkle(string? kod, string? tur, string? deger, string? paket, string? sonTarih, string? sinir)
+    {
+        var k = KuponTemizle(kod);
+        if (!KuponBicimi().IsMatch(k)) return "Kod 3–20 karakter olmalı; harf, rakam ve tire kullanın (ör. YENI15).";
+        var t = tur == "tutar" ? "tutar" : "yuzde";
+        long d;
+        if (t == "yuzde") { if (!int.TryParse(deger, out var y) || y is < 1 or > 90) return "Yüzde 1 ile 90 arasında olmalı."; d = y; }
+        else { if (PanelDeposu.FiyatOku(deger ?? "") is not { } f || f < 100 || f > PanelDeposu.AzamiFiyat) return "İndirim tutarını ₺ olarak yazın (en az 1 ₺)."; d = f; }
+        var p = OdemePaketi.Gecerli(paket) ? paket! : "";
+        long? son = null;
+        if (!string.IsNullOrWhiteSpace(sonTarih))
+        {
+            if (!DateOnly.TryParseExact(sonTarih, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var g)) return "Son tarihi seçin.";
+            son = new DateTimeOffset(g.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.FromHours(3)).ToUnixTimeMilliseconds();
+            if (son < Saat.SimdiMs(zaman)) return "Son tarih geçmişte olamaz.";
+        }
+        long? sn = null;
+        if (!string.IsNullOrWhiteSpace(sinir)) { if (!int.TryParse(sinir, out var x) || x is < 1 or > 100000) return "Kullanım sınırı 1 ya da daha büyük bir sayı olmalı."; sn = x; }
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT 1 FROM Kupon WHERE Kod = $k COLLATE NOCASE", ("$k", k)) is not null) return "Bu kod zaten var.";
+        Veritabani.Calistir(b, "INSERT INTO Kupon (Kod, Tur, Deger, Paket, SonTarih, Sinir, Olusturma) VALUES ($k, $t, $d, $p, $s, $n, $o)",
+            ("$k", k), ("$t", t), ("$d", d), ("$p", p), ("$s", son), ("$n", sn), ("$o", Saat.SimdiMs(zaman)));
+        return null;
+    }
+
+    public bool KuponAktif(long id, bool aktif)
+    {
+        using var b = db.Ac();
+        return Veritabani.Calistir(b, "UPDATE Kupon SET Aktif = $a WHERE Id = $id RETURNING Id", ("$a", aktif ? 1 : 0), ("$id", id)) is not null;
     }
 
     public IReadOnlyList<OdemeBildirimi> Gecmis(long isletmeId) => Oku("WHERE o.IsletmeId = $i ORDER BY o.Id DESC LIMIT 20", ("$i", isletmeId));
@@ -178,7 +268,7 @@ public sealed partial class OdemeDeposu(Veritabani db, HesapDeposu hesaplar, Tim
         using var b = db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = $"""
-            SELECT o.Id, o.IsletmeId, o.Paket, o.Tutar, o.Gonderen, o.Not_, o.Olusturma, o.Durum, o.Sonuc, o.Islem, i.Ad, i.Slug
+            SELECT o.Id, o.IsletmeId, o.Paket, o.Tutar, o.Gonderen, o.Not_, o.Olusturma, o.Durum, o.Sonuc, o.Islem, i.Ad, i.Slug, o.Kupon, o.Indirim
             FROM OdemeBildirimi o JOIN Isletme i ON i.Id = o.IsletmeId {kosul}
             """;
         foreach (var (ad, deger) in p) k.Parameters.AddWithValue(ad, deger ?? DBNull.Value);
@@ -186,7 +276,7 @@ public sealed partial class OdemeDeposu(Veritabani db, HesapDeposu hesaplar, Tim
         var sonuc = new List<OdemeBildirimi>();
         while (r.Read())
             sonuc.Add(new OdemeBildirimi(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetInt64(3), r.GetString(4), r.GetString(5), r.GetInt64(6),
-                r.GetString(7), r.GetString(8), r.IsDBNull(9) ? null : r.GetInt64(9), r.GetString(10), r.GetString(11)));
+                r.GetString(7), r.GetString(8), r.IsDBNull(9) ? null : r.GetInt64(9), r.GetString(10), r.GetString(11), r.GetString(12), r.GetInt64(13)));
         return sonuc;
     }
 }
