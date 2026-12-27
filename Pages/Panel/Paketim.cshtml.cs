@@ -64,7 +64,13 @@ public class PaketimModel(OdemeDeposu odemeler, MenuDeposu menu, HesapDeposu hes
     public static string Tarih(long ms) =>
         DateTimeOffset.FromUnixTimeMilliseconds(ms).ToOffset(TimeSpan.FromHours(3)).ToString("d MMMM yyyy", new System.Globalization.CultureInfo("tr-TR"));
 
-    public IActionResult OnGet() => Hazirla() ?? Page();
+    public IActionResult OnGet(string? kupon)
+    {
+        if (Hazirla() is { } yok) return yok;
+        // Kampanya duyurusundan "Paketim'de kullan": kod hazır girilip uygulanır
+        if (!string.IsNullOrWhiteSpace(kupon) && kupon.Length <= 20 && Bilgi.Hazir) { KuponKodu = kupon; KuponDene(); }
+        return Page();
+    }
 
     public IActionResult OnPost()
     {

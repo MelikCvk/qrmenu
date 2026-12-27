@@ -137,6 +137,17 @@
     }
     <main class="panel-icerik">
         @RenderBody()
+        @if (panelOturumu && (panelRol == QrMenu.Services.EkipDeposu.Sahip) && !Context.Request.Path.StartsWithSegments("/panel/paketim")
+             && Context.RequestServices.GetRequiredService<QrMenu.Services.KampanyaDuyurusuDeposu>() is { } kmpDepo
+             && kmpDepo.Getir("panel") is { } kmp && (demoBitis is not null || !kmpDepo.OdemesiVar(QrMenu.Services.Oturum.IsletmeId(User))))
+        {
+            if (demoBitis is null && !QrMenu.Services.Oturum.YoneticiMi(User))
+            {
+                ViewData["KampanyaAdres"] = "/panel/paketim?kupon=" + Uri.EscapeDataString(kmp.Kod);
+                ViewData["KampanyaDugme"] = "Paketim'de kullan";
+            }
+            <partial name="_KampanyaDuyurusu" model="kmp" />
+        }
     </main>
     @await RenderSectionAsync("Betik", required: false)
 </body>

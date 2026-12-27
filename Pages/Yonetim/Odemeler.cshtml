@@ -125,6 +125,47 @@
         <button type="submit" class="dugme dugme-ana">Kodu ekle</button>
     </form>
 
+    @{ var kmp = Model.Kampanya; var aktifKodlar = Model.Kuponlar.Where(k => k.Aktif).ToList(); }
+    <h2 class="alan-baslik" id="kampanya">Kampanya duyurusu</h2>
+    <p class="panel-aciklama">Ana sitede ve yeni işletmelerin panelinde bir indirim kodunu duyurun. Ziyaretçi kodu tek dokunuşla kopyalar; panelde “Paketim'de kullan” kodu kendisi girer. Kapatan kişiye bir daha çıkmaz; burada her kaydettiğinizde yeniden görünür. Ödemesi onaylanmış işletmelere panelde gösterilmez.</p>
+    <form method="post" asp-page-handler="Kampanya" class="form">
+        <label class="onay"><input type="checkbox" name="acik" value="true" checked="@kmp.Acik"> <span><strong>Duyuruyu yayınla</strong></span></label>
+        @{ var secili = QrMenu.Services.KampanyaDuyurusuDeposu.BicimListesi(kmp.Bicim); }
+        <fieldset class="kmp-secim">
+            <legend>Görünüm <span class="panel-aciklama">(birden çok seçebilirsiniz)</span></legend>
+            @foreach (var (kod, ad) in QrMenu.Services.KampanyaDuyurusuDeposu.Bicimler)
+            {
+                <label class="kmp-secenek"><input type="checkbox" name="bicim" value="@kod" checked="@secili.Contains(kod)"> <span class="kmp-ornek kmp-ornek-@kod" aria-hidden="true"><i></i></span> <span>@ad</span></label>
+            }
+        </fieldset>
+        <p class="panel-aciklama">Birlikte seçerseniz önce pencere (ya da köşe kartı) açılır; müşteri kapatıp sayfayı gezmeye başlayınca üstte şerit / kayan yazı belirir. Üstteki bandı da kapatırsa bu kampanyayı bir daha görmez. Şerit ile kayan yazıdan yalnız biri seçilebilir.</p>
+        <div class="izgara-2">
+            <div class="alan">
+                <label for="kmp-kod">İndirim kodu</label>
+                <select id="kmp-kod" name="kod">
+                    @if (aktifKodlar.Count == 0) { <option value="">Önce yukarıdan bir kod ekleyin</option> }
+                    @foreach (var k in aktifKodlar) { <option value="@k.Kod" selected="@(string.Equals(k.Kod, kmp.Kod, StringComparison.OrdinalIgnoreCase))">@k.Kod · @k.Aciklama</option> }
+                </select>
+            </div>
+            <div class="alan">
+                <label for="kmp-yer">Nerede görünsün</label>
+                <select id="kmp-yer" name="yer">
+                    @foreach (var (kod, ad) in QrMenu.Services.KampanyaDuyurusuDeposu.Yerler) { <option value="@kod" selected="@(kmp.Yer == kod)">@ad</option> }
+                </select>
+            </div>
+        </div>
+        <div class="alan"><label for="kmp-baslik">Başlık</label><input id="kmp-baslik" name="baslik" value="@kmp.Baslik" maxlength="80" required></div>
+        <div class="alan"><label for="kmp-metin">Açıklama <span class="panel-aciklama">(pencere ve köşe kartında)</span></label><input id="kmp-metin" name="metin" value="@kmp.Metin" maxlength="200"></div>
+        <div class="izgara-2">
+            <div class="alan"><label for="kmp-dugme">Düğme yazısı <span class="panel-aciklama">(ana sitede)</span></label><input id="kmp-dugme" name="dugme" value="@kmp.DugmeMetni" maxlength="30"></div>
+            <div class="alan"><label for="kmp-adres">Düğme bağlantısı</label><input id="kmp-adres" name="adres" value="@kmp.DugmeAdresi" maxlength="200" placeholder="/kayit/deneme"></div>
+        </div>
+        <div class="dugme-satiri">
+            <button type="submit" class="dugme dugme-ana">Kaydet</button>
+            @if (kmp.Acik) { <a class="dugme dugme-cizgi" href="/?kampanya-onizle=1" target="_blank" rel="noopener">Ana sayfada gör</a> }
+        </div>
+    </form>
+
     @if (Model.Sonuclananlar.Count > 0)
     {
         <h2 class="alan-baslik">Son sonuçlananlar</h2>

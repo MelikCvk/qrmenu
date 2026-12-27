@@ -42,6 +42,7 @@ builder.Services.AddSingleton<SmsAyari>();
 builder.Services.AddSingleton<ISmsGonderici, NetgsmGonderici>();
 builder.Services.AddSingleton<TelefonGirisi>();
 builder.Services.AddSingleton<EkipDeposu>();
+builder.Services.AddSingleton<KampanyaDuyurusuDeposu>();
 builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();

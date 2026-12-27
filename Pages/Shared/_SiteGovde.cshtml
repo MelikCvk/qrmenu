@@ -391,3 +391,8 @@
 {
     <a class="t-wa-sabit" href="@wa" target="_blank" rel="noopener" aria-label="WhatsApp ile yazın">@{ WaIkon(); }<span>WhatsApp</span></a>
 }
+@if (!Context.Request.Path.StartsWithSegments("/kvkk") && !Context.Request.Path.StartsWithSegments("/gizlilik")
+     && Context.RequestServices.GetRequiredService<QrMenu.Services.KampanyaDuyurusuDeposu>().Getir("site") is { } kampanya)
+{
+    <partial name="_KampanyaDuyurusu" model="kampanya" />
+}

@@ -5,13 +5,14 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Yonetim;
 
 /// <summary>Ödemeler: paket fiyatları ve havale bilgileri; işletmelerin ödeme bildirimlerini onaylama / reddetme.</summary>
-public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDeposu menu, SistemEpostalari epostalar) : PageModel
+public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDeposu menu, SistemEpostalari epostalar, KampanyaDuyurusuDeposu kampanya) : PageModel
 {
     public IReadOnlyList<OdemeBildirimi> Bekleyenler { get; private set; } = [];
     public IReadOnlyList<OdemeBildirimi> Sonuclananlar { get; private set; } = [];
     public OdemeBilgisi Bilgi { get; private set; } = null!;
     public IReadOnlyList<Kupon> Kuponlar { get; private set; } = [];
-    public string? Hata { get; private set; }
+    public string? Hata { get => _hata ?? TempData["Hata"] as string; private set => _hata = value; }
+    private string? _hata;
     public string? Mesaj => TempData["Mesaj"] as string;
     public bool EpostaHazir => epostalar.Hazir;
 
@@ -29,6 +30,16 @@ public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDepos
         Sonuclananlar = odemeler.Sonuclananlar();
         Bilgi = odemeler.Bilgi();
         Kuponlar = odemeler.Kuponlar();
+        Kampanya = kampanya.Oku();
+    }
+
+    public KampanyaDuyurusuDeposu.Ayar Kampanya { get; private set; } = null!;
+
+    public IActionResult OnPostKampanya(bool acik, string[]? bicim, string? yer, string? baslik, string? metin, string? kod, string? dugme, string? adres)
+    {
+        if (kampanya.Kaydet(acik, bicim, yer, baslik, metin, kod, dugme, adres) is { } h) { TempData["Hata"] = h; return Redirect("/yonetim/odemeler#kampanya"); }
+        TempData["Mesaj"] = acik ? "Kampanya duyurusu yayında. Görmek için ana sayfayı yeni sekmede açın." : "Kampanya duyurusu kapatıldı.";
+        return Redirect("/yonetim/odemeler#kampanya");
     }
 
     public void OnGet()
