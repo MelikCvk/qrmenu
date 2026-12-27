@@ -22,6 +22,16 @@ public static class MenuDili
         new("it", "İtalyanca", "Italiano"),
         new("fa", "Farsça", "فارسی", true),
         new("zh", "Çince", "中文"),
+        new("uk", "Ukraynaca", "Українська"),
+        new("pl", "Lehçe", "Polski"),
+        new("nl", "Felemenkçe", "Nederlands"),
+        new("pt", "Portekizce", "Português"),
+        new("el", "Yunanca", "Ελληνικά"),
+        new("bg", "Bulgarca", "Български"),
+        new("ro", "Rumence", "Română"),
+        new("az", "Azerice", "Azərbaycan"),
+        new("ja", "Japonca", "日本語"),
+        new("ko", "Korece", "한국어"),
     ];
 
     public static DilBilgisi? Bul(string? kod) => Liste.FirstOrDefault(d => d.Kod == kod);
@@ -49,6 +59,8 @@ public static class MenuDili
     public static string IngilizceAdi(string dil) => dil switch
     {
         "en" => "English", "ar" => "Arabic (Modern Standard)", "ru" => "Russian", "de" => "German", "fr" => "French",
-        "es" => "Spanish", "it" => "Italian", "fa" => "Persian (Farsi)", "zh" => "Simplified Chinese", _ => dil,
+        "es" => "Spanish", "it" => "Italian", "fa" => "Persian (Farsi)", "zh" => "Simplified Chinese",
+        "uk" => "Ukrainian", "pl" => "Polish", "nl" => "Dutch", "pt" => "Portuguese", "el" => "Greek", "bg" => "Bulgarian",
+        "ro" => "Romanian", "az" => "Azerbaijani", "ja" => "Japanese", "ko" => "Korean", _ => dil,
     };
 }

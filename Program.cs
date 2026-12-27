@@ -32,6 +32,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<Veritabani>();
 builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
+builder.Services.AddSingleton<GorselHavuzu>();
 builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();

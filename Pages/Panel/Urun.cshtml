@@ -111,9 +111,16 @@
         </details>
         <div class="alan">
             <span class="alan-baslik">Fotoğraf <span class="panel-aciklama">(isteğe bağlı)</span></span>
+            <input type="hidden" name="HazirGorsel" id="hazir-gorsel" value="">
             @if (Model.Demo)
             {
-                <p class="panel-aciklama">Demoda fotoğraf yükleme kapalı. Gerçek panelinizde her ürüne fotoğraf ekleyebilirsiniz.</p>
+                <div class="gorsel-sec">
+                    <img id="urun-onizleme" class="gorsel-onizleme" src="@(Model.Gorsel is null ? null : "/g/" + Model.Gorsel)" alt="" width="96" height="96" hidden="@(Model.Gorsel is null)">
+                    <div class="gorsel-sec-metin">
+                        @if (Model.Havuz.Count > 0) { <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-havuz-ac>🖼️ Hazır görsellerden seç</button> }
+                        <small class="panel-aciklama">Demoda kendi fotoğrafınızı yükleyemezsiniz; hazır görsellerle deneyebilirsiniz.</small>
+                    </div>
+                </div>
             }
             else
             {
@@ -121,6 +128,7 @@
                     <img id="urun-onizleme" class="gorsel-onizleme" src="@(Model.Gorsel is null ? null : "/g/" + Model.Gorsel)" alt="" width="96" height="96" hidden="@(Model.Gorsel is null)">
                     <div class="gorsel-sec-metin">
                         <label class="dugme dugme-kucuk dugme-cizgi" for="gorsel">@(Model.Gorsel is null ? "Fotoğraf seç" : "Fotoğrafı değiştir")</label>
+                        @if (Model.Havuz.Count > 0) { <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-havuz-ac>🖼️ Hazır görsellerden seç</button> }
                         <input id="gorsel" name="gorsel" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="gorunmez" data-gorsel="1200" data-onizleme="urun-onizleme">
                         <small class="panel-aciklama">Telefonla çekilmiş fotoğraf olur; otomatik küçültülür. Kare ya da yatay, ürün ortada.</small>
                         @if (Model.Gorsel is not null)
@@ -145,6 +153,28 @@
         </div>
     </form>
 </div>
+
+@if (Model.Havuz.Count > 0)
+{
+    <dialog id="havuz" class="havuz-pencere" aria-labelledby="havuz-baslik">
+        <div class="havuz-ust">
+            <h2 id="havuz-baslik">Hazır görseller</h2>
+            <button type="button" class="dugme dugme-kucuk dugme-cizgi" data-havuz-kapat>Kapat</button>
+        </div>
+        <input type="search" id="havuz-ara" placeholder="Ara: kebap, latte, pizza…" aria-label="Görsellerde ara" autocomplete="off">
+        <p class="panel-aciklama" id="havuz-oneri-yazi" hidden>Ürün adınıza en uygun olanlar başta.</p>
+        <div class="havuz-izgara" id="havuz-izgara">
+            @foreach (var g in Model.Havuz)
+            {
+                <button type="button" class="havuz-oge" data-kod="@g.Kod" data-etiket="@g.Ad,@g.Etiket" data-adres="@g.Adres" title="@g.KaynakSatiri">
+                    <img src="@g.Adres" alt="" width="160" height="120" loading="lazy">
+                    <span>@g.Ad</span>
+                </button>
+            }
+        </div>
+        <p class="panel-aciklama">Fotoğraflar Wikimedia Commons'tan, serbest lisanslıdır. Menünüzde fotoğrafın altında küçük bir kaynak satırı görünür. Kendi fotoğrafınızı yüklerseniz o kullanılır.</p>
+    </dialog>
+}
 
 @section Betik {
     <script src="~/js/panel.js" asp-append-version="true" defer></script>

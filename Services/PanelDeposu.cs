@@ -292,8 +292,16 @@ public sealed class PanelDeposu(Veritabani db)
     public bool UrunGorseli(long isletmeId, long urunId, string? dosya)
     {
         using var b = db.Ac();
-        return Etkilenen(b, "UPDATE Urun SET Gorsel = $d WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
+        return Etkilenen(b, "UPDATE Urun SET Gorsel = $d, GorselKaynak = '' WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
             ("$d", dosya), ("$u", urunId), ("$i", isletmeId));
+    }
+
+    /// <summary>Hazır görsel havuzundan seçilen fotoğraf: dosya + menüde görünecek kaynak satırı.</summary>
+    public bool UrunGorseli(long isletmeId, long urunId, string dosya, string kaynak)
+    {
+        using var b = db.Ac();
+        return Etkilenen(b, "UPDATE Urun SET Gorsel = $d, GorselKaynak = $k WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
+            ("$d", dosya), ("$k", kaynak), ("$u", urunId), ("$i", isletmeId));
     }
 
     public string? GorunumKaydet(long isletmeId, string? sablon, string? renk)

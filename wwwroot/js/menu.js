@@ -282,6 +282,8 @@
             });
             liste("detay-alerjen-kutu", "detay-alerjen", ek.a, (li, o) => { li.textContent = o; });
             // Kalori: not alanının yanında
+            const kaynak = $("detay-kaynak");
+            if (kaynak) { kaynak.textContent = ek.gk || ""; kaynak.hidden = !ek.gk; }
             const notMetni = [d.not, ek.k].filter(Boolean).join(" · ");
             $("detay-not").textContent = notMetni;
             // "Yanında iyi gider": önerilen ürüne dokununca o ürünün detayı açılır

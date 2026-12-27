@@ -229,4 +229,47 @@
             onizleme.contentWindow?.location.replace(adres);
         });
     }
+
+    // Ürün: hazır görsel havuzu (ürün adına uyanlar başta; seçilen fotoğraf kaydedince ürüne kopyalanır)
+    const havuz = document.getElementById("havuz");
+    if (havuz && typeof havuz.showModal === "function") {
+        const sade = (s) => (s || "").toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ü/g, "u").replace(/ö/g, "o").replace(/ç/g, "c").replace(/[^a-z0-9]+/g, " ").trim();
+        const izgara = document.getElementById("havuz-izgara");
+        const ogeler = [...izgara.querySelectorAll(".havuz-oge")];
+        const ara = document.getElementById("havuz-ara");
+        const puan = (oge, metin) => {
+            const ad = " " + sade(metin) + " ";
+            if (!ad.trim()) return 0;
+            return Math.max(0, ...oge.dataset.etiket.split(",").map(sade).filter((e) => e.length > 1 && ad.includes(e)).map((e) => e.length + (ad.includes(" " + e + " ") ? 5 : 0)));
+        };
+        const sirala = () => {
+            const urunAdi = document.getElementById("ad")?.value || "";
+            const puanli = ogeler.map((o, i) => ({ o, i, p: puan(o, urunAdi) }));
+            puanli.sort((a, b) => b.p - a.p || a.i - b.i);
+            izgara.append(...puanli.map((x) => x.o));
+            document.getElementById("havuz-oneri-yazi").hidden = !puanli.some((x) => x.p > 0);
+        };
+        const suz = () => {
+            const q = sade(ara.value);
+            ogeler.forEach((o) => { o.hidden = q.length > 0 && !sade(o.dataset.etiket).includes(q); });
+        };
+        document.querySelectorAll("[data-havuz-ac]").forEach((b) => b.addEventListener("click", () => {
+            ara.value = ""; suz(); sirala(); havuz.showModal(); izgara.scrollTop = 0;
+        }));
+        havuz.querySelector("[data-havuz-kapat]").addEventListener("click", () => havuz.close());
+        havuz.addEventListener("click", (e) => { if (e.target === havuz) havuz.close(); });
+        ara.addEventListener("input", suz);
+        ogeler.forEach((o) => o.addEventListener("click", () => {
+            document.getElementById("hazir-gorsel").value = o.dataset.kod;
+            const dosya = document.getElementById("gorsel");
+            if (dosya) dosya.value = "";
+            const on = document.getElementById("urun-onizleme");
+            if (on) { on.src = o.dataset.adres; on.hidden = false; }
+            const kaldir = document.querySelector("input[name=gorselKaldir]");
+            if (kaldir) kaldir.checked = false;
+            havuz.close();
+        }));
+        // Kendi fotoğrafını seçerse hazır seçim iptal
+        document.getElementById("gorsel")?.addEventListener("change", () => { document.getElementById("hazir-gorsel").value = ""; });
+    }
 })();

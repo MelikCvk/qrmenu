@@ -16,7 +16,7 @@ public sealed record Isletme(long Id, string Slug, string Ad, string GarsonAnaht
 }
 public sealed record Masa(long Id, long IsletmeId, string Ad, string Anahtar);
 public sealed record MenuUrun(long Id, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, string? Gorsel = null,
-    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "", int? Kalori = null, string Oneri = "");
+    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "", int? Kalori = null, string Oneri = "", string GorselKaynak = "");
 public sealed record MenuKategori(long Id, string Ad, IReadOnlyList<MenuUrun> Urunler, string AdEn = "", string Saat = "");
 
 /// <summary>İşletme, masa ve menü okumaları (misafir tarafı).</summary>
@@ -98,7 +98,7 @@ public sealed class MenuDeposu(Veritabani db)
         using var b = db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT c.Id, c.Ad, u.Id, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorsel, u.Alerjen, u.Secenek, u.AdEn, u.AciklamaEn, c.AdEn, u.Kalori, u.Oneri, c.Saat
+            SELECT c.Id, c.Ad, u.Id, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorsel, u.Alerjen, u.Secenek, u.AdEn, u.AciklamaEn, c.AdEn, u.Kalori, u.Oneri, c.Saat, u.GorselKaynak
             FROM Kategori c JOIN Urun u ON u.KategoriId = c.Id AND u.Gorunur = 1
             WHERE c.IsletmeId = $i
             ORDER BY c.Sira, c.Id, u.Sira, u.Id
@@ -117,7 +117,7 @@ public sealed class MenuDeposu(Veritabani db)
                 sonuc.Add(new MenuKategori(sonKategori, r.GetString(1), urunler, r.GetString(13), r.GetString(16)));
             }
             urunler!.Add(new MenuUrun(r.GetInt64(2), r.GetString(3), r.GetString(4), r.GetInt64(5), r.GetString(6), r.GetString(7), r.IsDBNull(8) ? null : r.GetString(8),
-                r.GetString(9), r.GetString(10), r.GetString(11), r.GetString(12), r.IsDBNull(14) ? null : (int)r.GetInt64(14), r.GetString(15)));
+                r.GetString(9), r.GetString(10), r.GetString(11), r.GetString(12), r.IsDBNull(14) ? null : (int)r.GetInt64(14), r.GetString(15), r.GetString(17)));
         }
         return sonuc;
     }

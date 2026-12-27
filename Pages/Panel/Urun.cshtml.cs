@@ -4,12 +4,15 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Panel;
 
 /// <summary>Ürün ekleme (/panel/urun?kategori=5) ve düzenleme (/panel/urun/12).</summary>
-public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu menu) : PanelSayfasi
+public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu menu, GorselHavuzu havuz) : PanelSayfasi
 {
     public IReadOnlyList<PanelKategori> Kategoriler { get; private set; } = [];
     public bool Yeni { get; private set; }
 
     [BindProperty] public string Ad { get; set; } = "";
+    /// <summary>Hazır görsel havuzundan seçilen fotoğrafın kodu (yükleme yoksa kullanılır).</summary>
+    [BindProperty] public string HazirGorsel { get; set; } = "";
+    public IReadOnlyList<HavuzGorseli> Havuz => havuz.Tumu;
     [BindProperty] public string Aciklama { get; set; } = "";
     [BindProperty] public string Fiyat { get; set; } = "";
     [BindProperty] public string Rozet { get; set; } = "";
@@ -97,6 +100,8 @@ public class UrunModel(PanelDeposu panel, GorselDeposu gorseller, MenuDeposu men
         if (Hata is not null) return Page();
         panel.UrunEkKaydet(IsletmeId, urunId, Kalori, Oneriler);
         if (yeniGorsel is not null) panel.UrunGorseli(IsletmeId, urunId, yeniGorsel);
+        else if (havuz.Bul(HazirGorsel) is { } hg && havuz.Oku(hg) is { } veri && gorseller.IceAktar(veri) is { } kopya)
+            panel.UrunGorseli(IsletmeId, urunId, kopya, hg.KaynakSatiri);
         else if (gorselKaldir) panel.UrunGorseli(IsletmeId, urunId, null);
 
         MesajVer(Yeni ? $"“{Ad.Trim()}” eklendi." : $"“{Ad.Trim()}” kaydedildi.");

@@ -93,6 +93,7 @@ public sealed class Veritabani
         if (surum < 23) Adim(b, 23, V23);
         if (surum < 24) Adim(b, 24, V24);
         if (surum < 25) Adim(b, 25, V25);
+        if (surum < 26) Adim(b, 26, V26);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -414,6 +415,11 @@ public sealed class Veritabani
     private const string V25 = """
         ALTER TABLE Isletme ADD COLUMN OzelRenk TEXT NOT NULL DEFAULT '';
         ALTER TABLE Isletme ADD COLUMN Yazi TEXT NOT NULL DEFAULT '';
+        """;
+
+    /// <summary>Hazır görsel havuzundan seçilen fotoğrafın kaynak satırı (yazar · lisans); menüde küçük yazıyla görünür.</summary>
+    private const string V26 = """
+        ALTER TABLE Urun ADD COLUMN GorselKaynak TEXT NOT NULL DEFAULT '';
         """;
 
     private const string V8 = """

@@ -20,6 +20,7 @@
         a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
         s = Secenekler.Coz(u.Secenek).Select(x => new[] { Ceviri.Secenek(Model.Dil, x.Ad), Saat.Fiyat(x.Fiyat) }),
         k = u.Kalori is { } kcal ? $"{kcal} kcal" : "",
+        gk = u.Gorsel is null ? "" : u.GorselKaynak,
         o = PanelDeposu.OneriCoz(u.Oneri).Where(menudekiler.Contains).Select(id => $"u-{id}"),
         // Masadan sipariş: ürün no, kuruş fiyat ve seçeneklerin asıl (çevrilmemiş) adları
         i = Model.Siparis && !servisDisi.Contains(u.Id) ? u.Id : 0,
@@ -393,6 +394,7 @@
 <dialog class="m-detay" id="detay" aria-labelledby="detay-ad">
     <div class="m-detay-ic">
         <img id="detay-gorsel" alt="" width="640" height="480" hidden>
+        <small id="detay-kaynak" class="m-detay-kaynak" hidden></small>
         <button type="button" class="m-detay-kapat" id="detay-kapat" aria-label="@Model.T("Kapat")">
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
