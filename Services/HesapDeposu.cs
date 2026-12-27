@@ -677,6 +677,27 @@ public sealed partial class HesapDeposu
         return u;
     }
 
+    /// <summary>SMS koduyla giriş: kullanıcı (demo hariç); işletme askıdaysa null ve askida = true.</summary>
+    public Kullanici? IdIleBul(long kullaniciId, out bool askida)
+    {
+        askida = false;
+        using var b = _db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT u.Id, u.IsletmeId, u.AdSoyad, u.Eposta, u.Damga, i.Durum
+            FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
+            WHERE u.Id = $i AND i.DemoBitis IS NULL
+            """;
+        k.Parameters.AddWithValue("$i", kullaniciId);
+        using var r = k.ExecuteReader();
+        if (!r.Read()) return null;
+        if (r.GetString(5) != IsletmeDurumu.Aktif) { askida = true; return null; }
+        var u = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4));
+        r.Close();
+        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$i", u.Id));
+        return u;
+    }
+
     public Kullanici? KullaniciDogrula(string? eposta, string? sifre, out bool askida)
     {
         askida = false;

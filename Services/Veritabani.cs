@@ -96,6 +96,7 @@ public sealed class Veritabani
         if (surum < 26) Adim(b, 26, V26);
         if (surum < 27) Adim(b, 27, V27);
         if (surum < 28) Adim(b, 28, V28);
+        if (surum < 29) Adim(b, 29, V29);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -453,6 +454,25 @@ public sealed class Veritabani
             Tarih       INTEGER NOT NULL
         );
         CREATE INDEX IX_IletiIzniKaydi_Kullanici ON IletiIzniKaydi (KullaniciId);
+        """;
+
+    // İşletme sahibinin doğrulanmış cep telefonu (SMS koduyla giriş) ve tek kullanımlık SMS kodları
+    private const string V29 = """
+        ALTER TABLE Kullanici ADD COLUMN Telefon TEXT NULL;           -- 10 hane, 5XXXXXXXXX; yalnız SMS koduyla doğrulandıktan sonra yazılır
+        CREATE UNIQUE INDEX IX_Kullanici_Telefon ON Kullanici (Telefon) WHERE Telefon IS NOT NULL;
+        CREATE TABLE SmsKod (
+            Id          INTEGER PRIMARY KEY,
+            Amac        TEXT    NOT NULL,               -- dogrula / giris
+            Telefon     TEXT    NOT NULL,
+            KullaniciId INTEGER NULL,
+            KodOzet     TEXT    NOT NULL,               -- SHA-256; kodun kendisi saklanmaz
+            Son         INTEGER NOT NULL,               -- UTC ms
+            Deneme      INTEGER NOT NULL DEFAULT 0,
+            Kullanildi  INTEGER NOT NULL DEFAULT 0,
+            Ip          TEXT    NOT NULL DEFAULT '',
+            Olusturma   INTEGER NOT NULL
+        );
+        CREATE INDEX IX_SmsKod_Telefon ON SmsKod (Telefon, Olusturma);
         """;
 
     private const string V8 = """

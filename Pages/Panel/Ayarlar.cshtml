@@ -152,6 +152,41 @@
 
         @if (!Model.Demo)
         {
+        @if (Model.TelefonHazir)
+        {
+        <section class="kutu" aria-labelledby="tel-baslik" id="telefon-giris">
+            <h2 id="tel-baslik">Telefonla giriş</h2>
+            @if (Model.KayitliTelefon is { } tel)
+            {
+                <p class="panel-aciklama">Giriş sayfasında <strong>“Telefonla giriş”</strong> deyip bu numaraya gelen SMS koduyla şifresiz girebilirsiniz.</p>
+                <p><strong>Kayıtlı numara: @TelefonGirisi.Goster(tel)</strong></p>
+                <form method="post" asp-page-handler="TelKaldir" class="form">
+                    <button type="submit" class="dugme dugme-cizgi" data-onay="Telefonla giriş kapatılsın mı?">Telefonla girişi kapat</button>
+                </form>
+            }
+            else if (Model.BekleyenTelefon is { } bek)
+            {
+                <p class="panel-aciklama"><strong>@TelefonGirisi.Goster(bek)</strong> numarasına gelen 6 haneli kodu yazın.</p>
+                <form method="post" asp-page-handler="TelOnay" class="form">
+                    <div class="alan"><label for="tel-kod">SMS kodu</label><input id="tel-kod" name="kod" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456" required></div>
+                    <button type="submit" class="dugme dugme-ana">Doğrula</button>
+                </form>
+                <form method="post" asp-page-handler="TelKod" class="form">
+                    <input type="hidden" name="telefon" value="@bek">
+                    <button type="submit" class="baglanti-dugme">Kod gelmedi, yeniden gönder</button>
+                </form>
+            }
+            else
+            {
+                <p class="panel-aciklama">Cep telefonunuzu ekleyin; bir kez SMS koduyla doğrulayınca giriş sayfasından <strong>şifresiz, SMS koduyla</strong> girebilirsiniz.</p>
+                <form method="post" asp-page-handler="TelKod" class="form">
+                    <div class="alan"><label for="giris-tel">Cep telefonu</label><input id="giris-tel" name="telefon" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0532 123 45 67" required></div>
+                    <button type="submit" class="dugme dugme-ana">Doğrulama kodu gönder</button>
+                </form>
+            }
+        </section>
+        }
+
         <section class="kutu" aria-labelledby="ileti-baslik" id="eposta-tercihi">
             <h2 id="ileti-baslik">E-posta tercihi</h2>
             <p class="panel-aciklama">Kampanya, indirim ve yeniliklerden e-postayla haberdar olun. Şifre ve ödeme gibi zorunlu e-postalar bu ayardan bağımsızdır.</p>

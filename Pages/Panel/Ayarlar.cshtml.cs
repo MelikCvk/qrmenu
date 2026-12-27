@@ -3,9 +3,14 @@ using QrMenu.Services;
 
 namespace QrMenu.Pages.Panel;
 
-public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta, SiparisServisi siparisler, TanitimIzni tanitim) : PanelSayfasi
+public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap, GorselDeposu gorseller, SistemEpostalari eposta, SiparisServisi siparisler, TanitimIzni tanitim, TelefonGirisi telefonGirisi) : PanelSayfasi
 {
     public bool SiparisAcik => siparisler.AcikMi(IsletmeId);
+    public bool TelefonHazir => !Demo && telefonGirisi.Hazir;
+    public string? KayitliTelefon => Demo ? null : telefonGirisi.KayitliTelefon(Oturum.KullaniciId(User));
+    /// <summary>Doğrulama kodu gönderilen, onay bekleyen numara.</summary>
+    public string? BekleyenTelefon => TempData.Peek("TelBekleyen") as string;
+    public string? TelefonHata { get; private set; }
     public bool IletiIzni => !Demo && tanitim.IzinVarMi(Oturum.KullaniciId(User));
     public Isletme Isletme { get; private set; } = null!;
     [BindProperty] public string Ad { get; set; } = "";
@@ -80,6 +85,42 @@ public class AyarlarModel(PanelDeposu panel, MenuDeposu menu, HesapDeposu hesap,
         panel.GarsonAnahtariYenile(IsletmeId);
         MesajVer("Garson bağlantısı yenilendi. Eski bağlantıyla açık ekranlar çalışmayı bıraktı; yeni bağlantıyı personelinizle paylaşın.");
         return Redirect("/panel");
+    }
+
+    public async Task<IActionResult> OnPostTelKod(string? telefon, CancellationToken iptal)
+    {
+        if (!TelefonHazir) return RedirectToPage();
+        if (TelefonGirisi.Temizle(telefon, out var no) is { } th) return TelefonHatasi(th);
+        if (await telefonGirisi.KodGonder(TelefonGirisi.AmacDogrula, no, Oturum.KullaniciId(User), Oturum.Ip(HttpContext), iptal) is { } h) return TelefonHatasi(h);
+        TempData["TelBekleyen"] = no;
+        MesajVer($"{TelefonGirisi.Goster(no)} numarasına 6 haneli kod gönderdik. Aşağıya yazın.");
+        return Redirect("/panel/ayarlar#telefon-giris");
+    }
+
+    public IActionResult OnPostTelOnay(string? kod)
+    {
+        if (!TelefonHazir || TempData.Peek("TelBekleyen") is not string no) return RedirectToPage();
+        var kullanici = Oturum.KullaniciId(User);
+        if (telefonGirisi.KodDogrula(TelefonGirisi.AmacDogrula, no, kod) != kullanici) return TelefonHatasi("Kod hatalı ya da süresi dolmuş. Yeniden kod isteyin.");
+        TempData.Remove("TelBekleyen");
+        if (telefonGirisi.TelefonBagla(kullanici, no) is { } h) return TelefonHatasi(h);
+        MesajVer($"Telefon doğrulandı. Artık giriş sayfasında “Telefonla giriş” ile {TelefonGirisi.Goster(no)} numarasına gelen kodla girebilirsiniz.");
+        return Redirect("/panel/ayarlar#telefon-giris");
+    }
+
+    public IActionResult OnPostTelKaldir()
+    {
+        if (Demo) return RedirectToPage();
+        telefonGirisi.TelefonKaldir(Oturum.KullaniciId(User));
+        TempData.Remove("TelBekleyen");
+        MesajVer("Telefonla giriş kapatıldı. E-posta ve şifrenizle giriş yapmaya devam edebilirsiniz.");
+        return Redirect("/panel/ayarlar#telefon-giris");
+    }
+
+    private IActionResult TelefonHatasi(string h)
+    {
+        TempData["Hata"] = h;
+        return Redirect("/panel/ayarlar#telefon-giris");
     }
 
     public IActionResult OnPostIleti(bool acik)

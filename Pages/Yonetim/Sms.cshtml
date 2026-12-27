@@ -1,0 +1,34 @@
+@page
+@model QrMenu.Pages.Yonetim.SmsModel
+@{ ViewData["Baslik"] = "SMS ile giriş"; }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
+<div class="kutu dar">
+    <h1>SMS ile giriş</h1>
+    <p class="panel-aciklama">Açıkken işletme sahipleri panelde cep telefonunu <strong>bir kez SMS koduyla doğrular</strong>, sonra giriş sayfasından şifresiz, SMS koduyla girer. Kapalıyken bu seçenekler hiç görünmez.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <p>Durum: @if (Model.Hazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı</span> }</p>
+    <h2 class="ek-dil-baslik">Kurulum (Netgsm)</h2>
+    <ol class="panel-aciklama">
+        <li>netgsm.com.tr'de kurumsal hesap açın ve bir <strong>gönderici adı (başlık)</strong> onaylatın (ör. CEVIKPOS). Vergi levhası ve imza sirküleri istenir.</li>
+        <li>Netgsm paneli → <em>Ayarlar → API İşlemleri</em>: bir <strong>API alt kullanıcısı</strong> açın, SMS gönderme yetkisi verin. IP kısıtı açıksa sunucunuzun IP'sini ekleyin.</li>
+        <li>Bilgileri aşağıya girin, kendi numaranıza deneme gönderin.</li>
+    </ol>
+    <p class="panel-aciklama">Doğrulama kodları ticari ileti sayılmaz, İYS onayı gerekmez. Bir kod SMS'i 1 kredi harcar.</p>
+    <form method="post" class="form">
+        <div class="alan"><label for="k">Kullanıcı kodu</label><input id="k" asp-for="Kullanici" maxlength="40" autocomplete="off" placeholder="850XXXXXXX"></div>
+        <div class="alan"><label for="s">API şifresi <span class="panel-aciklama">@(Model.Hazir ? "(kayıtlı; değiştirmek için yazın)" : "")</span></label><input id="s" type="password" asp-for="Sifre" maxlength="100" autocomplete="new-password"></div>
+        <div class="alan"><label for="b">Gönderici adı (başlık)</label><input id="b" asp-for="Baslik" maxlength="11" autocomplete="off" placeholder="CEVIKPOS"><small>Netgsm'de onaylı yazımıyla aynı olmalı.</small></div>
+        <div class="alan"><label for="g">Günlük en çok SMS</label><input id="g" type="number" asp-for="Gunluk" min="10" max="100000"><small>Güvenlik sınırı: kötü niyetli toplu istekler bakiyenizi bitiremesin. Ayrıca numara başına saatte 5, IP başına saatte 10 kod sınırı var.</small></div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+    <p class="panel-aciklama">Kapatmak için ilk üç alanı boşaltıp kaydedin.</p>
+    @if (Model.Hazir)
+    {
+        <h2 class="ek-dil-baslik">Deneme SMS'i</h2>
+        <form method="post" asp-page-handler="Deneme" class="form">
+            <div class="alan"><label for="dn">Cep telefonu</label><input id="dn" type="tel" asp-for="DenemeNo" maxlength="20" placeholder="0532 123 45 67"></div>
+            <button type="submit" class="dugme dugme-cizgi">Deneme gönder</button>
+        </form>
+    }
+</div>

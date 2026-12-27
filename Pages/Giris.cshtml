@@ -3,6 +3,7 @@
 @inject SistemAyarlari Ayarlar
 @inject SistemEpostalari Epostalar
 @inject GoogleGirisi Google
+@inject TelefonGirisi TelefonGiris
 @{
     Layout = "_Panel";
     ViewData["Baslik"] = "Giriş";
@@ -30,6 +31,10 @@
         <label class="onay"><input type="checkbox" asp-for="Hatirla"> Bu cihazda oturumum açık kalsın</label>
         <button type="submit" class="dugme dugme-ana">Giriş yap</button>
     </form>
+    @if (TelefonGiris.Hazir)
+    {
+        <a class="dugme dugme-cizgi tam" href="/giris/telefon">📱 Telefonla (SMS kodu) giriş</a>
+    }
     <p class="panel-aciklama"><a href="/sifremi-unuttum">Şifremi unuttum</a></p>
     <p class="panel-aciklama">Kayıt anahtarınız mı var? <a href="/kayit">Hesabınızı açın</a></p>
     @if (Ayarlar.DenemeAcik && Epostalar.Hazir)

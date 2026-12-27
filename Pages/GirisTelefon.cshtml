@@ -1,0 +1,33 @@
+@page "/giris/telefon"
+@model GirisTelefonModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Telefonla giriş";
+}
+<div class="kutu dar">
+    <h1>Telefonla giriş</h1>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    @if (Model.Bilgi is not null) { <p class="uyari-kutu iyi" role="status">@Model.Bilgi</p> }
+    @if (!Model.KodAdimi)
+    {
+        <p class="panel-aciklama">Panelde doğruladığınız cep telefonunu yazın; 6 haneli giriş kodu SMS ile gelir.</p>
+        <form method="post" asp-page-handler="Kod" class="form">
+            <div class="alan"><label for="telefon">Cep telefonu</label><input id="telefon" type="tel" asp-for="Telefon" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0532 123 45 67" required></div>
+            <button type="submit" class="dugme dugme-ana">Kod gönder</button>
+        </form>
+    }
+    else
+    {
+        <form method="post" asp-page-handler="Giris" class="form">
+            <input type="hidden" asp-for="Telefon">
+            <div class="alan"><label for="kod">SMS kodu</label><input id="kod" type="text" asp-for="Kod" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" placeholder="123456" required autofocus><small>Kod 5 dakika geçerlidir.</small></div>
+            <button type="submit" class="dugme dugme-ana">Giriş yap</button>
+        </form>
+        <form method="post" asp-page-handler="Kod" class="form">
+            <input type="hidden" asp-for="Telefon">
+            <button type="submit" class="baglanti-dugme">Kod gelmedi, yeniden gönder</button>
+        </form>
+    }
+    <p class="panel-aciklama">Telefonunuzu henüz eklemediyseniz e-posta ve şifrenizle girip <strong>İşletme bilgileri → Telefonla giriş</strong>'ten ekleyin.</p>
+    <p class="panel-aciklama"><a href="/giris">← E-posta ile giriş</a></p>
+</div>

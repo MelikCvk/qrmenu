@@ -36,6 +36,11 @@
         <span>İşletmeler panele şifre yazmadan, kayıtlı e-postalarının Google hesabıyla girsin.</span>
         @if (Model.GoogleHazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
     </a>
+    <a class="ayar-karti" href="/yonetim/sms">
+        <strong>SMS ile giriş</strong>
+        <span>İşletme sahipleri doğruladıkları cep telefonuna gelen kodla şifresiz girsin (Netgsm).</span>
+        @if (Model.SmsHazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
+    </a>
     <a class="ayar-karti" href="/yonetim/tanitim">
         <strong>Tanıtım e-postaları</strong>
         <span>Kampanya e-postasına onay veren işletmeler: liste, CSV ve toplu gönderim.</span>
