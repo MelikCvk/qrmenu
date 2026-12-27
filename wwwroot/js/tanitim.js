@@ -92,7 +92,9 @@
     function parmakYer(p, x, y) { p.style.transform = `translate(${x}px, ${y}px)`; }
     function merkez(el, kutu) {
         const a = el.getBoundingClientRect(), b = kutu.getBoundingClientRect();
-        return [a.left - b.left + a.width / 2, a.top - b.top + a.height / 2];
+        // Geniş ekranda sahne büyütülür (CSS zoom); tarayıcı ölçüyü büyütülmüş verirse geri böl
+        const o = b.width / kutu.offsetWidth || 1;
+        return [(a.left - b.left + a.width / 2) / o, (a.top - b.top + a.height / 2) / o];
     }
     async function dokun(p, el, kutu) {
         parmakYer(p, ...merkez(el, kutu));
