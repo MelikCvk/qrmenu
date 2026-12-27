@@ -21,14 +21,16 @@ public static class CagriApi
     {
         var api = app.MapGroup("/api");
 
-        api.MapPost("/cagri", (CagriIstegi istek, MenuDeposu menu, CagriServisi cagrilar) =>
+        api.MapPost("/cagri", (CagriIstegi istek, MenuDeposu menu, CagriServisi cagrilar, Degisim degisim) =>
         {
             if (!CagriTuru.GecerliMi(istek.Tur)) return Hata(400, "Geçersiz çağrı türü.");
             if (MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
                 return Hata(404, "Bu QR kod geçersiz ya da yenilenmiş. Lütfen masadaki güncel kodu okutun.");
             if (!isletme.CagriAcik) return Hata(409, "Bu işletmede garson çağrısı kapalı.");
 
-            return cagrilar.Olustur(isletme, masa, istek.Tur!) switch
+            var sonuc = cagrilar.Olustur(isletme, masa, istek.Tur!);
+            if (sonuc is CagriSonucu.Olusturuldu) degisim.Bildir(isletme.Id, masa.Ad);
+            return sonuc switch
             {
                 CagriSonucu.Olusturuldu o => Results.Json(Disari(o.Cagri), statusCode: 201),
                 CagriSonucu.ZatenVar z => Results.Json(Disari(z.Cagri)),
@@ -44,6 +46,12 @@ public static class CagriApi
             var c = cagrilar.Durum(id, m.Id);
             return c is null ? Hata(404, "Çağrı bulunamadı.") : Results.Json(Disari(c));
         });
+
+        // Misafir: masasında bir şey değişene kadar bekler (en çok 20 sn)
+        api.MapGet("/bekle", async (string? isletme, string? masa, long? surum, MenuDeposu menu, Degisim degisim, CancellationToken iptal) =>
+            MasaBul(menu, isletme, masa) is ({ } i, { } m)
+                ? Results.Json(new { surum = await degisim.Bekle(Degisim.Masa(i.Id, m.Ad), surum, iptal) })
+                : Hata(404, "Masa bulunamadı."));
 
         var garson = api.MapGroup("/garson/{isletme}").RequireRateLimiting(GarsonSiniri);
 
@@ -74,10 +82,17 @@ public static class CagriApi
             });
         });
 
-        garson.MapPost("/cagrilar/{id:long}/ilerle", (string isletme, long id, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar) =>
+        // Garson, mutfak ve istasyon ekranları: işletmede bir şey değişene kadar bekler (en çok 20 sn)
+        garson.MapGet("/bekle", async (string isletme, long? surum, HttpRequest r, MenuDeposu menu, Degisim degisim, CancellationToken iptal) =>
+            GarsonDogrula(menu, isletme, r) is { } i
+                ? Results.Json(new { surum = await degisim.Bekle(Degisim.Isletme(i.Id), surum, iptal) })
+                : Hata(401, "Garson anahtarı geçersiz."));
+
+        garson.MapPost("/cagrilar/{id:long}/ilerle", (string isletme, long id, HttpRequest r, MenuDeposu menu, CagriServisi cagrilar, Degisim degisim) =>
         {
             if (GarsonDogrula(menu, isletme, r) is not { } i) return Hata(401, "Garson anahtarı geçersiz.");
             var c = cagrilar.Ilerle(i.Id, id);
+            if (c is not null) degisim.Bildir(i.Id, c.Masa);
             return c is null ? Hata(409, "Bu çağrı zaten kapanmış.") : Results.Json(Disari(c));
         });
     }

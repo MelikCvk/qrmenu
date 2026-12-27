@@ -422,7 +422,7 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
   - Aynı masa aynı türde 60 sn içinde yeniden çağıramaz.
   - 10 dk içinde kapanmayan çağrı `zamanasimi` olur.
   - İşletme kapalıyken (çalışma saati dışında) çağrı alınmaz.
-  - Garson ekranı 3 sn'de, misafir 5 sn'de bir sunucuya sorar (WebSocket yok).
+  - Değişiklik anında yansır (`Services/Degisim.cs`): ekran `/bekle` ucunda en çok 20 sn bekler, sipariş ya da çağrı değiştiği an yanıt alıp listeyi okur. Bağlantı koparsa garson ekranı 3 sn'de, misafir 5–8 sn'de bir sorar (WebSocket yok).
 - Garson bağlantısı panelden yenilenince (Ayarlar → Garson bağlantısı) eski tabletler çalışmaz, yeni bağlantı açılmalıdır.
 
 ### Masadan sipariş (`Services/SiparisServisi.cs`, `Api/SiparisApi.cs`)
@@ -616,7 +616,7 @@ Sabit menü metinleri: Türkçe/İngilizce `Services/MenuEk.cs` (`Ceviri`), ek d
 - **`wwwroot/css/site.css`:** Tek dosya. Bölümleri sırayla: genel ve tanıtım sitesi → misafir menüsü temeli (`.m-*`) → şablonlar (`.sablon-{kod}`) → renkler (`.renk-{kod}`) → panel ve yönetim → garson ekranı → yazdırma (`.qr-kart`) → en sonda karşılama ekranı eklemeleri (video, iletişim, Wi-Fi). Bir şablona ait kuralı bulmak için `.sablon-gazete` gibi arayın.
 - **`menu.js`:** Ürün detayı penceresi, kampanya kaydırma, dil menüsü, kaydırınca beliren kartlar, alt menü, çağrı düğmeleri ve durum sorgusu, olay sayacı (`/api/olay`), Wi-Fi penceresi + kopyalama, kapak videosu oynat/durdur.
 - **`panel.js`:** Görsel küçültme ve yükleme, video sıkıştırma (`videoKucult`), sürükle-bırak sıralama, görünüm önizlemesi, kaydedilmemiş değişiklik uyarısı, yazdır düğmesi.
-- **`garson.js`:** Garson ekranı: 3 sn'de bir sorgu, yeni çağrıda ses/uyarı, çağrıyı ilerletme düğmeleri.
+- **`garson.js`:** Garson ekranı: anlık haber (`dinle`), yeni çağrıda ses/uyarı, çağrıyı ilerletme düğmeleri.
 - **`yonetim.js`:** Yönetim paneli yardımcıları.
 - **Sürümleme:** CSS/JS bağlantıları `asp-append-version` ile `?v=` alır. Tarayıcı önbelleği yayından sonra kendiliğinden yenilenir.
 
