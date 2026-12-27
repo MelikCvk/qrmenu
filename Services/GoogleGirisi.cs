@@ -35,11 +35,14 @@ public sealed class GoogleGirisi(Veritabani db, AlanAdlari alanlar, ILogger<Goog
     public static string DurumUret() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16)).ToLowerInvariant();
 
     public string YetkiAdresi(string durum) =>
-        "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&scope=openid%20email&prompt=select_account"
+        "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&scope=openid%20email%20profile&prompt=select_account"
         + $"&client_id={Uri.EscapeDataString(IstemciId)}&redirect_uri={Uri.EscapeDataString(DonusAdresi)}&state={durum}";
 
     /// <summary>Google'dan dönen kodu takas eder; doğrulanmış e-posta ya da null.</summary>
-    public async Task<string?> EpostaAl(string kod, CancellationToken iptal)
+    public async Task<string?> EpostaAl(string kod, CancellationToken iptal) => (await BilgiAl(kod, iptal))?.Eposta;
+
+    /// <summary>Doğrulanmış e-posta ve Google'daki ad soyad (ad yoksa boş).</summary>
+    public async Task<(string Eposta, string Ad)?> BilgiAl(string kod, CancellationToken iptal)
     {
         try
         {
@@ -50,7 +53,7 @@ public sealed class GoogleGirisi(Veritabani db, AlanAdlari alanlar, ILogger<Goog
             if (!yanit.IsSuccessStatusCode) { log.LogWarning("Google kod takası başarısız: {Durum}", (int)yanit.StatusCode); return null; }
             var json = await yanit.Content.ReadFromJsonAsync<JsonElement>(iptal);
             if (!json.TryGetProperty("id_token", out var t) || t.GetString() is not { } jwt) return null;
-            return KimliktenEposta(jwt, IstemciId);
+            return KimliktenEposta(jwt, IstemciId) is { } e ? (e, KimliktenAd(jwt)) : null;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -63,6 +66,20 @@ public sealed class GoogleGirisi(Veritabani db, AlanAdlari alanlar, ILogger<Goog
     /// id_token doğrudan Google'ın token adresinden TLS ile, gizli anahtarla alındığı için imza yerine içerik denetlenir
     /// (OpenID Connect 3.1.3.7): yayıncı, alıcı (bizim Client ID), süre ve e-postanın doğrulanmış olması.
     /// </summary>
+    /// <summary>id_token'daki ad (yalnız <see cref="KimliktenEposta"/> doğruladıktan sonra kullanılır).</summary>
+    public static string KimliktenAd(string jwt)
+    {
+        try
+        {
+            var p = jwt.Split('.')[1].Replace('-', '+').Replace('_', '/');
+            p += new string('=', (4 - p.Length % 4) % 4);
+            var j = JsonDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(p))).RootElement;
+            var ad = j.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "";
+            return ad.Trim().Length > 80 ? ad.Trim()[..80] : ad.Trim();
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException or IndexOutOfRangeException or InvalidOperationException) { return ""; }
+    }
+
     public static string? KimliktenEposta(string jwt, string istemciId, DateTimeOffset? simdi = null)
     {
         var parca = jwt.Split('.');

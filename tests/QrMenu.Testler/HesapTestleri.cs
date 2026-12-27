@@ -75,7 +75,8 @@ public sealed class HesapTestleri : IDisposable
         var (_, a1) = Ekle("Bir", "bir-kafe");
         var (_, a2) = Ekle("İki", "iki-kafe");
         Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(a1, "Ali Veli", "ali@example.com", "liman-sifresi-1"));
-        var h = Assert.IsType<KayitSonucu.Hatali>(_hesap.KayitOl(a2, "Ali Veli", "ALI@example.com", "liman-sifresi-1"));
+        // kayıtlı e-posta + YANLIŞ şifre: anahtar harcanmaz
+        var h = Assert.IsType<KayitSonucu.Hatali>(_hesap.KayitOl(a2, "Ali Veli", "ALI@example.com", "baska-sifre-99"));
         Assert.False(h.AnahtarHatasi);
         Assert.Equal("İki", _hesap.AnahtarIsletmesi(a2)); // anahtar hâlâ geçerli
     }
@@ -86,16 +87,16 @@ public sealed class HesapTestleri : IDisposable
         var (id, a) = Ekle();
         var k = Assert.IsType<KayitSonucu.Basarili>(_hesap.KayitOl(a, "Ali Liman", "ali@example.com", "liman-sifresi-1")).Kullanici;
         Assert.NotNull(_hesap.KullaniciDogrula("ALI@example.com", "liman-sifresi-1", out _));
-        Assert.True(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.True(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
 
         Assert.True(_hesap.DurumDegistir(id, askiya: true));
         Assert.Null(_hesap.KullaniciDogrula("ali@example.com", "liman-sifresi-1", out var askida));
         Assert.True(askida);
-        Assert.False(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.False(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
         Assert.Null(_menu.AktifIsletme("liman-restoran"));
 
         Assert.True(_hesap.DurumDegistir(id, askiya: false));
-        Assert.True(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.True(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
     }
 
     [Theory]
@@ -181,7 +182,7 @@ public sealed class HesapTestleri : IDisposable
         Assert.Null(_hesap.KullaniciSifirla(kod, "yeni-liman-sifresi", out var g));
         Assert.Equal(k.Id, g!.Id);
         Assert.NotEqual(k.Damga, g.Damga);
-        Assert.False(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.False(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
         Assert.NotNull(_hesap.KullaniciDogrula("ali@example.com", "yeni-liman-sifresi", out _));
         Assert.Null(_hesap.KullaniciDogrula("ali@example.com", "liman-sifresi-1", out _));
         Assert.NotNull(_hesap.KullaniciSifirla(kod, "bir-daha-sifre", out _)); // tek kullanım

@@ -3875,3 +3875,12 @@ body.tema.yazi-caveat { --baslik: Caveat, cursive; }
 .dugme-satiri { display: flex; flex-wrap: wrap; gap: 10px; }
 .dugme.kucuk { min-height: 32px; padding: 4px 12px; font-size: 13px; margin-left: 8px; vertical-align: middle; }
 .dugme.tam { display: flex; width: 100%; justify-content: center; margin: 4px 0 8px; }
+.satir-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
+.satir-form select { min-height: 36px; }
+.dugme.tehlike { color: #b91c1c; }
+.uyari-kutu .kod { word-break: break-all; }
+.isletme-secim { display: grid; gap: 10px; }
+.isletme-secenek { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; padding: 14px 16px; border: 1px solid #e7e5e4; border-radius: 14px; background: #fff; cursor: pointer; text-align: left; font: inherit; }
+.isletme-secenek:hover { border-color: #c2410c; }
+.isletme-secenek.secili { border-color: #c2410c; box-shadow: 0 0 0 2px rgba(194,65,12,.15); }
+.isletme-secenek span { font-size: 13px; color: #57534e; }

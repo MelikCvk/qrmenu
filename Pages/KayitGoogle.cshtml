@@ -1,0 +1,20 @@
+@page "/kayit/google"
+@model KayitGoogleModel
+@{
+    Layout = "_Panel";
+    ViewData["Baslik"] = "Google ile hesap aç";
+}
+<div class="kutu dar">
+    <h1>@Model.Gun gün ücretsiz deneyin</h1>
+    <p class="uyari-kutu iyi"><span>Google hesabınız: <strong>@Model.Eposta</strong>. Onay e-postası beklemenize gerek yok.</span></p>
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <form method="post" class="form">
+        <div class="alan"><label for="isletme">İşletmenizin adı</label><input id="isletme" asp-for="IsletmeAdi" maxlength="60" autocomplete="organization" placeholder="Ör. Deniz Kafe" required autofocus></div>
+        <div class="alan"><label for="adsoyad">Ad soyad</label><input id="adsoyad" asp-for="AdSoyad" maxlength="80" autocomplete="name" required></div>
+        <div class="alan"><label for="telefon">Telefon</label><input id="telefon" type="tel" asp-for="Telefon" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="0532 123 45 67" required><small>Kurulumda yardım gerekirse sizi arayabilmemiz için.</small></div>
+        <label class="onay"><input type="checkbox" name="Onay" value="true" required> <span><a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum; bilgilerimin hizmeti sunmak için işlenmesini kabul ediyorum.</span></label>
+        <label class="onay"><input type="checkbox" name="Ileti" value="true"> <span>Kampanya, indirim ve yeniliklerden e-posta ile haberdar olmak istiyorum. <small>(İsteğe bağlı)</small></span></label>
+        <button type="submit" class="dugme dugme-ana">Hesabımı aç</button>
+        <small class="panel-aciklama">Panele Google hesabınızla girersiniz. İsterseniz sonra “Şifremi unuttum” ile şifre de belirleyebilirsiniz.</small>
+    </form>
+</div>

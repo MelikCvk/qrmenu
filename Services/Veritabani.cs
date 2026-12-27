@@ -97,6 +97,7 @@ public sealed class Veritabani
         if (surum < 27) Adim(b, 27, V27);
         if (surum < 28) Adim(b, 28, V28);
         if (surum < 29) Adim(b, 29, V29);
+        if (surum < 30) Adim(b, 30, V30);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -473,6 +474,40 @@ public sealed class Veritabani
             Olusturma   INTEGER NOT NULL
         );
         CREATE INDEX IX_SmsKod_Telefon ON SmsKod (Telefon, Olusturma);
+        """;
+
+    // Kullanıcı ve işletme ayrı: bir işletmede birden çok kullanıcı (sahip / müdür), bir kullanıcının birden çok işletmesi (şube).
+    // Kullanici.IsletmeId artık "varsayılan (son açılan) işletme"dir; yetki IsletmeUye'den okunur.
+    // Tetikleyici: yeni kullanıcı ekleyen her kod yolu (kayıt, deneme, demo, Örnek Kafe) üyeliği kendiliğinden yazar.
+    // İşletme silinirken başka işletmesi olan kullanıcının varsayılanı oraya taşınır; böylece kullanıcı silinmez.
+    private const string V30 = """
+        CREATE TABLE IsletmeUye (
+            KullaniciId INTEGER NOT NULL REFERENCES Kullanici(Id) ON DELETE CASCADE,
+            IsletmeId   INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Rol         TEXT    NOT NULL DEFAULT 'sahip',   -- sahip / mudur
+            Olusturma   INTEGER NOT NULL,
+            PRIMARY KEY (KullaniciId, IsletmeId)
+        );
+        CREATE INDEX IX_IsletmeUye_Isletme ON IsletmeUye (IsletmeId);
+        INSERT INTO IsletmeUye (KullaniciId, IsletmeId, Rol, Olusturma) SELECT Id, IsletmeId, 'sahip', Olusturma FROM Kullanici;
+        CREATE TRIGGER TR_Kullanici_Uyelik AFTER INSERT ON Kullanici BEGIN
+            INSERT OR IGNORE INTO IsletmeUye (KullaniciId, IsletmeId, Rol, Olusturma) VALUES (NEW.Id, NEW.IsletmeId, 'sahip', NEW.Olusturma);
+        END;
+        CREATE TRIGGER TR_Isletme_Silinirken BEFORE DELETE ON Isletme BEGIN
+            UPDATE Kullanici SET IsletmeId = (
+                SELECT m.IsletmeId FROM IsletmeUye m WHERE m.KullaniciId = Kullanici.Id AND m.IsletmeId <> OLD.Id ORDER BY m.IsletmeId LIMIT 1)
+            WHERE IsletmeId = OLD.Id AND EXISTS (SELECT 1 FROM IsletmeUye m WHERE m.KullaniciId = Kullanici.Id AND m.IsletmeId <> OLD.Id);
+        END;
+        CREATE TABLE Davet (
+            Id        INTEGER PRIMARY KEY,
+            IsletmeId INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Eposta    TEXT    NOT NULL COLLATE NOCASE,
+            Rol       TEXT    NOT NULL,
+            KodOzet   TEXT    NOT NULL UNIQUE,            -- SHA-256; bağlantının kendisi saklanmaz
+            Son       INTEGER NOT NULL,
+            Olusturma INTEGER NOT NULL
+        );
+        CREATE INDEX IX_Davet_Isletme ON Davet (IsletmeId);
         """;
 
     private const string V8 = """

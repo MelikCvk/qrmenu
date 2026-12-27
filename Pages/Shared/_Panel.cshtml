@@ -10,6 +10,13 @@
 @inject QrMenu.Services.MenuDeposu PanelMenu
 @inject QrMenu.Services.OdemeDeposu Odemeler
 @inject QrMenu.Services.SiparisServisi SiparisAyari
+@inject QrMenu.Services.EkipDeposu Ekip
+@{
+    var panelOturumu = girisli && !yonetimde && User.FindFirstValue("isletme") is not null;
+    var panelRol = panelOturumu ? QrMenu.Pages.Panel.PanelYetki.Rol(Context) : "";
+    var gercekKullanici = panelOturumu && demoBitis is null && !QrMenu.Services.Oturum.YoneticiMi(User) && !QrMenu.Services.Oturum.OrnekMi(User);
+    var isletmeSayisi = gercekKullanici ? Ekip.Isletmeleri(QrMenu.Services.Oturum.KullaniciId(User)).Count : 0;
+}
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -33,8 +40,13 @@
         {
             <nav class="panel-nav" aria-label="Hesap">
                 <span class="panel-kim">@User.FindFirstValue(ClaimTypes.Name)</span>
-                @if (!yonetimde && demoBitis is null && User.FindFirstValue("isletme") is not null)
+                @if (isletmeSayisi > 1)
                 {
+                    <a class="baglanti-dugme" href="/panel/isletmeler">İşletme değiştir</a>
+                }
+                @if (panelOturumu && demoBitis is null && panelRol == QrMenu.Services.EkipDeposu.Sahip)
+                {
+                    @if (gercekKullanici) { <a class="baglanti-dugme" href="/panel/ekip">Ekip</a> }
                     <a class="baglanti-dugme" href="/panel/paketim">Paketim</a>
                 }
                 <button type="button" class="baglanti-dugme" data-uygulama-yukle hidden>Uygulamayı yükle</button>

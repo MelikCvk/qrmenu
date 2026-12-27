@@ -50,7 +50,7 @@ public sealed class DemoTestleri : IDisposable
         Assert.Empty(asilMasalar.Select(m => m.Anahtar).Intersect(yeniMasalar.Select(m => m.Anahtar)));
         Assert.NotEqual(_menu.IsletmeBul(_sablon)!.GarsonAnahtari, kopya.GarsonAnahtari);
 
-        Assert.True(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.True(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class DemoTestleri : IDisposable
 
         Assert.True(_demo.Sil(k.IsletmeId));
         Assert.Null(_menu.IsletmeBul(k.IsletmeId));
-        Assert.False(_hesap.OturumGecerliMi(k.Id, k.Damga));
+        Assert.False(_hesap.OturumGecerliMi(k.Id, k.IsletmeId, k.Damga));
         Assert.Equal(4, _panel.Menu(_sablon).Count);
     }
 

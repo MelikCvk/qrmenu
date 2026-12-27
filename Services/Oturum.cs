@@ -55,7 +55,8 @@ public static class Oturum
                 {
                     var hesap = ctx.HttpContext.RequestServices.GetRequiredService<HesapDeposu>();
                     if (!long.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
-                        || !hesap.OturumGecerliMi(id, ctx.Principal?.FindFirstValue("damga") ?? ""))
+                        || !long.TryParse(ctx.Principal?.FindFirstValue("isletme"), out var isletme)
+                        || !hesap.OturumGecerliMi(id, isletme, ctx.Principal?.FindFirstValue("damga") ?? ""))
                     {
                         ctx.RejectPrincipal();
                         await ctx.HttpContext.SignOutAsync(Panel);

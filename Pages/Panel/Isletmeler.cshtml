@@ -1,0 +1,20 @@
+@page
+@model QrMenu.Pages.Panel.IsletmelerModel
+@using QrMenu.Services
+@{ ViewData["Baslik"] = "İşletmelerim"; }
+<div class="kutu dar">
+    <h1>İşletmelerim</h1>
+    <p class="panel-aciklama">Yönetmek istediğiniz işletmeyi seçin.</p>
+    <div class="isletme-secim">
+    @foreach (var i in Model.Liste)
+    {
+        <form method="post">
+            <input type="hidden" name="isletme" value="@i.IsletmeId">
+            <button type="submit" class="isletme-secenek @(i.IsletmeId == Model.Secili ? "secili" : "")" @(i.IsletmeId == Model.Secili ? "aria-current=true" : "")>
+                <strong>@i.Ad</strong>
+                <span>@EkipDeposu.RolAdi(i.Rol) · /@i.Slug @(i.IsletmeId == Model.Secili ? "· şu an açık" : "")</span>
+            </button>
+        </form>
+    }
+    </div>
+</div>

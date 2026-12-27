@@ -308,6 +308,19 @@ public sealed class SistemEpostalari(IEpostaGonderici gonderici, AlanAdlari alan
                 ("Panele git", Ana + "/panel"), ["Teşekkür ederiz!"], null)));
     }
 
+    /// <summary>Ekip daveti: işletme sahibi birini müdür ya da sahip olarak çağırdı.</summary>
+    public void EkipDaveti(string alici, string isletmeAdi, string davetEden, string rolAdi, string kod)
+    {
+        var baglanti = $"{Ana}/davet?k={Uri.EscapeDataString(kod)}";
+        Gonder(alici, $"{isletmeAdi} sizi ekibine davet etti", (
+            $"Merhaba,\n\n{davetEden}, sizi {MarkaAdi} panelinde {isletmeAdi} işletmesine {rolAdi} olarak davet etti. Daveti kabul etmek için:\n\n{baglanti}\n\nBağlantı 7 gün geçerlidir. Bu daveti beklemiyorsanız e-postayı yok sayın.",
+            EpostaSablonu.Html(MarkaAdi, Logo, "Ekibe davet edildiniz",
+                [$"**{davetEden}**, sizi **{isletmeAdi}** işletmesinin paneline **{rolAdi}** olarak davet etti."],
+                ("Daveti kabul et", baglanti),
+                ["Bağlantı **7 gün** geçerlidir ve bir kez kullanılır.", "Hesabınız yoksa birkaç saniyede açılır; varsa şifrenizle girip kabul edersiniz."],
+                "Bu daveti beklemiyorsanız bu e-postayı yok sayabilirsiniz.", baglanti)));
+    }
+
     /// <summary>Tanıtım/kampanya e-postası (ticari ileti): gönderen kimliği ve tek tıkla ret bağlantısı her zaman eklenir.</summary>
     public async Task Tanitim(string alici, string adSoyad, string konu, string metin, string? dugmeYazi, string? dugmeAdres, string retKodu)
     {

@@ -130,7 +130,7 @@ public sealed class DenemeTestleri : IDisposable
 
         // Yöneticinin verdiği anahtarla kayıtta da aynı kural
         var (_, anahtar) = _hesap.IsletmeEkle("Liman", "liman", out _)!.Value;
-        Assert.IsType<KayitSonucu.Hatali>(_hesap.KayitOl(anahtar, "Ali Veli", "Ali@Example.com", "guclu-sifre-123"));
+        Assert.IsType<KayitSonucu.Hatali>(_hesap.KayitOl(anahtar, "Ali Veli", "Ali@Example.com", "yanlis-sifre-123")); // doğru şifreyle şube olarak eklenirdi
     }
 
     [Fact]

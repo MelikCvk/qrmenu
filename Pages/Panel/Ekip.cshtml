@@ -1,0 +1,91 @@
+@page
+@model QrMenu.Pages.Panel.EkipModel
+@using QrMenu.Services
+@{ ViewData["Baslik"] = "Ekip"; }
+<h1>Ekip</h1>
+<partial name="_PanelMesaj" model="Model" />
+<div class="izgara-2">
+    <div class="form">
+        <section class="kutu" aria-labelledby="uye-baslik">
+            <h2 id="uye-baslik">Panele girebilenler</h2>
+            <p class="panel-aciklama"><strong>Sahip</strong> her şeyi yönetir (ekip, paket ve ödeme dahil). <strong>Müdür</strong> menü, fiyat, masa, sipariş, kampanya ve görünümü yönetir; paket, ödeme ve ekip sayfalarını göremez. Herkes kendi e-postası, Google ya da telefonuyla girer; şifre paylaşmanız gerekmez.</p>
+            <div class="tablo-kap">
+            <table class="tablo">
+                <thead><tr><th>Kişi</th><th>Rol</th><th>Son giriş</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var u in Model.Uyeler)
+                {
+                    <tr>
+                        <td><strong>@u.AdSoyad</strong>@(u.KullaniciId == Model.BenimId ? " (siz)" : "")<br><small>@u.Eposta</small></td>
+                        <td>
+                            <form method="post" asp-page-handler="Rol" class="satir-form">
+                                <input type="hidden" name="kullanici" value="@u.KullaniciId">
+                                <select name="rol" aria-label="@u.AdSoyad rolü">
+                                    <option value="sahip" selected="@(u.Rol == EkipDeposu.Sahip)">Sahip</option>
+                                    <option value="mudur" selected="@(u.Rol == EkipDeposu.Mudur)">Müdür</option>
+                                </select>
+                                <button type="submit" class="dugme kucuk">Kaydet</button>
+                            </form>
+                        </td>
+                        <td><small>@EkipModel.Tarih(u.SonGiris)</small></td>
+                        <td>
+                            @if (u.KullaniciId != Model.BenimId)
+                            {
+                                <form method="post" asp-page-handler="Cikar">
+                                    <input type="hidden" name="kullanici" value="@u.KullaniciId">
+                                    <button type="submit" class="dugme kucuk tehlike" data-onay="@u.AdSoyad ekipten çıkarılsın mı? Açık oturumu hemen kapanır.">Çıkar</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            </div>
+        </section>
+    </div>
+    <div class="form">
+        <section class="kutu" aria-labelledby="davet-baslik">
+            <h2 id="davet-baslik">Ekibe kişi ekle</h2>
+            @if (Model.YeniDavetAdresi is { } adres)
+            {
+                <div class="uyari-kutu iyi">
+                    <span>Davet bağlantısı (7 gün geçerli):</span>
+                    <span class="kod" id="davet-adres">@adres</span>
+                    <span class="dugme-satiri">
+                        <button type="button" class="dugme kucuk" data-kopyala="davet-adres">Kopyala</button>
+                        <a class="dugme kucuk" href="https://wa.me/?text=@Uri.EscapeDataString("Panelimize katılmak için: " + adres)" target="_blank" rel="noopener">WhatsApp ile gönder</a>
+                    </span>
+                </div>
+            }
+            <form method="post" asp-page-handler="Davet" class="form">
+                <div class="alan"><label for="davet-eposta">E-posta</label><input id="davet-eposta" name="eposta" type="email" maxlength="120" autocomplete="off" required placeholder="mudur@ornek.com"></div>
+                <div class="alan">
+                    <label for="davet-rol">Rol</label>
+                    <select id="davet-rol" name="rol"><option value="mudur" selected>Müdür</option><option value="sahip">Sahip (ortak)</option></select>
+                </div>
+                <button type="submit" class="dugme dugme-ana">Davet et</button>
+                <small class="panel-aciklama">@(Model.EpostaHazir ? "Davet e-postayla gider; bağlantıyı WhatsApp ile de gönderebilirsiniz." : "Davet bağlantısını oluşturunca kişiye WhatsApp ya da SMS ile gönderin.")</small>
+            </form>
+            @if (Model.Davetler.Count > 0)
+            {
+                <h3 class="alan-baslik">Bekleyen davetler</h3>
+                @foreach (var d in Model.Davetler)
+                {
+                    <form method="post" asp-page-handler="DavetSil" class="satir-form">
+                        <input type="hidden" name="id" value="@d.Id">
+                        <span>@d.Eposta · @EkipDeposu.RolAdi(d.Rol) · @TanitimIzni.TarihYazisi(d.Son)'e kadar</span>
+                        <button type="submit" class="dugme kucuk">İptal</button>
+                    </form>
+                }
+            }
+        </section>
+        <section class="kutu">
+            <h2>Birden çok işletmeniz mi var?</h2>
+            <p class="panel-aciklama">Şubelerinizi tek hesapla yönetebilirsiniz. Yeni şube için size verilen kayıt anahtarıyla <a href="/kayit">hesap açarken</a> bu hesabın e-postasını ve şifresini yazın; şube hesabınıza eklenir ve üstteki “İşletme değiştir” ile geçersiniz.</p>
+        </section>
+    </div>
+</div>
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

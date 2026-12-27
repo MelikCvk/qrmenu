@@ -241,7 +241,8 @@ public sealed partial class HesapDeposu
         using var b = _db.Ac();
         return Veritabani.Calistir(b, """
             UPDATE Kullanici SET SifirlamaOzet = $k, SifirlamaSonu = $s, SifreTalebi = NULL
-            WHERE Id = (SELECT Id FROM Kullanici WHERE IsletmeId = $i AND Eposta NOT LIKE '%@sistem.invalid' ORDER BY Id LIMIT 1)
+            WHERE Id = (SELECT u.Id FROM IsletmeUye m JOIN Kullanici u ON u.Id = m.KullaniciId
+                        WHERE m.IsletmeId = $i AND u.Eposta NOT LIKE '%@sistem.invalid' ORDER BY m.Rol = 'sahip' DESC, u.Id LIMIT 1)
             RETURNING Id
             """, ("$k", Sifre.KodOzeti(kod)), ("$s", Saat.SimdiMs(_zaman) + (long)KullaniciSifirlamaSuresi.TotalMilliseconds), ("$i", isletmeId)) is long ? kod : null;
     }
@@ -294,7 +295,8 @@ public sealed partial class HesapDeposu
         using var k = b.CreateCommand();
         k.CommandText = """
             SELECT i.Id, i.Slug, i.Ad, i.Durum, u.Eposta, u.AdSoyad, i.Olusturma, i.KayitAnahtariSonu, u.SonGiris, i.Bitis, i.Deneme, i.Telefon
-            FROM Isletme i LEFT JOIN Kullanici u ON u.IsletmeId = i.Id
+            FROM Isletme i LEFT JOIN Kullanici u ON u.Id = (
+                SELECT m.KullaniciId FROM IsletmeUye m WHERE m.IsletmeId = i.Id ORDER BY m.Rol = 'sahip' DESC, m.KullaniciId LIMIT 1)
             WHERE i.DemoBitis IS NULL
             ORDER BY i.Olusturma DESC
             """;
@@ -633,8 +635,26 @@ public sealed partial class HesapDeposu
                     """, ("$k", Sifre.KodOzeti(kod)), ("$s", simdi)) is not long isletmeId)
                 return new KayitSonucu.Hatali("Kayıt anahtarı hatalı ya da süresi dolmuş.", true);
 
-            if (Convert.ToInt64(Veritabani.Calistir(b, "SELECT COUNT(*) FROM Kullanici WHERE Eposta = $e", ("$e", eposta))) > 0)
-                return new KayitSonucu.Hatali("Bu e-posta ile kayıtlı bir hesap var.", false); // işlem geri alınır, anahtar harcanmaz
+            using (var m = b.CreateCommand())
+            {
+                m.CommandText = "SELECT Id, AdSoyad, Eposta, SifreOzet, Damga FROM Kullanici WHERE Eposta = $e";
+                m.Parameters.AddWithValue("$e", eposta);
+                using var r = m.ExecuteReader();
+                if (r.Read())
+                {
+                    // Kayıtlı kullanıcı yeni bir işletme (şube) açıyor: şifresi doğruysa işletme hesabına eklenir
+                    if (!Sifre.DogruMu(r.GetString(3), sifre!))
+                        return new KayitSonucu.Hatali("Bu e-postayla kayıtlı bir hesabınız var. Bu işletmeyi hesabınıza eklemek için mevcut şifrenizi yazın.", false); // işlem geri alınır, anahtar harcanmaz
+                    var mevcut = new Kullanici(r.GetInt64(0), isletmeId, r.GetString(1), r.GetString(2), r.GetString(4));
+                    r.Close();
+                    Veritabani.Calistir(b, "INSERT OR REPLACE INTO IsletmeUye (KullaniciId, IsletmeId, Rol, Olusturma) VALUES ($k, $i, 'sahip', $o)",
+                        ("$k", mevcut.Id), ("$i", isletmeId), ("$o", simdi));
+                    Veritabani.Calistir(b, "UPDATE Kullanici SET IsletmeId = $i, SonGiris = $o WHERE Id = $k", ("$i", isletmeId), ("$o", simdi), ("$k", mevcut.Id));
+                    islem.Commit();
+                    _log.LogInformation("Kullanıcı {K} yeni işletme {I} ekledi", mevcut.Id, isletmeId);
+                    return new KayitSonucu.Basarili(mevcut);
+                }
+            }
 
             var damga = YeniDamga();
             var id = (long)Veritabani.Calistir(b, """
@@ -670,11 +690,15 @@ public sealed partial class HesapDeposu
         k.Parameters.AddWithValue("$e", eposta.Trim().ToLowerInvariant());
         using var r = k.ExecuteReader();
         if (!r.Read()) return null;
-        if (r.GetString(5) != IsletmeDurumu.Aktif) { askida = true; return null; }
         var u = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4));
         r.Close();
-        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$i", u.Id));
-        return u;
+        return GirisTamamla(b, u, out askida);
+    }
+
+    public long? KullaniciIdBul(string eposta)
+    {
+        using var b = _db.Ac();
+        return Veritabani.Calistir(b, "SELECT Id FROM Kullanici WHERE Eposta = $e", ("$e", eposta.Trim())) as long?;
     }
 
     /// <summary>SMS koduyla giriş: kullanıcı (demo hariç); işletme askıdaysa null ve askida = true.</summary>
@@ -691,11 +715,9 @@ public sealed partial class HesapDeposu
         k.Parameters.AddWithValue("$i", kullaniciId);
         using var r = k.ExecuteReader();
         if (!r.Read()) return null;
-        if (r.GetString(5) != IsletmeDurumu.Aktif) { askida = true; return null; }
         var u = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(4));
         r.Close();
-        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$i", u.Id));
-        return u;
+        return GirisTamamla(b, u, out askida);
     }
 
     public Kullanici? KullaniciDogrula(string? eposta, string? sifre, out bool askida)
@@ -716,11 +738,25 @@ public sealed partial class HesapDeposu
             return null;
         }
         if (!Sifre.DogruMu(r.GetString(4), sifre ?? "")) return null;
-        if (r.GetString(6) != IsletmeDurumu.Aktif) { askida = true; return null; }
         var u = new Kullanici(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetString(5));
         r.Close();
-        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$i", u.Id));
-        return u;
+        return GirisTamamla(b, u, out askida);
+    }
+
+    /// <summary>
+    /// Girişte açılacak işletmeyi seçer: varsayılan (son açılan) aktifse o, değilse aktif başka bir üyeliği.
+    /// Hiç aktif işletmesi yoksa askıda sayılır.
+    /// </summary>
+    private Kullanici? GirisTamamla(Microsoft.Data.Sqlite.SqliteConnection b, Kullanici u, out bool askida)
+    {
+        askida = false;
+        if (Veritabani.Calistir(b, """
+                SELECT m.IsletmeId FROM IsletmeUye m JOIN Isletme i ON i.Id = m.IsletmeId
+                WHERE m.KullaniciId = $k AND i.Durum = 'aktif' ORDER BY m.IsletmeId = $v DESC, m.IsletmeId LIMIT 1
+                """, ("$k", u.Id), ("$v", u.IsletmeId)) is not long acilacak)
+        { askida = true; return null; }
+        Veritabani.Calistir(b, "UPDATE Kullanici SET SonGiris = $s, IsletmeId = $a WHERE Id = $i", ("$s", Saat.SimdiMs(_zaman)), ("$a", acilacak), ("$i", u.Id));
+        return u with { IsletmeId = acilacak };
     }
 
     /// <summary>Oturum hâlâ geçerli mi: kullanıcı var, damgası aynı, işletme aktif.</summary>
@@ -734,8 +770,8 @@ public sealed partial class HesapDeposu
         using var b = _db.Ac();
         using var k = b.CreateCommand();
         k.CommandText = """
-            SELECT u.Id, u.AdSoyad, u.Eposta, u.Damga FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
-            WHERE u.IsletmeId = $i AND i.DemoBitis IS NULL ORDER BY u.Id LIMIT 1
+            SELECT u.Id, u.AdSoyad, u.Eposta, u.Damga FROM IsletmeUye m JOIN Kullanici u ON u.Id = m.KullaniciId JOIN Isletme i ON i.Id = m.IsletmeId
+            WHERE m.IsletmeId = $i AND i.DemoBitis IS NULL ORDER BY m.Rol = 'sahip' DESC, u.Id LIMIT 1
             """;
         k.Parameters.AddWithValue("$i", isletmeId);
         using var r = k.ExecuteReader();
@@ -765,13 +801,14 @@ public sealed partial class HesapDeposu
         }
     }
 
-    public bool OturumGecerliMi(long kullaniciId, string damga)
+    /// <summary>Oturum geçerli mi: kullanıcı var, damgası aynı, oturumdaki işletmenin hâlâ üyesi ve işletme aktif.</summary>
+    public bool OturumGecerliMi(long kullaniciId, long isletmeId, string damga)
     {
         using var b = _db.Ac();
         var d = Veritabani.Calistir(b, """
-            SELECT u.Damga FROM Kullanici u JOIN Isletme i ON i.Id = u.IsletmeId
-            WHERE u.Id = $i AND i.Durum = 'aktif'
-            """, ("$i", kullaniciId)) as string;
+            SELECT u.Damga FROM Kullanici u JOIN IsletmeUye m ON m.KullaniciId = u.Id JOIN Isletme i ON i.Id = m.IsletmeId
+            WHERE u.Id = $i AND m.IsletmeId = $s AND i.Durum = 'aktif'
+            """, ("$i", kullaniciId), ("$s", isletmeId)) as string;
         return d is not null && Anahtar.EsitMi(d, damga);
     }
 

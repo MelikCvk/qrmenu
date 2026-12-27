@@ -20,7 +20,7 @@
     <form method="post" class="form">
         <div class="alan"><label for="anahtar">Kayıt anahtarı</label><input id="anahtar" type="text" asp-for="Anahtar" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="QRM-XXXX-XXXX-XXXX" required></div>
         <div class="alan"><label for="adsoyad">Ad soyad</label><input id="adsoyad" type="text" asp-for="AdSoyad" autocomplete="name" required></div>
-        <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" autocomplete="email" required><small>Panele bu adresle giriş yapacaksınız.</small></div>
+        <div class="alan"><label for="eposta">E-posta</label><input id="eposta" type="email" asp-for="Eposta" autocomplete="email" required><small>Panele bu adresle giriş yapacaksınız. Zaten hesabınız varsa aynı e-posta ve mevcut şifrenizle yazın; bu işletme hesabınıza şube olarak eklenir.</small></div>
         <div class="alan"><label for="sifre">Şifre</label><input id="sifre" type="password" asp-for="Sifre" autocomplete="new-password" minlength="10" required><small>En az 10 karakter.</small></div>
         <div class="alan"><label for="sifre2">Şifre (tekrar)</label><input id="sifre2" type="password" asp-for="SifreTekrar" autocomplete="new-password" required></div>
         <label class="onay"><input type="checkbox" name="Ileti" value="true"> <span>Kampanya, indirim ve yeniliklerden e-posta ile haberdar olmak istiyorum. <small>(İsteğe bağlı; istediğiniz zaman panelden ya da e-postadaki bağlantıdan vazgeçebilirsiniz.)</small></span></label>

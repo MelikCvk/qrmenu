@@ -4,6 +4,7 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Panel;
 
 /// <summary>Paketim: kalan süre, paket fiyatları, havale bilgileri ve "Ödemeyi yaptım" bildirimi.</summary>
+[SahipGerekli]
 public class PaketimModel(OdemeDeposu odemeler, MenuDeposu menu, HesapDeposu hesaplar, SistemEpostalari epostalar, TimeProvider zaman) : PanelSayfasi
 {
     public Isletme Isletme { get; private set; } = null!;
