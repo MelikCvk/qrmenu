@@ -8,7 +8,7 @@ namespace QrMenu.Pages;
 /// Ücretsiz deneme başvurusu. İşletme burada AÇILMAZ: e-postaya onay bağlantısı gider, şifre orada belirlenir.
 /// Yalnızca yönetimden açıldıysa ve e-posta gönderimi kuruluysa çalışır; yoksa sayfa yoktur (404).
 /// </summary>
-public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEpostalari eposta, DenemeKayitSiniri sinir) : PageModel
+public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEpostalari eposta, DenemeKayitSiniri sinir, GoogleGirisi google) : PageModel
 {
     [BindProperty] public string IsletmeAdi { get; set; } = "";
     [BindProperty] public string AdSoyad { get; set; } = "";
@@ -22,13 +22,16 @@ public class DenemeModel(HesapDeposu hesap, SistemAyarlari ayarlar, SistemEposta
     /// <summary>Onay e-postası gönderildi (ya da adres kayıtlıydı; ikisi aynı görünür).</summary>
     public string? GonderilenAdres { get; private set; }
     public int Gun => ayarlar.DenemeGunu;
-    private bool Acik => ayarlar.DenemeAcik && eposta.Hazir;
+    /// <summary>E-postayla başvuru (onay bağlantısı) için SMTP gerekir.</summary>
+    public bool EpostaAcik => ayarlar.DenemeAcik && eposta.Hazir;
+    /// <summary>Google ile kayıtta e-posta Google'dan doğrulanmış gelir; SMTP gerekmez.</summary>
+    public bool GoogleAcik => ayarlar.DenemeAcik && google.Hazir;
 
-    public IActionResult OnGet() => Acik ? Page() : NotFound();
+    public IActionResult OnGet() => EpostaAcik || GoogleAcik ? Page() : NotFound();
 
     public IActionResult OnPost()
     {
-        if (!Acik) return NotFound();
+        if (!EpostaAcik) return NotFound();
         var ip = Oturum.Ip(HttpContext);
         if (sinir.Sinir.KilitliMi(ip)) { Hata = "Çok fazla deneme yapıldı. 15 dakika sonra tekrar deneyin."; return Page(); }
         sinir.Sinir.Hata(ip);

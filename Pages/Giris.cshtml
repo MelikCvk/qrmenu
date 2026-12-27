@@ -1,4 +1,5 @@
 @page "/giris"
+@inject QrMenu.Services.GoogleGirisi GoogleDenemesi
 @model GirisModel
 @inject SistemAyarlari Ayarlar
 @inject SistemEpostalari Epostalar
@@ -38,7 +39,7 @@
     }
     <p class="panel-aciklama"><a href="/sifremi-unuttum">Şifremi unuttum</a></p>
     <p class="panel-aciklama">Kayıt anahtarınız mı var? <a href="/kayit">Hesabınızı açın</a></p>
-    @if (Ayarlar.DenemeAcik && Epostalar.Hazir)
+    @if (Ayarlar.DenemeAcik && (Epostalar.Hazir || GoogleDenemesi.Hazir))
     {
         <p class="panel-aciklama">Henüz hesabınız yok mu? <a href="/kayit/deneme"><strong>@Ayarlar.DenemeGunu gün ücretsiz deneyin</strong></a></p>
     }

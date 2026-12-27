@@ -1,4 +1,5 @@
 @page "/kayit"
+@inject QrMenu.Services.GoogleGirisi GoogleDenemesi
 @model KayitModel
 @inject SistemAyarlari Ayarlar
 @inject SistemEpostalari Epostalar
@@ -28,7 +29,7 @@
         <small class="panel-aciklama">Hesap açarak bilgilerinizin hizmeti sunmak için işlenmesine ilişkin <a href="/kvkk" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okuduğunuzu kabul edersiniz.</small>
     </form>
     <p class="panel-aciklama">Hesabınız var mı? <a href="/giris">Giriş yapın</a></p>
-    @if (Ayarlar.DenemeAcik && Epostalar.Hazir)
+    @if (Ayarlar.DenemeAcik && (Epostalar.Hazir || GoogleDenemesi.Hazir))
     {
         <p class="panel-aciklama">Henüz hesabınız yok mu? <a href="/kayit/deneme"><strong>@Ayarlar.DenemeGunu gün ücretsiz deneyin</strong></a></p>
     }
