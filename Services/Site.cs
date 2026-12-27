@@ -746,14 +746,14 @@ public static class Site
             },
             new()
             {
-                Tur = "akis", Capa = "nasil", Rozet = "Nasıl çalışır", Baslik = "Basılı menünüzden masadaki QR'a dört adım",
-                Aciklama = "Menünüzü baştan yazmazsınız. Fotoğrafını çekin, gerisini birlikte halledelim.",
+                Tur = "akis", Capa = "nasil", Rozet = "Nasıl çalışır", Baslik = "Menünüz elinizde\u00a0mi? Gerisi dört adım",
+                Aciklama = "Ürünleri tek tek yazmakla uğraşmayın. Dilerseniz bütün kurulumu biz yapalım, ücretsiz.",
                 Ogeler =
                 [
-                    O("Menünüzün fotoğrafını çekin", "Basılı menünüzü telefonla çekip yükleyin. PDF de olur.", "foto"),
-                    O("Yapay zekâ listeye çevirsin", "Kategoriler, ürünler ve fiyatlar dolu gelir. Siz yalnızca kontrol edersiniz.", "liste"),
-                    O("Tasarımınızı seçin", "Mekânınıza yakışanı seçin, renginizi ve logonuzu ekleyin.", "tasarim"),
-                    O("QR'ı masaya koyun", "Her masanın QR'ı hazır çıkar; yazdırıp yerleştirin. Menünüz yayında.", "qr"),
+                    O("Elinizdeki menüyü yükleyin", "Telefonla çekilmiş bir fotoğraf ya da matbaadan kalan PDF yeter.", "foto"),
+                    O("Ürünler kendiliğinden dizilsin", "Yapay zekâ adları ve fiyatları yerine koyar, son sözü siz söylersiniz.", "liste"),
+                    O("Mekânınızın havasını verin", "Meyhane, pastane, burgerci… Size yakışan tasarımı seçin, logonuzu ekleyin.", "tasarim"),
+                    O("Masalara dağıtın, siparişi alın", "Her masanın kendi QR'ı vardır; sipariş hangi masadan geldi, hep bilirsiniz.", "qr"),
                 ],
             },
             new()
@@ -783,11 +783,11 @@ public static class Site
                 [
                     O("Zam mı geldi? Bir dakikada güncelleyin", "Yeni fiyatı yazıp kaydedin, bütün masalarda değişsin. QR aynı kalır, yeniden baskı yok.", "fiyat"),
                     O("Biten ürünü tek dokunuşla gizleyin", "Garson “kalmadı” demek zorunda kalmaz. Gelince yeniden açın.", "gizle"),
-                    O("Turist kendi dilinde okur", "Menünüz 20 dile kendiliğinden çevrilir.", "dil"),
+                    O("Turist garsona sormadan anlar", "Aynı menü, misafirin seçtiği dilde. 20 dil, çevirisi kendiliğinden.", "dil"),
                     O("Kalori ve 14 alerjen", "Misafir ne yediğini bilir, siz tek tek anlatmazsınız.", "alerjen"),
                     O("Kahvenin yanına tatlı önerin", "“Yanında iyi gider” önerisiyle sepet büyür.", "oneri"),
                     O("Kahvaltı sabah, akşam menüsü akşam", "Kategorilere saat verin, zamanı gelen öne çıksın.", "saat"),
-                    O("Menünüze kaç kişi baktı?", "Hangi gün yoğun, hangi ürün ilgi görüyor; panelde görün.", "istatistik"),
+                    O("En çok neye bakıyorlar?", "Yoğun günü ve ilgi gören ürünü panelde görün, menünüzü ona göre düzenleyin.", "istatistik"),
                     O("Kampanyanız menünün en üstünde", "İndirimi ve günün önerisini fotoğrafla öne çıkarın.", "kampanya"),
                     O("Fotoğrafınız yoksa hazır görsel havuzu", ""),
                     O("Paket servis ve bar için ayrı QR'lar", ""),
