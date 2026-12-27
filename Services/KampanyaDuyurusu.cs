@@ -54,7 +54,7 @@ public sealed class KampanyaDuyurusuDeposu(Veritabani db, OdemeDeposu odemeler)
         if (acik)
         {
             var kupon = odemeler.Kuponlar().FirstOrDefault(x => string.Equals(x.Kod, k, StringComparison.OrdinalIgnoreCase));
-            if (kupon is null) return "Önce bu indirim kodunu aşağıdaki “İndirim kodları” bölümünden ekleyin.";
+            if (kupon is null) return "Önce yukarıdaki “İndirim kodları” bölümünden bir kod ekleyip burada seçin.";
             if (!Gecerli(kupon)) return "Bu indirim kodu durdurulmuş, süresi ya da kullanım hakkı dolmuş.";
         }
         var eski = Oku();
@@ -80,6 +80,20 @@ public sealed class KampanyaDuyurusuDeposu(Veritabani db, OdemeDeposu odemeler)
         if (kupon is null || !Gecerli(kupon)) return null;
         return new KampanyaDuyurusu(BicimListesi(a.Bicim) is { Count: > 0 } l ? l : ["pencere"], a.Baslik, a.Metin, kupon.Kod, kupon.Aciklama,
             kupon.SonTarih is long t ? QrMenu.Pages.Panel.PaketimModel.Tarih(t) : null, a.DugmeMetni, a.DugmeAdresi, a.Surum);
+    }
+
+    /// <summary>Yönetimde gösterilen canlı durum: yayında mı, değilse neden.</summary>
+    public (bool Yayinda, string Yazi) Durum()
+    {
+        var a = Oku();
+        if (!a.Acik) return (false, "Yayında değil: “Duyuruyu yayınla” işaretli değil.");
+        if (a.Kod.Length == 0) return (false, "Yayında değil: indirim kodu seçilmemiş.");
+        var kupon = odemeler.Kuponlar().FirstOrDefault(x => string.Equals(x.Kod, a.Kod, StringComparison.OrdinalIgnoreCase));
+        if (kupon is null) return (false, $"Yayında değil: {a.Kod} kodu bulunamadı.");
+        if (!Gecerli(kupon)) return (false, $"Yayında değil: {kupon.Kod} kodu durdurulmuş, süresi ya da kullanım hakkı dolmuş.");
+        var yer = Yerler.First(x => x.Kod == a.Yer).Ad.ToLowerInvariant();
+        var bicim = string.Join(" → ", BicimListesi(a.Bicim).Select(b => Bicimler.First(x => x.Kod == b).Ad.Split(" (")[0].ToLowerInvariant()));
+        return (true, $"Yayında: {yer} · {bicim} · kod {kupon.Kod}");
     }
 
     /// <summary>Panelde yalnız henüz ödemesi onaylanmamış (yeni) işletmelere gösterilir.</summary>

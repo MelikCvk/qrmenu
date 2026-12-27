@@ -128,6 +128,10 @@
     @{ var kmp = Model.Kampanya; var aktifKodlar = Model.Kuponlar.Where(k => k.Aktif).ToList(); }
     <h2 class="alan-baslik" id="kampanya">Kampanya duyurusu</h2>
     <p class="panel-aciklama">Ana sitede ve yeni işletmelerin panelinde bir indirim kodunu duyurun. Ziyaretçi kodu tek dokunuşla kopyalar; panelde “Paketim'de kullan” kodu kendisi girer. Kapatan kişiye bir daha çıkmaz; burada her kaydettiğinizde yeniden görünür. Ödemesi onaylanmış işletmelere panelde gösterilmez.</p>
+    @{ var kd = Model.KampanyaDurumu; }
+    <p class="uyari-kutu @(kd.Yayinda ? "iyi" : "")" role="status"><strong>@(kd.Yayinda ? "● " : "○ ")</strong>@kd.Yazi</p>
+    @if (Model.KampanyaHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.KampanyaHata</p> }
+    @if (Model.KampanyaMesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.KampanyaMesaj</p> }
     <form method="post" asp-page-handler="Kampanya" class="form">
         <label class="onay"><input type="checkbox" name="acik" value="true" checked="@kmp.Acik"> <span><strong>Duyuruyu yayınla</strong></span></label>
         @{ var secili = QrMenu.Services.KampanyaDuyurusuDeposu.BicimListesi(kmp.Bicim); }
@@ -162,7 +166,7 @@
         </div>
         <div class="dugme-satiri">
             <button type="submit" class="dugme dugme-ana">Kaydet</button>
-            @if (kmp.Acik) { <a class="dugme dugme-cizgi" href="/?kampanya-onizle=1" target="_blank" rel="noopener">Ana sayfada gör</a> }
+            @if (kd.Yayinda) { <a class="dugme dugme-cizgi" href="/?kampanya-onizle=1" target="_blank" rel="noopener">Ana sayfada gör</a> }
         </div>
     </form>
 

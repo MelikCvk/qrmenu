@@ -34,11 +34,15 @@ public class OdemelerModel(OdemeDeposu odemeler, HesapDeposu hesaplar, MenuDepos
     }
 
     public KampanyaDuyurusuDeposu.Ayar Kampanya { get; private set; } = null!;
+    public (bool Yayinda, string Yazi) KampanyaDurumu => kampanya.Durum();
+    /// <summary>Kampanya kaydının sonucu kartın içinde gösterilir (sayfa #kampanya'ya kaydığı için üstteki mesaj görünmüyordu).</summary>
+    public string? KampanyaHata => TempData["KampanyaHata"] as string;
+    public string? KampanyaMesaj => TempData["KampanyaMesaj"] as string;
 
     public IActionResult OnPostKampanya(bool acik, string[]? bicim, string? yer, string? baslik, string? metin, string? kod, string? dugme, string? adres)
     {
-        if (kampanya.Kaydet(acik, bicim, yer, baslik, metin, kod, dugme, adres) is { } h) { TempData["Hata"] = h; return Redirect("/yonetim/odemeler#kampanya"); }
-        TempData["Mesaj"] = acik ? "Kampanya duyurusu yayında. Görmek için ana sayfayı yeni sekmede açın." : "Kampanya duyurusu kapatıldı.";
+        if (kampanya.Kaydet(acik, bicim, yer, baslik, metin, kod, dugme, adres) is { } h) { TempData["KampanyaHata"] = h; return Redirect("/yonetim/odemeler#kampanya"); }
+        TempData["KampanyaMesaj"] = acik ? "Kaydedildi. Görmek için “Ana sayfada gör”e dokunun." : "Kaydedildi; duyuru kapalı.";
         return Redirect("/yonetim/odemeler#kampanya");
     }
 
