@@ -34,6 +34,7 @@ builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
 builder.Services.AddSingleton<GorselHavuzu>();
 builder.Services.AddSingleton<AltMenuDeposu>();
+builder.Services.AddSingleton<GoogleGirisi>();
 builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
@@ -218,6 +219,7 @@ CagriApi.Esle(app);
 QrMenu.Api.SiparisApi.Esle(app);
 QrMenu.Api.OlayApi.Esle(app);
 QrMenu.Api.StilApi.Esle(app);
+QrMenu.Api.GoogleGirisApi.Esle(app);
 
 // Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir
 app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>

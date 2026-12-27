@@ -1,0 +1,33 @@
+@page
+@model QrMenu.Pages.Yonetim.GoogleModel
+@{ ViewData["Baslik"] = "Google ile giriş"; }
+<p class="geri-baglanti"><a href="/yonetim/ayarlar">← Ayarlar</a></p>
+<div class="kutu dar">
+    <h1>Google ile giriş</h1>
+    <p class="panel-aciklama">Açıkken işletmeler panele şifre yazmadan, <strong>kayıtlı e-postalarının Google hesabıyla</strong> girer. Yeni hesap açmaz; e-postası kayıtlı olmayan Google hesabı giremez.</p>
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
+    <p>Durum: @if (Model.Hazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı</span> }</p>
+    <h2 class="ek-dil-baslik">Kurulum (bir kez, ~10 dakika)</h2>
+    <ol class="panel-aciklama">
+        <li><strong>console.cloud.google.com</strong> → yeni proje → <em>APIs &amp; Services → OAuth consent screen</em>: “External”, uygulama adı (ör. QR Menü), destek e-postası → kaydedin ve <em>Publish app</em> deyin.</li>
+        <li><em>Credentials → Create credentials → OAuth client ID</em> → tür: <strong>Web application</strong>.</li>
+        <li><em>Authorized redirect URIs</em> kısmına şunu ekleyin: <span class="kod" id="donus">@Model.DonusAdresi</span> <button type="button" class="baglanti-dugme" data-kopyala="donus">Kopyala</button></li>
+        <li>Çıkan <strong>Client ID</strong> ve <strong>Client secret</strong>'ı aşağıya yapıştırıp kaydedin.</li>
+    </ol>
+    <form method="post" class="form">
+        <div class="alan">
+            <label for="istemci">Client ID</label>
+            <input id="istemci" asp-for="IstemciId" maxlength="200" placeholder="1234-abc.apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="alan">
+            <label for="gizli">Client secret <span class="panel-aciklama">@(Model.Hazir ? "(kayıtlı; değiştirmek için yazın)" : "")</span></label>
+            <input id="gizli" type="password" asp-for="Gizli" maxlength="200" autocomplete="new-password">
+        </div>
+        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+    </form>
+    <p class="panel-aciklama">Kapatmak için iki alanı da boşaltıp kaydedin.</p>
+</div>
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

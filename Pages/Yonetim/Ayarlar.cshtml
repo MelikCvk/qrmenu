@@ -31,6 +31,11 @@
         <strong>Paketler ve ödeme</strong>
         <span>Aylık / yıllık fiyat ve IBAN. İşletmeler Paketim'den havale yapıp bildirir, siz onaylayınca süre uzar.</span>
     </a>
+    <a class="ayar-karti" href="/yonetim/google">
+        <strong>Google ile giriş</strong>
+        <span>İşletmeler panele şifre yazmadan, kayıtlı e-postalarının Google hesabıyla girsin.</span>
+        @if (Model.GoogleHazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı · isteğe bağlı</span> }
+    </a>
     <a class="ayar-karti" href="/yonetim/marka">
         <strong>Logo ve marka</strong>
         <span>Panelde, sekme simgesinde ve ana ekran uygulamasında görünen logo ve ad.</span>

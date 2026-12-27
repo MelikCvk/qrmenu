@@ -3847,3 +3847,7 @@ body.tema.yazi-caveat { --baslik: Caveat, cursive; }
 .altmenu-kart summary { cursor: pointer; font-weight: 700; }
 .altmenu-kategoriler { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }
 .altmenu-kategoriler legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.google-dugme { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; box-sizing: border-box; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; font-weight: 600; }
+.google-dugme:hover { background: #f8f9fa; }
+.ayrac-yazi { display: flex; align-items: center; gap: 10px; color: #78716c; font-size: 13px; margin: 14px 0; }
+.ayrac-yazi::before, .ayrac-yazi::after { content: ""; flex: 1; height: 1px; background: #e7e5e4; }

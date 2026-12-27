@@ -4,8 +4,9 @@ using QrMenu.Services;
 namespace QrMenu.Pages.Yonetim;
 
 /// <summary>Bir kez kurulan ayarların tek giriş sayfası: her biri durumu ile.</summary>
-public class AyarlarModel(SistemEpostalari eposta, CeviriZinciri ceviri, PleskAyari plesk, HesapDeposu hesap, SistemAyarlari sistem) : PageModel
+public class AyarlarModel(SistemEpostalari eposta, CeviriZinciri ceviri, PleskAyari plesk, HesapDeposu hesap, SistemAyarlari sistem, GoogleGirisi google) : PageModel
 {
+    public bool GoogleHazir => google.Hazir;
     public bool DenemeAcik => sistem.DenemeAcik;
     public int DenemeGunu => sistem.DenemeGunu;
     public bool EpostaHazir { get; private set; }

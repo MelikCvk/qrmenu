@@ -69,4 +69,24 @@ public sealed class AltMenuTestleri : IDisposable
         Assert.Empty(h.Oner("Mantı"));
         Assert.Equal("Fotoğraf: Wikimedia Commons · CC BY 4.0", h.Bul("latte")!.KaynakSatiri);
     }
+
+    private static string Jwt(object govde)
+    {
+        static string B(string x) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(x)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        return B("{\"alg\":\"RS256\"}") + "." + B(System.Text.Json.JsonSerializer.Serialize(govde)) + ".imza";
+    }
+
+    [Fact]
+    public void Google_kimligi_denetlenir()
+    {
+        const string id = "123-abc.apps.googleusercontent.com";
+        var simdi = DateTimeOffset.FromUnixTimeSeconds(1_800_000_000);
+        var exp = 1_800_000_600L;
+        Assert.Equal("ali@ornek.com", GoogleGirisi.KimliktenEposta(Jwt(new { iss = "https://accounts.google.com", aud = id, exp, email = "Ali@Ornek.com", email_verified = true }), id, simdi));
+        Assert.Null(GoogleGirisi.KimliktenEposta(Jwt(new { iss = "https://evil.com", aud = id, exp, email = "a@b.c", email_verified = true }), id, simdi));
+        Assert.Null(GoogleGirisi.KimliktenEposta(Jwt(new { iss = "accounts.google.com", aud = "baska", exp, email = "a@b.c", email_verified = true }), id, simdi));
+        Assert.Null(GoogleGirisi.KimliktenEposta(Jwt(new { iss = "accounts.google.com", aud = id, exp = 1L, email = "a@b.c", email_verified = true }), id, simdi));
+        Assert.Null(GoogleGirisi.KimliktenEposta(Jwt(new { iss = "accounts.google.com", aud = id, exp, email = "a@b.c", email_verified = false }), id, simdi));
+        Assert.Null(GoogleGirisi.KimliktenEposta("bozuk", id, simdi));
+    }
 }
