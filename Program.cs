@@ -261,7 +261,13 @@ app.MapGet("/sitemap.xml", (SiteDeposu site, Veritabani db, HttpContext http) =>
     using (var k = b.CreateCommand())
     {
         // Özel alan adıyla yayında olan menülerin kanonik adresi kendi alanıdır: buraya eklenmez
-        k.CommandText = "SELECT Slug FROM Isletme WHERE DemoBitis IS NULL AND Durum = 'aktif' AND (OzelAlan IS NULL OR OzelAlanAktif = 0) ORDER BY Id";
+        // Az ürünlü (deneme / boş) menüler zayıf sayfa sayılır: haritaya girmez (sayfada da noindex)
+        k.CommandText = $"""
+            SELECT i.Slug FROM Isletme i
+            WHERE i.DemoBitis IS NULL AND i.Durum = 'aktif' AND (i.OzelAlan IS NULL OR i.OzelAlanAktif = 0)
+              AND (SELECT COUNT(*) FROM Kategori c JOIN Urun u ON u.KategoriId = c.Id AND u.Gorunur = 1 WHERE c.IsletmeId = i.Id) > {MenuSeo.AzamiZayifUrun}
+            ORDER BY i.Id
+            """;
         using var r = k.ExecuteReader();
         while (r.Read()) adresler.Add("/" + r.GetString(0));
     }

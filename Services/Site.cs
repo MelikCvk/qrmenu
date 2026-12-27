@@ -164,6 +164,9 @@ public static class Site
         ("ana", "Dolgulu"), ("cizgi", "Çerçeveli"), ("amber", "Sarı"), ("acik", "Koyu zeminde çerçeveli"), ("metin", "Düz bağlantı"),
     ];
 
+    /// <summary>Düz metin bölümü rehber yazıları için uzun olabilir; diğer bölümlerin açıklaması kısa kalır.</summary>
+    public static int AciklamaSiniri(string tur) => tur == "metin" ? 2000 : 800;
+
     public const int AzamiBolum = 20, AzamiOge = 12, AzamiDugme = 3, AzamiBaglanti = 6;
 
     public static BolumTuru Tur(string kod) => Turler.FirstOrDefault(t => t.Kod == kod) ?? Turler.First(t => t.Kod == "metin");
@@ -291,7 +294,7 @@ public static class Site
             else if (b.Capa.Length > 0 && !capalar.Add(b.Capa)) hatalar.Add($"{yer}: “#{b.Capa}” başka bir bölümde de kullanılıyor.");
             b.Rozet = Kirp(b.Rozet, 40, $"{yer}: rozet");
             b.Baslik = Kirp(b.Baslik, 120, $"{yer}: başlık");
-            b.Aciklama = Kirp(b.Aciklama, 800, $"{yer}: açıklama");
+            b.Aciklama = Kirp(b.Aciklama, AciklamaSiniri(t.Kod), $"{yer}: açıklama");
             if (!t.Gorsel || !GorselDeposu.GecerliAd(b.Gorsel)) b.Gorsel = null;
             if (t.Kod != "hero") b.Demo = false;
             if (b.Yon is not ("sag" or "sol")) b.Yon = "sag";
@@ -319,6 +322,7 @@ public static class Site
     {
         var s = Surum5Varsayilani();
         Surum6(s);
+        SiteRehber.Surum7(s);
         return s;
     }
 
@@ -555,7 +559,7 @@ public static class Site
         ];
     }
 
-    public const int GuncelSayfaSurumu = 6;
+    public const int GuncelSayfaSurumu = 7;
     private static readonly string[] Surum2Sayfalari = ["dijital-menu", "qr-kod-menu-olusturma", "otel-qr-menu"];
 
     /// <summary>Eski kayıtları yeni alanlara taşır (rehber sayfaları, kendi iletişim bölümü).</summary>
@@ -569,6 +573,7 @@ public static class Site
         if (s.SayfaSurumu < 4) Surum4(s);
         if (s.SayfaSurumu < 5) Surum5(s);
         if (s.SayfaSurumu < 6) Surum6(s);
+        if (s.SayfaSurumu < 7) SiteRehber.Surum7(s);
         s.SayfaSurumu = GuncelSayfaSurumu;
     }
 
@@ -1059,23 +1064,24 @@ public sealed class SiteDeposu(Veritabani db)
 public static class PaketFiyati
 {
     public const string AylikIsareti = "{aylik}", YillikIsareti = "{yillik}", KazancIsareti = "{yillik-kazanc}";
-    private const string EskiAylik = "₺500", EskiYillik = "₺4.990", EskiKazanc = "Yaklaşık 2 ay bedava";
+    private const string EskiAylik = "₺500", EskiYillik = "₺4.990", YerTutucu = "₺000";
+    private static readonly string[] EskiKazanc = ["Yaklaşık 2 ay bedava", "2 ay bedava"];
 
     public static string Tutar(SiteOge o, OdemeBilgisi b)
     {
         var f = o.Fiyat.Trim();
-        if (f == AylikIsareti || (f == EskiAylik && o.Donem.Contains("ay") && !o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Aylik);
-        if (f == YillikIsareti || (f == EskiYillik && o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Yillik);
+        if (f == AylikIsareti || (f is EskiAylik or YerTutucu && o.Donem.Contains("ay") && !o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Aylik);
+        if (f == YillikIsareti || (f is EskiYillik or YerTutucu && o.Donem.Contains("yıl"))) return Saat.Fiyat(b.Yillik);
         return f.Replace(AylikIsareti, Saat.Fiyat(b.Aylik)).Replace(YillikIsareti, Saat.Fiyat(b.Yillik));
     }
 
     /// <summary>Kart maddeleri; kazanç satırı gerçek fiyatlardan hesaplanır (kazanç yoksa satır gösterilmez).</summary>
     public static IEnumerable<string> Maddeler(SiteOge o, OdemeBilgisi b)
     {
-        var otomatik = o.Fiyat.Trim() is YillikIsareti or EskiYillik;
+        var otomatik = o.Fiyat.Trim() is YillikIsareti or EskiYillik || (o.Fiyat.Trim() == YerTutucu && o.Donem.Contains("yıl"));
         foreach (var m in Site.Paragraflar(o.Metin))
         {
-            if (m.Trim() == KazancIsareti || (otomatik && m.Trim() == EskiKazanc))
+            if (m.Trim() == KazancIsareti || (otomatik && EskiKazanc.Contains(m.Trim())))
             {
                 if (Kazanc(b) is { } k) yield return k;
                 continue;

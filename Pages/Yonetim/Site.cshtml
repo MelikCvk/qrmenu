@@ -170,7 +170,7 @@
                 <div class="alan"><label for="capa-@i">Bağlantı adı <small class="panel-aciklama">(menüden #ile gelmek için)</small></label><input id="capa-@i" name="@($"{on}.Capa")" value="@b.Capa" maxlength="30" pattern="[a-z0-9\-]*" placeholder="ör. nasil"></div>
             </div>
             <div class="alan"><label for="baslik-@i">Başlık</label><input id="baslik-@i" name="@($"{on}.Baslik")" value="@b.Baslik" maxlength="120"></div>
-            <div class="alan"><label for="aciklama-@i">Metin <small class="panel-aciklama">(her satır ayrı paragraf)</small></label><textarea id="aciklama-@i" name="@($"{on}.Aciklama")" maxlength="800" rows="3">@b.Aciklama</textarea></div>
+            <div class="alan"><label for="aciklama-@i">Metin <small class="panel-aciklama">(her satır ayrı paragraf)</small></label><textarea id="aciklama-@i" name="@($"{on}.Aciklama")" maxlength="@Site.AciklamaSiniri(b.Tur)" rows="@(b.Tur == "metin" ? 8 : 3)">@b.Aciklama</textarea></div>
 
             @if (t.Kod == "hero")
             {

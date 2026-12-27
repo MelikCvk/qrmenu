@@ -2,10 +2,12 @@
 @model MenuModel
 @inject AlanAdlari Alanlar
 @{
-    ViewData["Baslik"] = $"{Model.Isletme.Ad} · Menü";
-    ViewData["Aciklama"] = $"{Model.Isletme.Ad} menüsü ve fiyatları.";
-    // Masaya özel adres ve demo kopyaları arama motorlarına girmesin
-    ViewData["Gizli"] = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug);
+    ViewData["Baslik"] = MenuSeo.Baslik(Model.Isletme);
+    ViewData["Aciklama"] = MenuSeo.Aciklama(Model.Isletme, Model.Kategoriler);
+    // Masaya özel adres, demo kopyaları ve az ürünlü (deneme / boş) menüler arama motorlarına girmesin
+    var seoGizli = Model.Masa is not null || Model.Onizleme || DemoPanel.DemoMu(Model.Isletme.Slug) || !MenuSeo.Indekslenir(Model.Kategoriler);
+    ViewData["Gizli"] = seoGizli;
+    var kanonik = MenuSeo.Kanonik(HttpContext.Request, Model.Isletme, Model.Dil);
     ViewData["GovdeSinifi"] = $"tema menu-sayfasi sablon-{Model.Sablon} renk-{Model.Renk}" + (Model.Yazi.Length > 0 ? $" yazi-{Model.Yazi}" : "") + (Model.Masa is null ? "" : " masali") + (Model.Siparis ? " siparisli" : "");
     ViewData["TemaRengi"] = Tema.TarayiciRengi(Model.Sablon, Model.Renk);
     ViewData["Dil"] = Model.Dil;
@@ -29,6 +31,24 @@
     });
 }
 @section Bas {
+    @if (!seoGizli)
+    {
+        <link rel="canonical" href="@kanonik">
+        <meta property="og:type" content="restaurant.menu">
+        <meta property="og:title" content="@ViewData["Baslik"]">
+        <meta property="og:description" content="@ViewData["Aciklama"]">
+        <meta property="og:url" content="@kanonik">
+        <meta property="og:locale" content="tr_TR">
+        @if (MenuSeo.Gorsel(HttpContext.Request, Model.Isletme) is { } ogGorsel)
+        {
+            <meta property="og:image" content="@ogGorsel">
+            <meta name="twitter:card" content="summary_large_image">
+        }
+        @if (Model.Dil == "tr")
+        {
+            @Html.Raw("<script type=\"application/ld+json\">" + MenuSeo.YapisalVeri(HttpContext.Request, Model.Isletme, Model.Kategoriler, kanonik) + "</script>")
+        }
+    }
     @foreach (var yazi in Model.Yazi.Length > 0 ? Tema.YaziTipiDosyalari(Model.Yazi) : Tema.YaziDosyalari(Model.Sablon))
     {
         <link rel="preload" href="@yazi" as="font" type="font/woff2" crossorigin>
