@@ -188,6 +188,7 @@
                 <h1 class="m-kimlik-ad">@Model.Isletme.Ad</h1>
             }
             <p class="m-durum @(Model.Acik ? "acik" : "kapali")"><span class="m-nokta" aria-hidden="true"></span>@Model.CalismaSaati</p>
+            @if (Model.AltMenuAdi is not null) { <p class="m-altmenu">@Model.AltMenuAdi</p> }
         </div>
         @if (!Model.KapakVar) { DilSec("m-dil-ust"); }
         @if (Model.Masa is not null)

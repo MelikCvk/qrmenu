@@ -34,6 +34,9 @@ public static class Gorunum
     public static string MasaAdresi(HttpRequest r, Isletme i, string masaAnahtari) =>
         TamAdres(r, $"/{i.Slug}/m/{Uri.EscapeDataString(masaAnahtari)}");
 
+    public static string AltMenuAdresi(HttpRequest r, Isletme i, string kod) =>
+        TamAdres(r, $"/{i.Slug}/menu/{Uri.EscapeDataString(kod)}");
+
     public static string GarsonAdresi(HttpRequest r, Isletme i) =>
         i.OzelAlan is { } a ? $"https://{a}/garson#{i.GarsonAnahtari}" : TamAdres(r, $"/garson/{i.Slug}#{i.GarsonAnahtari}");
 }

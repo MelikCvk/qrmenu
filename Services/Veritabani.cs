@@ -94,6 +94,7 @@ public sealed class Veritabani
         if (surum < 24) Adim(b, 24, V24);
         if (surum < 25) Adim(b, 25, V25);
         if (surum < 26) Adim(b, 26, V26);
+        if (surum < 27) Adim(b, 27, V27);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -420,6 +421,19 @@ public sealed class Veritabani
     /// <summary>Hazır görsel havuzundan seçilen fotoğrafın kaynak satırı (yazar · lisans); menüde küçük yazıyla görünür.</summary>
     private const string V26 = """
         ALTER TABLE Urun ADD COLUMN GorselKaynak TEXT NOT NULL DEFAULT '';
+        """;
+
+    /// <summary>Ayrı menü bağlantıları: "Paket servis", "Bar menüsü" gibi seçili kategorilerden oluşan ayrı adres ve QR.</summary>
+    private const string V27 = """
+        CREATE TABLE AltMenu (
+            Id          INTEGER PRIMARY KEY,
+            IsletmeId   INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Ad          TEXT    NOT NULL,
+            Kod         TEXT    NOT NULL,                -- adres: /{slug}/menu/{Kod}
+            Kategoriler TEXT    NOT NULL DEFAULT '',     -- virgüllü kategori Id'leri
+            Olusturma   INTEGER NOT NULL,
+            UNIQUE (IsletmeId, Kod)
+        );
         """;
 
     private const string V8 = """

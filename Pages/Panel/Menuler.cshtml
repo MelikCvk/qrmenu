@@ -1,0 +1,77 @@
+@page "/panel/menuler"
+@model QrMenu.Pages.Panel.MenulerModel
+@{ ViewData["Baslik"] = "Ayrı menüler"; }
+<p class="geri-baglanti"><a href="/panel/masalar">← Masalar ve QR</a></p>
+<h1>Ayrı menü bağlantıları</h1>
+<p class="panel-aciklama">“Paket servis”, “Bar menüsü”, “Kahvaltı” gibi yalnız seçtiğiniz kategorileri gösteren ayrı bir adres ve QR oluşturun. Paket servis kartına, otel odasına ya da bara koyabilirsiniz. Ürün ve fiyatlar ana menünüzle aynıdır; birini değiştirince hepsi güncellenir.</p>
+<partial name="_PanelMesaj" model="Model" />
+
+@if (Model.Kategoriler.Count == 0)
+{
+    <p class="uyari-kutu bilgi">Önce <a href="/panel/menu">menünüze</a> kategori ekleyin.</p>
+}
+else
+{
+    @foreach (var m in Model.Liste)
+    {
+        <section class="kutu altmenu-kart">
+            <div class="altmenu-ust">
+                <img src="/panel/menuler?handler=Qr&id=@m.Id" alt="@m.Ad QR kodu" width="96" height="96" loading="lazy">
+                <div>
+                    <h2>@m.Ad</h2>
+                    <a class="masa-adres" href="@Model.Adres(m)" target="_blank" rel="noopener">@Model.Adres(m)</a>
+                    <div class="satir-dugmeler">
+                        <a class="dugme dugme-kucuk dugme-ana" href="/panel/menuler?handler=Qr&id=@m.Id&indir=true" download>QR indir</a>
+                        <a class="dugme dugme-kucuk dugme-cizgi" href="@Model.Adres(m)" target="_blank" rel="noopener">Menüyü aç</a>
+                    </div>
+                </div>
+            </div>
+            <details>
+                <summary>Düzenle</summary>
+                <form method="post" class="form">
+                    <input type="hidden" name="id" value="@m.Id">
+                    <div class="alan">
+                        <label for="ad-@m.Id">Menü adı</label>
+                        <input id="ad-@m.Id" name="ad" value="@m.Ad" maxlength="40" required>
+                    </div>
+                    <fieldset class="altmenu-kategoriler">
+                        <legend>Gösterilecek kategoriler</legend>
+                        @foreach (var k in Model.Kategoriler)
+                        {
+                            <label class="onay"><input type="checkbox" name="kategori" value="@k.Id" checked="@m.Kategoriler.Contains(k.Id)"> @k.Ad</label>
+                        }
+                    </fieldset>
+                    <div class="satir-dugmeler">
+                        <button type="submit" class="dugme dugme-ana">Kaydet</button>
+                        <button type="submit" formaction="?handler=Sil" formnovalidate class="dugme dugme-cizgi tehlike" data-onay="“@m.Ad” silinsin mi? Bu QR artık ana menüyü açar.">Sil</button>
+                    </div>
+                </form>
+            </details>
+        </section>
+    }
+
+    @if (Model.Liste.Count < AltMenuDeposu.Siniri)
+    {
+        <section class="kutu">
+            <h2>Yeni menü bağlantısı</h2>
+            <form method="post" class="form">
+                <div class="alan">
+                    <label for="yeni-ad">Menü adı</label>
+                    <input id="yeni-ad" name="ad" maxlength="40" required placeholder="Ör. Paket Servis">
+                </div>
+                <fieldset class="altmenu-kategoriler">
+                    <legend>Gösterilecek kategoriler</legend>
+                    @foreach (var k in Model.Kategoriler)
+                    {
+                        <label class="onay"><input type="checkbox" name="kategori" value="@k.Id"> @k.Ad</label>
+                    }
+                </fieldset>
+                <button type="submit" class="dugme dugme-ana">Oluştur</button>
+            </form>
+        </section>
+    }
+}
+
+@section Betik {
+    <script src="~/js/panel.js" asp-append-version="true" defer></script>
+}

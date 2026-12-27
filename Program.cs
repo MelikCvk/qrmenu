@@ -33,6 +33,7 @@ builder.Services.AddSingleton<Veritabani>();
 builder.Services.AddSingleton<MenuDeposu>();
 builder.Services.AddSingleton<CagriServisi>();
 builder.Services.AddSingleton<GorselHavuzu>();
+builder.Services.AddSingleton<AltMenuDeposu>();
 builder.Services.AddSingleton<SiparisServisi>();
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
@@ -112,6 +113,8 @@ builder.Services.AddRazorPages(o =>
     {
         // Masaya özel QR adresi: /ornek-kafe/m/x8F2aK9pQ3wE
         o.Conventions.AddPageRoute("/Menu", "{isletme}/m/{anahtar}");
+        // Ayrı menü bağlantısı: /ornek-kafe/menu/paket-servis
+        o.Conventions.AddPageRoute("/Menu", "{isletme}/menu/{altmenu}");
         o.Conventions.AuthorizeFolder("/Yonetim", Oturum.YoneticiPolitikasi);
         o.Conventions.AllowAnonymousToPage("/Yonetim/Giris");
         o.Conventions.AllowAnonymousToPage("/Yonetim/Kurulum");

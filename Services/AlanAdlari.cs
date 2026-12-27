@@ -203,6 +203,7 @@ public static class AlanYonlendirme
 
         if (yol == "/" || !yol.HasValue) ctx.Request.Path = "/" + slug;
         else if (yol.StartsWithSegments("/m", out var kalan) && kalan.HasValue) ctx.Request.Path = $"/{slug}/m{kalan}";
+        else if (yol.StartsWithSegments("/menu", out var alt) && alt.HasValue) ctx.Request.Path = $"/{slug}/menu{alt}";
         else if (yol == "/garson") ctx.Request.Path = "/garson/" + slug;
         // API kısa adı yolda/gövdede taşır, kendi kontrolünü yapar; hata sayfası ve robots her yerde açık.
         // Bunların dışında başka işletmenin menüsü müşterinin alan adında açılmasın.

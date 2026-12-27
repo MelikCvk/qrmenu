@@ -3838,3 +3838,12 @@ body.tema.yazi-caveat { --baslik: Caveat, cursive; }
 .havuz-oge[hidden] { display: none; }
 .havuz-oge img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
 .havuz-oge span { padding: 2px 8px 6px; font-size: 13px; font-weight: 600; }
+.m-altmenu { display: inline-block; margin: 6px 0 0; padding: 3px 10px; border-radius: 999px; background: var(--v); color: var(--v-ustu, #fff); font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.altmenu-ust { display: flex; gap: 14px; align-items: flex-start; }
+.altmenu-ust img { border-radius: 10px; border: 1px solid #e7e5e4; flex: none; background: #fff; }
+.altmenu-ust h2 { margin: 0 0 4px; }
+.altmenu-ust .masa-adres { display: block; word-break: break-all; margin-bottom: 8px; }
+.altmenu-kart details { margin-top: 10px; }
+.altmenu-kart summary { cursor: pointer; font-weight: 700; }
+.altmenu-kategoriler { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 12px; }
+.altmenu-kategoriler legend { font-weight: 700; margin-bottom: 6px; padding: 0; }

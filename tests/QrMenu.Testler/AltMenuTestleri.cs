@@ -1,0 +1,72 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
+using QrMenu.Services;
+using Xunit;
+
+namespace QrMenu.Testler;
+
+/// <summary>Ayrı menü bağlantıları ve hazır görsel havuzu eşleştirmesi.</summary>
+public sealed class AltMenuTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), "qrmenu-test-" + Guid.NewGuid().ToString("N"));
+    private readonly FakeTimeProvider _zaman = new(new DateTimeOffset(2026, 12, 27, 9, 0, 0, TimeSpan.Zero));
+    private readonly AltMenuDeposu _alt;
+    private readonly PanelDeposu _panel;
+    private readonly Isletme _isletme;
+
+    public AltMenuTestleri()
+    {
+        var yollar = new VeriYollari(_klasor);
+        var db = new Veritabani(yollar);
+        db.Hazirla();
+        DemoVeri.GerekirseOlustur(db, yollar, _zaman, NullLogger.Instance);
+        _alt = new AltMenuDeposu(db, _zaman);
+        _panel = new PanelDeposu(db);
+        _isletme = new MenuDeposu(db).IsletmeBul(DemoVeri.Slug)!;
+    }
+
+    public void Dispose()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(_klasor, true); } catch { }
+    }
+
+    [Fact]
+    public void Alt_menu_kurallari()
+    {
+        var kat = _panel.Menu(_isletme.Id).Select(k => k.Id).ToList();
+        Assert.NotNull(_alt.Kaydet(_isletme.Id, null, "P", [kat[0]], out _));          // kısa ad
+        Assert.NotNull(_alt.Kaydet(_isletme.Id, null, "Paket Servis", [], out _));      // kategori yok
+        Assert.NotNull(_alt.Kaydet(_isletme.Id, null, "Paket Servis", [999999], out _)); // başkasının kategorisi
+        Assert.Null(_alt.Kaydet(_isletme.Id, null, "Paket Servis", [kat[0], kat[0], 999999], out var m));
+        Assert.Equal("paket-servis", m!.Kod);
+        Assert.Equal([kat[0]], m.Kategoriler);
+        Assert.Null(_alt.Kaydet(_isletme.Id, null, "Paket servis", [kat[1]], out var m2));
+        Assert.Equal("paket-servis-2", m2!.Kod);
+        Assert.Null(_alt.Kaydet(_isletme.Id, m.Id, "Gel Al", [kat[0], kat[1]], out var m3));
+        Assert.Equal(("Gel Al", "paket-servis", 2), (m3!.Ad, m3.Kod, m3.Kategoriler.Count)); // adres değişmez, basılı QR çalışır
+        Assert.False(_alt.Sil(_isletme.Id + 1, m.Id));
+        Assert.True(_alt.Sil(_isletme.Id, m.Id));
+        Assert.Single(_alt.Liste(_isletme.Id));
+    }
+
+    [Fact]
+    public void Havuz_urun_adina_gore_oner()
+    {
+        var k = Path.Combine(_klasor, "havuz");
+        Directory.CreateDirectory(k);
+        File.WriteAllText(Path.Combine(k, "havuz.json"), """
+            [{"kod":"adana-kebap","ad":"Adana Kebap","etiket":"adana,kebap","yazar":"A","lisans":"CC0","kaynak":"x"},
+             {"kod":"latte","ad":"Latte","etiket":"latte,kahve","yazar":"","lisans":"CC BY 4.0","kaynak":"y"},
+             {"kod":"yok","ad":"Dosyasız","etiket":"kebap","yazar":"","lisans":"CC0","kaynak":"z"}]
+            """);
+        File.WriteAllBytes(Path.Combine(k, "adana-kebap.webp"), [1]);
+        File.WriteAllBytes(Path.Combine(k, "latte.webp"), [1]);
+        var h = new GorselHavuzu(k);
+        Assert.Equal(2, h.Tumu.Count);                     // dosyası olmayan atlanır
+        Assert.Equal("adana-kebap", h.Oner("Acılı ADANA Kebabı")[0].Kod);
+        Assert.Equal("latte", h.Oner("Buzlu Latte")[0].Kod);
+        Assert.Empty(h.Oner("Mantı"));
+        Assert.Equal("Fotoğraf: Wikimedia Commons · CC BY 4.0", h.Bul("latte")!.KaynakSatiri);
+    }
+}

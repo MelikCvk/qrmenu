@@ -10,7 +10,7 @@ namespace QrMenu.Pages;
 ///   /{isletme}             genel menü (çağrı düğmesi yok)
 ///   /{isletme}/m/{anahtar} masaya özel QR: garson / hesap çağrısı açık
 /// </summary>
-public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik, EkCeviriServisi ekCeviri, SiparisServisi siparisler) : PageModel
+public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatistik, EkCeviriServisi ekCeviri, SiparisServisi siparisler, AltMenuDeposu altMenuler) : PageModel
 {
     public Isletme Isletme { get; private set; } = null!;
     public Masa? Masa { get; private set; }
@@ -51,7 +51,10 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
     /// <summary>Bu görüntüleme sayıldıysa misafirin ürün dokunuşları da sayılır (önizleme, sahibi, demo hariç).</summary>
     public bool Sayiliyor { get; private set; }
 
-    public async Task<IActionResult> OnGetAsync(string isletme, string? anahtar)
+    /// <summary>Ayrı menü bağlantısıyla açıldıysa (/{slug}/menu/{kod}) o menünün adı; yalnız seçili kategoriler görünür.</summary>
+    public string? AltMenuAdi { get; private set; }
+
+    public async Task<IActionResult> OnGetAsync(string isletme, string? anahtar, string? altmenu)
     {
         if (anahtar is not null)
         {
@@ -72,6 +75,13 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
         if (Sure.MenuKapaliMi(Isletme.Bitis, zaman)) return KapaliSayfa();
 
         Kategoriler = menu.Menu(Isletme.Id);
+        if (altmenu is not null && Masa is null)
+        {
+            if (altMenuler.Bul(Isletme.Id, altmenu) is not { } am) return Redirect($"/{Isletme.Slug}");
+            var secili = am.Kategoriler.ToHashSet();
+            Kategoriler = Kategoriler.Where(k => secili.Contains(k.Id)).ToList();
+            AltMenuAdi = am.Ad;
+        }
         Kampanyalar = menu.Kampanyalar(Isletme.Id);
         string? istenen = Request.Query["dil"];
         Dil = Isletme.Ingilizce && istenen == "en" ? "en"
