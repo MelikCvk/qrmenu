@@ -4159,6 +4159,10 @@ body.kmp-bantli { padding-top: 52px; }
     background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .01em;
     box-shadow: 0 10px 26px rgb(194 65 12 / .45), inset 0 1px 0 rgb(255 255 255 / .25); animation: m-tasarim-nabiz 2.6s ease-in-out 1.5s 3;
 }
+/* Masa QR'ında garson/sepet çubuğunun üstünde dursun */
+.m-tasarim-masa summary { bottom: calc(116px + env(safe-area-inset-bottom)); }
+body:has(.m-sepet-cubuk:not([hidden])) .m-tasarim-masa summary { bottom: calc(176px + env(safe-area-inset-bottom)); }
+.m-tasarim-masa[open] summary { bottom: calc(14px + env(safe-area-inset-bottom)); }
 .m-tasarim summary::-webkit-details-marker { display: none; }
 .m-tasarim-kapat, .m-tasarim[open] .m-tasarim-ac { display: none; }
 .m-tasarim[open] .m-tasarim-kapat { display: inline; }

@@ -406,11 +406,11 @@
             </div>
         </section>
     }
-    @if (Model.Isletme.Slug == DemoVeri.Slug && Model.Masa is null)
+    @if (Model.Isletme.Slug == DemoVeri.Slug)
     {
-        // Örnek Kafe: ziyaretçi tasarımları kendisi dener. Yalnız adres değişir (?sablon=), hiçbir şey kaydedilmez.
+        // Örnek Kafe (masa QR'ı dahil): ziyaretçi tasarımları kendisi dener. Yalnız adres değişir (?sablon=), hiçbir şey kaydedilmez.
         var dilEk = Model.Dil != "tr" ? "&dil=" + Model.Dil : "";
-        <details class="m-tasarim">
+        <details class="m-tasarim@(Model.Masa is not null ? " m-tasarim-masa" : "")">
             <summary><span class="m-tasarim-ac">🎨 Tasarımı değiştir</span><span class="m-tasarim-kapat">✕ Kapat</span></summary>
             <div class="m-tasarim-panel" role="group" aria-labelledby="tasarim-baslik">
                 <div class="m-tasarim-ust">
@@ -423,7 +423,7 @@
                     {
                         var secili = t.Kod == Model.Sablon;
                         <li>
-                            <a href="/@Model.Isletme.Slug?sablon=@t.Kod@dilEk" aria-current="@(secili ? "true" : null)">
+                            <a href="@(HttpContext.Request.Path)?sablon=@t.Kod@dilEk" aria-current="@(secili ? "true" : null)">
                                 <span class="m-tasarim-telefon"><img src="/img/tasarim/@(t.Kod).webp" alt="" width="180" height="360" loading="lazy" decoding="async"></span>
                                 <span class="m-tasarim-ad">@t.Ad</span>
                                 @if (secili) { <span class="m-tasarim-rozet">Şu an</span> }
@@ -434,7 +434,7 @@
                 <div class="m-tasarim-alt">
                     @if (Model.Onizleme)
                     {
-                        <a class="m-tasarim-geri" href="/@Model.Isletme.Slug@(Model.Dil != "tr" ? "?dil=" + Model.Dil : "")">↺ Orijinal tasarıma dön</a>
+                        <a class="m-tasarim-geri" href="@(HttpContext.Request.Path)@(Model.Dil != "tr" ? "?dil=" + Model.Dil : "")">↺ Orijinal tasarıma dön</a>
                     }
                     <p>🔒 Yalnız sizin ekranınızda görünür, menünün aslı değişmez. Renk ve yazı tipini de panelden seçebilirsiniz.</p>
                 </div>
