@@ -99,6 +99,7 @@ public sealed class Veritabani
         if (surum < 29) Adim(b, 29, V29);
         if (surum < 30) Adim(b, 30, V30);
         if (surum < 31) Adim(b, 31, V31);
+        if (surum < 32) Adim(b, 32, V32);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -482,6 +483,25 @@ public sealed class Veritabani
     // Tetikleyici: yeni kullanıcı ekleyen her kod yolu (kayıt, deneme, demo, Örnek Kafe) üyeliği kendiliğinden yazar.
     // İşletme silinirken başka işletmesi olan kullanıcının varsayılanı oraya taşınır; böylece kullanıcı silinmez.
     // "Bugün tükendi": ürünün tükendiği yerel gün (yyyy-MM-dd). Ertesi gün kendiliğinden yeniden satışta.
+    // Kasa (ÇevikPos vb.) entegrasyonu: işletmeye özel API anahtarları (yalnız SHA-256 özeti saklanır),
+    // ürün/kategori için kasadaki kod (DisKod) ve yeni sipariş/çağrı için isteğe bağlı webhook.
+    private const string V32 = """
+        ALTER TABLE Urun ADD COLUMN DisKod TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Kategori ADD COLUMN DisKod TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN WebhookAdres TEXT NOT NULL DEFAULT '';
+        ALTER TABLE Isletme ADD COLUMN WebhookGizli TEXT NOT NULL DEFAULT '';
+        CREATE TABLE ApiAnahtari (
+            Id          INTEGER PRIMARY KEY,
+            IsletmeId   INTEGER NOT NULL REFERENCES Isletme(Id) ON DELETE CASCADE,
+            Ad          TEXT    NOT NULL,
+            Ozet        TEXT    NOT NULL UNIQUE,   -- SHA-256 (hex); anahtarın kendisi saklanmaz
+            Onek        TEXT    NOT NULL,          -- ekranda tanımak için ilk karakterler: "qrm_ab12"
+            Olusturma   INTEGER NOT NULL,
+            SonKullanim INTEGER NULL
+        );
+        CREATE INDEX IX_ApiAnahtari_Isletme ON ApiAnahtari (IsletmeId);
+        """;
+
     private const string V31 = """
         ALTER TABLE Urun ADD COLUMN TukendiGun TEXT NOT NULL DEFAULT '';
         """;

@@ -44,6 +44,9 @@ builder.Services.AddSingleton<TelefonGirisi>();
 builder.Services.AddSingleton<EkipDeposu>();
 builder.Services.AddSingleton<KampanyaDuyurusuDeposu>();
 builder.Services.AddSingleton<SiparisServisi>();
+builder.Services.AddSingleton<EntegrasyonDeposu>();
+builder.Services.AddSingleton<WebhookGonderici>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<WebhookGonderici>());
 builder.Services.AddSingleton<HesapDeposu>();
 builder.Services.AddSingleton<PanelDeposu>();
 builder.Services.AddSingleton<OdemeDeposu>();
@@ -158,6 +161,10 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(1) }));
     o.AddPolicy(CagriApi.GarsonSiniri, http => RateLimitPartition.GetFixedWindowLimiter(Ip(http),
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(1) }));
+    // Kasa entegrasyonu: anahtar başına (anahtarsız istek IP başına); 2 sn'de bir sorgulayan kasaya bol yeter
+    o.AddPolicy(QrMenu.Api.EntegrasyonApi.Sinir, http => RateLimitPartition.GetFixedWindowLimiter(
+        QrMenu.Api.EntegrasyonApi.AnahtarOku(http.Request) is { Length: > 12 } a ? "k:" + EntegrasyonDeposu.Ozet(a)[..16] : "ip:" + Ip(http),
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 600, Window = TimeSpan.FromMinutes(1) }));
 });
 
 var app = builder.Build();
@@ -235,6 +242,7 @@ QrMenu.Api.SiparisApi.Esle(app);
 QrMenu.Api.OlayApi.Esle(app);
 QrMenu.Api.StilApi.Esle(app);
 QrMenu.Api.GoogleGirisApi.Esle(app);
+QrMenu.Api.EntegrasyonApi.Esle(app);
 
 // Logo ve ürün fotoğrafları: adı her yüklemede yeni, süresiz önbelleğe alınabilir
 app.MapGet("/g/{ad}", (string ad, GorselDeposu gorseller, HttpContext http) =>

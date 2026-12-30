@@ -17,12 +17,16 @@ public static class SiparisApi
     {
         var api = app.MapGroup("/api");
 
-        api.MapPost("/siparis", (SiparisIstegi istek, MenuDeposu menu, SiparisServisi siparisler, Degisim degisim) =>
+        api.MapPost("/siparis", (SiparisIstegi istek, MenuDeposu menu, SiparisServisi siparisler, Degisim degisim, WebhookGonderici webhook) =>
         {
             if (CagriApi.MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
                 return CagriApi.Hata(404, "Bu QR kod geçersiz ya da yenilenmiş. Lütfen masadaki güncel kodu okutun.");
             var sonuc = siparisler.Olustur(isletme, masa, istek.Kalemler, istek.Not);
-            if (sonuc is SiparisSonucu.Olusturuldu) degisim.Bildir(isletme.Id, masa.Ad);
+            if (sonuc is SiparisSonucu.Olusturuldu yeni)
+            {
+                degisim.Bildir(isletme.Id, masa.Ad);
+                webhook.SiparisYeni(isletme.Id, yeni.Siparis.Id); // kasa (ÇevikPos) webhook'u varsa
+            }
             return sonuc switch
             {
                 SiparisSonucu.Olusturuldu o => Results.Json(Disari(o.Siparis), statusCode: 201),

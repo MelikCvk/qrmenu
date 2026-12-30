@@ -21,7 +21,7 @@ public static class CagriApi
     {
         var api = app.MapGroup("/api");
 
-        api.MapPost("/cagri", (CagriIstegi istek, MenuDeposu menu, CagriServisi cagrilar, Degisim degisim) =>
+        api.MapPost("/cagri", (CagriIstegi istek, MenuDeposu menu, CagriServisi cagrilar, Degisim degisim, WebhookGonderici webhook) =>
         {
             if (!CagriTuru.GecerliMi(istek.Tur)) return Hata(400, "Geçersiz çağrı türü.");
             if (MasaBul(menu, istek.Isletme, istek.Masa) is not ({ } isletme, { } masa))
@@ -29,7 +29,11 @@ public static class CagriApi
             if (!isletme.CagriAcik) return Hata(409, "Bu işletmede garson çağrısı kapalı.");
 
             var sonuc = cagrilar.Olustur(isletme, masa, istek.Tur!);
-            if (sonuc is CagriSonucu.Olusturuldu) degisim.Bildir(isletme.Id, masa.Ad);
+            if (sonuc is CagriSonucu.Olusturuldu yeni)
+            {
+                degisim.Bildir(isletme.Id, masa.Ad);
+                webhook.CagriYeni(isletme.Id, yeni.Cagri.Id);
+            }
             return sonuc switch
             {
                 CagriSonucu.Olusturuldu o => Results.Json(Disari(o.Cagri), statusCode: 201),

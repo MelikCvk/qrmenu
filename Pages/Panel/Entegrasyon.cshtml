@@ -1,0 +1,105 @@
+@page
+@model QrMenu.Pages.Panel.EntegrasyonModel
+@{ ViewData["Baslik"] = "Entegrasyon"; }
+<h1>Kasa entegrasyonu</h1>
+<p class="panel-aciklama">ÇevikPos (ya da başka bir kasa programı) QR menünüze bağlanır: menü, fiyat ve stok kasadan gelir; masadan verilen sipariş ve garson çağrıları kasaya düşer.</p>
+<partial name="_PanelMesaj" model="Model" />
+@if (Model.Kapali)
+{
+    <p class="uyari-kutu bilgi">Demo ve örnek menüde anahtar oluşturulamaz. Kendi işletmenizin panelinde bu sayfadan kasanızı bağlayabilirsiniz.</p>
+}
+<div class="izgara-2">
+    <div class="form">
+        <section class="kutu" aria-labelledby="anahtar-baslik">
+            <h2 id="anahtar-baslik">1. API anahtarı</h2>
+            <p class="panel-aciklama">ÇevikPos ayarlarında <strong>QR Menü</strong> bölümüne bu adresi ve anahtarı girin. Anahtar şifre gibidir: kimseyle paylaşmayın. Kasa değişirse eskisini silin.</p>
+            <div class="alan">
+                <label>API adresi</label>
+                <span class="kod" id="api-adres">@Model.ApiAdresi</span>
+                <span class="dugme-satiri"><button type="button" class="dugme kucuk" data-kopyala="api-adres">Kopyala</button></span>
+            </div>
+            @if (Model.YeniAnahtar is { } yeni)
+            {
+                <div class="uyari-kutu iyi">
+                    <strong>Yeni anahtarınız (yalnız şimdi gösterilir):</strong>
+                    <span class="kod" id="yeni-anahtar">@yeni</span>
+                    <span class="dugme-satiri"><button type="button" class="dugme kucuk" data-kopyala="yeni-anahtar">Kopyala</button></span>
+                </div>
+            }
+            @if (Model.Anahtarlar.Count > 0)
+            {
+                <div class="tablo-kap">
+                <table class="tablo">
+                    <thead><tr><th>Ad</th><th>Anahtar</th><th>Son kullanım</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var a in Model.Anahtarlar)
+                    {
+                        <tr>
+                            <td><strong>@a.Ad</strong><br><small>@QrMenu.Services.TanitimIzni.TarihYazisi(a.Olusturma)</small></td>
+                            <td><span class="kod">@(a.Onek)…</span></td>
+                            <td><small>@QrMenu.Pages.Panel.EntegrasyonModel.Tarih(a.SonKullanim)</small></td>
+                            <td>
+                                <form method="post" asp-page-handler="AnahtarSil">
+                                    <input type="hidden" name="id" value="@a.Id">
+                                    <button type="submit" class="dugme kucuk tehlike" data-onay="“@a.Ad” anahtarı silinsin mi? Bu anahtarı kullanan kasa hemen bağlantıyı kaybeder.">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+                </div>
+            }
+            <form method="post" asp-page-handler="Anahtar" class="form">
+                <div class="alan">
+                    <label for="anahtar-ad">Anahtar adı</label>
+                    <input id="anahtar-ad" name="ad" type="text" maxlength="40" placeholder="ÇevikPos – Kasa 1" disabled="@Model.Kapali">
+                    <small>Hangi kasada kullanıldığını ayırt etmek için. Boş bırakırsanız “ÇevikPos” olur.</small>
+                </div>
+                <button type="submit" class="dugme dugme-ana" disabled="@Model.Kapali">Anahtar oluştur</button>
+            </form>
+        </section>
+
+        <section class="kutu" aria-labelledby="nasil-baslik">
+            <h2 id="nasil-baslik">Neler aktarılır?</h2>
+            <ul class="panel-liste">
+                <li><strong>Menü ve fiyat (kasa → QR):</strong> ürünler kasadaki kodla eşlenir. Yeni ürün eklenir, fiyat ve ad güncellenir; fotoğraf, alerjen ve açıklamanız korunur.</li>
+                <li><strong>Stok (kasa → QR):</strong> kasada biten ürün menüde “bugün tükendi” görünür, sipariş verilemez.</li>
+                <li><strong>Sipariş (QR → kasa):</strong> masadan verilen sipariş birkaç saniye içinde kasaya adisyon olarak düşer; kasadaki durum (hazır, teslim, iptal) garson ekranına ve misafire yansır.</li>
+                <li><strong>Garson çağrısı (QR → kasa):</strong> “garson çağır” ve “hesap iste” kasa ekranında görünür.</li>
+            </ul>
+            <p class="panel-aciklama">Kasa kapalıyken gelen siparişler kaybolmaz; kasa açılınca kaldığı yerden alır.</p>
+        </section>
+    </div>
+    <div class="form">
+        <section class="kutu" aria-labelledby="webhook-baslik">
+            <h2 id="webhook-baslik">2. Anlık bildirim (isteğe bağlı)</h2>
+            <p class="panel-aciklama">Kasa zaten birkaç saniyede bir yeni siparişleri sorar; bunun için ayar gerekmez. Kasanızın internetten erişilen bir adresi varsa, yeni sipariş ve çağrı o adrese <strong>anında</strong> da gönderilir (webhook).</p>
+            <form method="post" asp-page-handler="Webhook" class="form">
+                <div class="alan">
+                    <label for="webhook-adres">Webhook adresi</label>
+                    <input id="webhook-adres" name="adres" type="url" maxlength="300" value="@Model.WebhookAdres" placeholder="https://kasa.isletmem.com/qrmenu" disabled="@Model.Kapali">
+                    <small>Boş bırakıp kaydederseniz anlık bildirim kapanır.</small>
+                </div>
+                <button type="submit" class="dugme dugme-ana" disabled="@Model.Kapali">Kaydet</button>
+            </form>
+            @if (Model.WebhookAdres.Length > 0)
+            {
+                <div class="alan">
+                    <label>İmza anahtarı</label>
+                    <span class="kod" id="webhook-gizli">@Model.WebhookGizli</span>
+                    <small>Kasa, gelen bildirimin “X-QrMenu-Imza” başlığını bu anahtarla doğrular (HMAC-SHA256).</small>
+                </div>
+                <div class="dugme-satiri">
+                    <button type="button" class="dugme kucuk" data-kopyala="webhook-gizli">Kopyala</button>
+                    <form method="post" asp-page-handler="Deneme"><button type="submit" class="dugme kucuk">Deneme gönder</button></form>
+                    <form method="post" asp-page-handler="GizliYenile"><button type="submit" class="dugme kucuk" data-onay="İmza anahtarı yenilensin mi? Kasadaki eski anahtar çalışmaz olur.">Anahtarı yenile</button></form>
+                </div>
+                @if (Model.SonWebhook is { } s)
+                {
+                    <p class="uyari-kutu @(s.Basarili ? "iyi" : "hata")">Son bildirim (@QrMenu.Services.Saat.YerelSaatDegeri(s.Zaman)): @s.Mesaj</p>
+                }
+            }
+        </section>
+    </div>
+</div>

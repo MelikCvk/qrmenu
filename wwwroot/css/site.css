@@ -2811,7 +2811,7 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 .form { display: flex; flex-direction: column; gap: 14px; }
 .alan { display: flex; flex-direction: column; gap: 6px; }
 .alan label { font-size: 14px; font-weight: 700; }
-.alan input[type=text], .alan input[type=email], .alan input[type=password], .alan input[type=tel] {
+.alan input[type=text], .alan input[type=email], .alan input[type=password], .alan input[type=tel], .alan input[type=url] {
     height: 48px; border: 1px solid #d6d3d1; border-radius: 12px; padding: 0 14px; font: 500 16px var(--yazi); color: var(--murekkep); background: #fff;
 }
 .alan input:focus { border-color: var(--turuncu-koyu); outline: 2px solid var(--amber-acik); }
@@ -4369,3 +4369,6 @@ a.kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgb(28 
 .avatar-4 { background: linear-gradient(135deg, #f43f5e, #be123c); }
 .avatar-5 { background: linear-gradient(135deg, #eab308, #a16207); }
 .isletme-listesi a.satir { gap: 12px; padding: 12px 8px; border-radius: 12px; }
+
+/* Kasa entegrasyonu */
+.panel-liste { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }

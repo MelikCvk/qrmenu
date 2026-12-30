@@ -312,6 +312,7 @@ Plesk → Dosya Yöneticisi → `qrmenu.cevikpos.com/App_Data`. **Yayın bu klas
 | `POST /api/garson/{isletme}/cagrilar/{id}/ilerle` | `Api/CagriApi.cs` | bekliyor → yolda → tamam |
 | `POST /api/siparis` | `Api/SiparisApi.cs` | Misafir siparişi `{ isletme, masa, not, kalemler: [{ urun, secenek, adet }] }`. Fiyat istemciden alınmaz |
 | `GET /api/siparis/{id}?isletme=&masa=` | `Api/SiparisApi.cs` | Misafirin sipariş durumu |
+| `/api/v1/*` | `Api/EntegrasyonApi.cs` | Kasa (ÇevikPos) entegrasyonu: menü/fiyat/stok senkronu, sipariş ve çağrı okuma, durum bildirme, uzun sorgu. `Authorization: Bearer qrm_...` (Panel › ÇevikPos). Ayrıntı ve C# örneği: [`docs/CEVIKPOS-API.md`](docs/CEVIKPOS-API.md) |
 | `POST /api/garson/{isletme}/siparisler/{id}/ilerle` | `Api/SiparisApi.cs` | yeni → hazirlaniyor → hazir → teslim |
 | `POST /api/garson/{isletme}/siparisler/{id}/iptal` | `Api/SiparisApi.cs` | Siparişi iptal et |
 | `POST /api/olay` | `Api/OlayApi.cs` | Ürün detayı / yorum tıklaması sayacı |
