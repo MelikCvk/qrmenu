@@ -411,19 +411,33 @@
         // Örnek Kafe: ziyaretçi tasarımları kendisi dener. Yalnız adres değişir (?sablon=), hiçbir şey kaydedilmez.
         var dilEk = Model.Dil != "tr" ? "&dil=" + Model.Dil : "";
         <details class="m-tasarim">
-            <summary>🎨 Tasarımı değiştir</summary>
-            <div class="m-tasarim-panel">
-                <p>Bir tasarıma dokunun, menü hemen değişsin. Yalnız sizin ekranınızda görünür; menünün aslı değişmez.</p>
-                <ul>
+            <summary><span class="m-tasarim-ac">🎨 Tasarımı değiştir</span><span class="m-tasarim-kapat">✕ Kapat</span></summary>
+            <div class="m-tasarim-panel" role="group" aria-labelledby="tasarim-baslik">
+                <div class="m-tasarim-ust">
+                    <span class="m-tasarim-etiket">Canlı deneyin</span>
+                    <h2 id="tasarim-baslik">Menünüz nasıl görünsün?</h2>
+                    <p>@Tema.Sablonlar.Count hazır tasarım. Birine dokunun, bu menü anında o tasarıma geçsin.</p>
+                </div>
+                <ul class="m-tasarim-izgara">
                     @foreach (var t in Tema.Sablonlar)
                     {
-                        <li><a href="/@Model.Isletme.Slug?sablon=@t.Kod@dilEk" aria-current="@(t.Kod == Model.Sablon ? "true" : null)">@t.Ad</a></li>
+                        var secili = t.Kod == Model.Sablon;
+                        <li>
+                            <a href="/@Model.Isletme.Slug?sablon=@t.Kod@dilEk" aria-current="@(secili ? "true" : null)">
+                                <span class="m-tasarim-telefon"><img src="/img/tasarim/@(t.Kod).webp" alt="" width="180" height="360" loading="lazy" decoding="async"></span>
+                                <span class="m-tasarim-ad">@t.Ad</span>
+                                @if (secili) { <span class="m-tasarim-rozet">Şu an</span> }
+                            </a>
+                        </li>
                     }
                 </ul>
-                @if (Model.Onizleme)
-                {
-                    <a class="m-tasarim-geri" href="/@Model.Isletme.Slug@(Model.Dil != "tr" ? "?dil=" + Model.Dil : "")">↺ Orijinal tasarıma dön</a>
-                }
+                <div class="m-tasarim-alt">
+                    @if (Model.Onizleme)
+                    {
+                        <a class="m-tasarim-geri" href="/@Model.Isletme.Slug@(Model.Dil != "tr" ? "?dil=" + Model.Dil : "")">↺ Orijinal tasarıma dön</a>
+                    }
+                    <p>🔒 Yalnız sizin ekranınızda görünür, menünün aslı değişmez. Renk ve yazı tipini de panelden seçebilirsiniz.</p>
+                </div>
             </div>
         </details>
     }
