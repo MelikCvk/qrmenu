@@ -59,10 +59,14 @@
     @if (demoBitis is { } bitis)
     {
         var kalan = Math.Max(1, (int)Math.Ceiling((bitis - Saat.SimdiMs(Zaman)) / 60000.0));
-        <div class="demo-serit" role="note">
-            <strong>Demo panel</strong>
-            <span>Burası size özel bir kopya; istediğiniz gibi değiştirin. Çıkış yapınca ya da @(kalan >= 60 ? $"{kalan / 60} sa {kalan % 60} dk" : $"{kalan} dk") sonra her şey sıfırlanır.</span>
-            <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">İşletmeme kurulsun</a>
+        <div class="demo-serit demo-serit-demo" role="note">
+            <span class="demo-ikon" aria-hidden="true">✨</span>
+            <div class="demo-metin">
+                <strong>Demo paneli <em>size özel</em></strong>
+                <span>Her şeyi değiştirip deneyin, menünüz anında güncellenir. Çıkışta ya da süre bitince sıfırlanır.</span>
+            </div>
+            <span class="demo-sure" title="Kalan süre">⏱ @(kalan >= 60 ? $"{kalan / 60} sa {kalan % 60} dk" : $"{kalan} dk")</span>
+            <a href="@QrMenu.Services.Site.Coz(SiteIcerigi.Oku(), QrMenu.Services.Site.WhatsappAdresi)" target="_blank" rel="noopener">İşletmeme kurulsun →</a>
         </div>
     }
     @if (girisli && !yonetimde && QrMenu.Services.Oturum.OrnekMi(User))
