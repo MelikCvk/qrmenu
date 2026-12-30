@@ -333,4 +333,34 @@ public static class DemoVeri
         File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
         log.LogInformation("Örnek Kafe zenginleştirildi: {Sayi} yeni ürün.", eklenen);
     }
+
+    /// <summary>
+    /// Yeni ürünlerin fotoğrafları (Assets/ornek, kaynakları KAYNAKLAR.tsv): fotoğrafı OLMAYAN ürüne BİR KEZ eklenir;
+    /// panelden konmuş ya da kaldırılmış fotoğrafa dokunulmaz.
+    /// </summary>
+    public static void YeniGorseller(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, ILogger log)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v4");
+        var kaynakDosyasi = Path.Combine(kaynak, "KAYNAKLAR.tsv");
+        if (File.Exists(isaret) || !File.Exists(kaynakDosyasi)) return;
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+        var kaynaklar = File.ReadAllLines(kaynakDosyasi).Select(x => x.Split('\t')).Where(x => x.Length >= 2 && !x[0].StartsWith('#')).ToDictionary(x => x[0], x => x[1]);
+        var eklenen = 0;
+        foreach (var u in YeniUrunler)
+        {
+            if (!kaynaklar.TryGetValue(u.Gorsel, out var kaynakYazisi) || !File.Exists(Path.Combine(kaynak, u.Gorsel))) continue;
+            var urunId = Veritabani.Calistir(b, """
+                SELECT u.Id FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
+                WHERE c.IsletmeId = $i AND u.Ad = $a AND u.Gorsel IS NULL ORDER BY u.Id LIMIT 1
+                """, ("$i", id), ("$a", u.Ad)) as long?;
+            if (urunId is not { } uid) continue;
+            var ad = gorseller.IceAktar(File.ReadAllBytes(Path.Combine(kaynak, u.Gorsel)));
+            if (ad is null) continue;
+            Veritabani.Calistir(b, "UPDATE Urun SET Gorsel = $g, GorselKaynak = $k WHERE Id = $u AND Gorsel IS NULL", ("$g", ad), ("$k", kaynakYazisi), ("$u", uid));
+            eklenen++;
+        }
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+        log.LogInformation("Örnek Kafe'ye {Sayi} yeni ürün fotoğrafı eklendi.", eklenen);
+    }
 }
