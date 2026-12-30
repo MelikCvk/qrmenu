@@ -406,6 +406,27 @@
             </div>
         </section>
     }
+    @if (Model.Isletme.Slug == DemoVeri.Slug && Model.Masa is null)
+    {
+        // Örnek Kafe: ziyaretçi tasarımları kendisi dener. Yalnız adres değişir (?sablon=), hiçbir şey kaydedilmez.
+        var dilEk = Model.Dil != "tr" ? "&dil=" + Model.Dil : "";
+        <details class="m-tasarim">
+            <summary>🎨 Tasarımı değiştir</summary>
+            <div class="m-tasarim-panel">
+                <p>Bir tasarıma dokunun, menü hemen değişsin. Yalnız sizin ekranınızda görünür; menünün aslı değişmez.</p>
+                <ul>
+                    @foreach (var t in Tema.Sablonlar)
+                    {
+                        <li><a href="/@Model.Isletme.Slug?sablon=@t.Kod@dilEk" aria-current="@(t.Kod == Model.Sablon ? "true" : null)">@t.Ad</a></li>
+                    }
+                </ul>
+                @if (Model.Onizleme)
+                {
+                    <a class="m-tasarim-geri" href="/@Model.Isletme.Slug@(Model.Dil != "tr" ? "?dil=" + Model.Dil : "")">↺ Orijinal tasarıma dön</a>
+                }
+            </div>
+        </details>
+    }
     <footer class="menu-dipnot">
         <span>@Model.T("Fiyatlara KDV dahildir.")</span>
         <a href="@anaSayfa">ÇevikPos QR Menü ile hazırlandı</a>
