@@ -12,7 +12,7 @@
 <div class="kutu dar">
     <h1>Otomatik çeviri</h1>
     <p class="panel-aciklama">İngilizce menüsü açık işletmelerin ürün, kategori ve kampanyaları kaydedildiği anda arka planda İngilizceye çevrilir. Servisler sırayla denenir: <strong>Azure → MyMemory → Claude</strong>. Biri çalışmazsa ya da ücretsiz sınırı dolarsa sıradaki devreye girer; hiçbiri çalışmazsa 15 dakikada bir kendiliğinden yeniden denenir.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     @if (Model.DenemeSonucu is not null) { <p class="uyari-kutu iyi" role="status">@Model.DenemeSonucu</p> }
 

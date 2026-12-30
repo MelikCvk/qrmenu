@@ -5,7 +5,7 @@
 <div class="kutu dar">
     <h1>SMS ile giriş</h1>
     <p class="panel-aciklama">Açıkken işletme sahipleri panelde cep telefonunu <strong>bir kez SMS koduyla doğrular</strong>, sonra giriş sayfasından şifresiz, SMS koduyla girer. Kapalıyken bu seçenekler hiç görünmez.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     <p>Durum: @if (Model.Hazir) { <span class="etiket aktif">Açık</span> } else { <span class="etiket gri">Kapalı</span> }</p>
     <h2 class="ek-dil-baslik">Kurulum (Netgsm)</h2>

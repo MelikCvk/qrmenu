@@ -2,14 +2,81 @@
 @model QrMenu.Pages.Yonetim.IndexModel
 @inject TimeProvider Zaman
 @{ ViewData["Baslik"] = "İşletmeler"; }
-<div class="yonetim-bas">
-    <h1>İşletmeler</h1>
-    <a class="dugme dugme-cizgi" href="/yonetim/odemeler">💳 Ödemeler@(Model.BekleyenOdeme > 0 ? $" · {Model.BekleyenOdeme} bekliyor" : "")</a>
+@{
+    var trTr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var saatY = DateTime.UtcNow.AddHours(3).Hour;
+    var selamY = saatY < 6 ? "İyi geceler" : saatY < 12 ? "Günaydın" : saatY < 18 ? "İyi günler" : "İyi akşamlar";
+    var yapilacak = Model.BekleyenOdeme + Model.SifreTalepleri.Count + Model.Yaklasan.Count + Model.Sayi("bekliyor") + Model.Sayi("doldu");
+}
+<div class="ozet-ust">
+    <div>
+        <p class="ozet-selam">@selamY 👋</p>
+        <h1>İşletmeler</h1>
+        <p class="panel-aciklama">@DateTime.UtcNow.AddHours(3).ToString("d MMMM dddd", trTr)</p>
+    </div>
+    <div class="satir-dugmeler">
+        <a class="dugme dugme-kucuk dugme-cizgi" href="/yonetim/odemeler">💳 Ödemeler@(Model.BekleyenOdeme > 0 ? $" · {Model.BekleyenOdeme}" : "")</a>
+        <a class="dugme dugme-kucuk dugme-ana" href="#yeni" data-ac="yeni">+ Yeni işletme</a>
+    </div>
 </div>
 
-@if (Model.BekleyenOdeme > 0)
+<div class="ozet-kpi">
+    <a class="kpi" href="/yonetim?grup=musteri">
+        <span class="kpi-ikon" aria-hidden="true">🏪</span>
+        <span class="kpi-sayi">@Model.Sayi("musteri")</span>
+        <span class="kpi-etiket">Müşteri @if (Model.YeniKayit30 > 0) { <b class="kpi-trend artis">+@Model.YeniKayit30 / 30 gün</b> }</span>
+    </a>
+    <a class="kpi" href="/yonetim?grup=deneme">
+        <span class="kpi-ikon" aria-hidden="true">🧪</span>
+        <span class="kpi-sayi">@Model.Sayi("deneme")</span>
+        <span class="kpi-etiket">Denemede</span>
+    </a>
+    <a class="kpi" href="/yonetim/odemeler">
+        <span class="kpi-ikon" aria-hidden="true">💰</span>
+        <span class="kpi-sayi">@Saat.Fiyat(Model.Gelir.BuAy)</span>
+        <span class="kpi-etiket">Bu ay gelir · @Model.Gelir.BuAyAdet ödeme</span>
+    </a>
+    <a class="kpi" href="/yonetim?grup=doldu">
+        <span class="kpi-ikon" aria-hidden="true">⏳</span>
+        <span class="kpi-sayi">@(Model.Sayi("doldu") + Model.Yaklasan.Count)</span>
+        <span class="kpi-etiket">Süresi dolan / 7 günde dolacak</span>
+    </a>
+</div>
+
+@if (yapilacak > 0)
 {
-    <p class="uyari-kutu bilgi" role="status">💳 @Model.BekleyenOdeme ödeme bildirimi onay bekliyor. <a href="/yonetim/odemeler">Kontrol edin</a>.</p>
+    <section class="kutu kurulum" aria-labelledby="yapilacak-baslik">
+        <div class="kurulum-ust">
+            <div>
+                <h2 id="yapilacak-baslik">Bugün ilgilenmeniz gerekenler</h2>
+                <p class="panel-aciklama">Dokunun, doğrudan ilgili yere gidin.</p>
+            </div>
+            <span class="kurulum-yuzde">@yapilacak</span>
+        </div>
+        <ol class="kurulum-liste">
+            @if (Model.BekleyenOdeme > 0)
+            {
+                <li><a href="/yonetim/odemeler"><span class="kurulum-isaret yapilacak-ikon" aria-hidden="true">💳</span><span class="kurulum-metin"><strong>@Model.BekleyenOdeme ödeme onay bekliyor</strong><small>Havale bildirimlerini kontrol edip onaylayın</small></span><span class="kurulum-ok" aria-hidden="true">→</span></a></li>
+            }
+            @if (Model.SifreTalepleri.Count > 0)
+            {
+                <li><a href="#talep-baslik"><span class="kurulum-isaret yapilacak-ikon" aria-hidden="true">🔑</span><span class="kurulum-metin"><strong>@Model.SifreTalepleri.Count şifre yenileme talebi</strong><small>Müşteriye yenileme bağlantısı gönderin</small></span><span class="kurulum-ok" aria-hidden="true">→</span></a></li>
+            }
+            @foreach (var y in Model.Yaklasan.Take(5))
+            {
+                var kalanY = Sure.KalanGun(y.Bitis!.Value, Zaman)!.Value;
+                <li><a href="/yonetim/isletme/@y.Id"><span class="kurulum-isaret yapilacak-ikon" aria-hidden="true">⏰</span><span class="kurulum-metin"><strong>@y.Ad · @(kalanY <= 1 ? "bugün son gün" : $"{kalanY} gün kaldı")</strong><small>@(y.Deneme ? "Deneme bitiyor: satışa çevirmek için arayın" : "Yenileme hatırlatması yapın")@(y.Telefon.Length > 0 ? " · " + y.Telefon : "")</small></span><span class="kurulum-ok" aria-hidden="true">→</span></a></li>
+            }
+            @if (Model.Sayi("doldu") > 0)
+            {
+                <li><a href="/yonetim?grup=doldu"><span class="kurulum-isaret yapilacak-ikon" aria-hidden="true">⛔</span><span class="kurulum-metin"><strong>@Model.Sayi("doldu") işletmenin süresi doldu</strong><small>Geri kazanmak için iletişime geçin</small></span><span class="kurulum-ok" aria-hidden="true">→</span></a></li>
+            }
+            @if (Model.Sayi("bekliyor") > 0)
+            {
+                <li><a href="/yonetim?grup=bekliyor"><span class="kurulum-isaret yapilacak-ikon" aria-hidden="true">📨</span><span class="kurulum-metin"><strong>@Model.Sayi("bekliyor") işletme kayıt bekliyor</strong><small>Kayıt bağlantısını müşteriye tekrar iletin</small></span><span class="kurulum-ok" aria-hidden="true">→</span></a></li>
+            }
+        </ol>
+    </section>
 }
 
 @if (Model.SifreTalepleri is { Count: > 0 } talepler)
@@ -72,6 +139,7 @@
         {
             <li data-ara="@($"{i.Ad} {i.Slug} {i.AdSoyad} {i.Eposta}".ToLowerInvariant())">
                 <a class="satir" href="/yonetim/isletme/@i.Id">
+                    <span class="isletme-avatar avatar-@(i.Id % 6)" aria-hidden="true">@Model.BasHarf(i.Ad)</span>
                     <span class="ad">
                         <strong>@i.Ad</strong>
                         <small>/@i.Slug · @(i.Slug == DemoVeri.Slug ? "demo menüsü" : i.Eposta is null ? "henüz kayıt olmadı" : "son giriş " + Gorunum.Tarih(i.SonGiris))</small>

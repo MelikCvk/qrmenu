@@ -5,7 +5,7 @@
 <div class="kutu dar">
     <h1>Ödemeler</h1>
     <p class="panel-aciklama">İşletmeler panellerindeki <strong>Paketim</strong> sayfasından paket seçer, havale/EFT yapar ve “Ödemeyi yaptım” der. Hesabınıza geçtiyse <strong>Onayla</strong>'ya basın: süre bugünden ya da mevcut bitişten (hangisi ileriyse) 30 / 365 gün uzar, işletmeye e-posta gider.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
 
     <h2 class="alan-baslik">Bekleyen bildirimler (@Model.Bekleyenler.Count)</h2>
@@ -131,7 +131,7 @@
     @{ var kd = Model.KampanyaDurumu; }
     <p class="uyari-kutu @(kd.Yayinda ? "iyi" : "")" role="status"><strong>@(kd.Yayinda ? "● " : "○ ")</strong>@kd.Yazi</p>
     @if (Model.KampanyaHata is not null) { <p class="uyari-kutu hata" role="alert">@Model.KampanyaHata</p> }
-    @if (Model.KampanyaMesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.KampanyaMesaj</p> }
+    @if (Model.KampanyaMesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.KampanyaMesaj</p> }
     <form method="post" asp-page-handler="Kampanya" class="form">
         <label class="onay"><input type="checkbox" name="acik" value="true" checked="@kmp.Acik"> <span><strong>Duyuruyu yayınla</strong></span></label>
         @{ var secili = QrMenu.Services.KampanyaDuyurusuDeposu.BicimListesi(kmp.Bicim); }

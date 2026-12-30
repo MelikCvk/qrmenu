@@ -5,7 +5,7 @@
 <div class="kutu dar">
     <h1>Logo ve marka</h1>
     <p class="panel-aciklama">Sekme ikonu, panel logosu ve site güncellenirken ziyaretçilerin birkaç saniye gördüğü bekleme sayfası.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
 
     <form method="post" enctype="multipart/form-data" class="form">

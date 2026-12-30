@@ -4356,3 +4356,16 @@ body:has(.m-sepet-cubuk:not([hidden])) .m-tasarim-masa summary { bottom: calc(17
 .masa-ad input[type=text] { flex: 1; min-width: 0; height: 42px; border: 1px solid #d6d3d1; border-radius: 10px; padding: 0 10px; font: 800 15px var(--yazi); text-align: center; background: #fff; }
 .masa-islemler { display: flex; justify-content: space-between; gap: 4px; }
 .masa-islemler .simge-dugme { flex: 1; }
+
+/* Yönetim: tıklanabilir göstergeler, yapılacaklar ve işletme baş harfleri */
+a.kpi { color: inherit; text-decoration: none; transition: transform .15s, box-shadow .15s; }
+a.kpi:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgb(28 25 23 / .55); }
+.kurulum-isaret.yapilacak-ikon { border: 0; background: #fff7ed; width: 34px; height: 34px; border-radius: 10px; font-size: 17px; }
+.isletme-avatar { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-weight: 800; font-size: 14px; letter-spacing: .02em; color: #fff; }
+.avatar-0 { background: linear-gradient(135deg, #f97316, #c2410c); }
+.avatar-1 { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
+.avatar-2 { background: linear-gradient(135deg, #22c55e, #15803d); }
+.avatar-3 { background: linear-gradient(135deg, #a855f7, #7e22ce); }
+.avatar-4 { background: linear-gradient(135deg, #f43f5e, #be123c); }
+.avatar-5 { background: linear-gradient(135deg, #eab308, #a16207); }
+.isletme-listesi a.satir { gap: 12px; padding: 12px 8px; border-radius: 12px; }

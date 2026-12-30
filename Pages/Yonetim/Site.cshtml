@@ -52,7 +52,7 @@
 
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     else if (Model.Kirli) { <p class="uyari-kutu bilgi" role="status">Kaydedilmemiş değişiklikler var. Yayına almak için <strong>Kaydet</strong>'e basın.</p> }
-    else if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    else if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
 
     @if (sf is not null)
     {

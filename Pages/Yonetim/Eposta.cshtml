@@ -5,7 +5,7 @@
 <div class="kutu dar">
     <h1>E-posta gönderimi</h1>
     <p class="panel-aciklama">Müşterileriniz giriş sayfasındaki <strong>“Şifremi unuttum”</strong> ile kayıtlı e-postalarına 1 saat geçerli bir bağlantı alır ve şifrelerini kendileri yeniler. Bu e-postalar aşağıdaki hesaptan gider.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     @if (Model.DenemeMesaji is not null) { <p class="uyari-kutu iyi" role="status">@Model.DenemeMesaji</p> }
     <p>Durum: <strong>@(Model.Hazir ? "Açık · " + Model.Degerler.Kullanici : "Kapalı · hesap girilmedi")</strong></p>

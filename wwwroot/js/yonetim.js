@@ -21,6 +21,18 @@
         ad.addEventListener("input", () => { if (!elle) { slug.value = uret(ad.value); goster(); } });
         slug.addEventListener("input", () => { elle = slug.value.length > 0; goster(); });
     }
+    // Gönderimde basılan düğmede yükleniyor göstergesi
+    document.addEventListener("submit", (e) => {
+        if (e.defaultPrevented) return;
+        const d = e.submitter;
+        if (d && !d.hasAttribute("data-bekle")) d.classList.add("yukleniyor");
+    });
+    window.addEventListener("pageshow", () => document.querySelectorAll(".yukleniyor").forEach((d) => d.classList.remove("yukleniyor")));
+    // "+ Yeni işletme": katlı formu açıp oraya git
+    document.querySelectorAll("[data-ac]").forEach((a) => a.addEventListener("click", () => {
+        const d = document.getElementById(a.dataset.ac);
+        if (d) { d.open = true; setTimeout(() => d.querySelector("input")?.focus(), 50); }
+    }));
     // İşletme listesinde arama
     const ara = document.querySelector("[data-ara-liste]");
     if (ara) {

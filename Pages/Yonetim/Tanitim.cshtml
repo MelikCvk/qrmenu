@@ -5,7 +5,7 @@
 <div class="kutu">
     <h1>Tanıtım e-postaları</h1>
     <p class="panel-aciklama">Yalnız kayıtta ya da panelde <strong>onay kutusunu işaretleyen</strong> işletmelere gider. Her e-postaya gönderen adı ve <strong>tek tıkla ayrılma</strong> bağlantısı kendiliğinden eklenir; ayrılan bir daha listede çıkmaz. Onay ve retler tarihi ve IP'siyle saklanır.</p>
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     @if (!Model.EpostaHazir) { <p class="uyari-kutu bilgi"><span>E-posta gönderimi kurulu değil. <a href="/yonetim/eposta">Ayarlar → E-posta</a>'dan kurun; listeyi CSV ile yine indirebilirsiniz.</span></p> }
     @if (Model.Gonderim.Toplam > 0)

@@ -39,10 +39,22 @@ public class IndexModel(HesapDeposu hesap, PleskAyari plesk, AlanAdlari alanlar,
 
     public IReadOnlyList<HesapDeposu.SifreTalebi> SifreTalepleri => hesap.SifreTalepleri();
     public int BekleyenOdeme => odemeler.BekleyenSayisi();
+    public (long BuAy, int BuAyAdet, long Son30) Gelir { get; private set; }
+
+    /// <summary>Müşteri (gerçek) işletmeler: Örnek Kafe ve demo kopyaları hariç.</summary>
+    private IEnumerable<IsletmeSatiri> Gercekler => Isletmeler.Where(i => i.Slug != DemoVeri.Slug && !DemoPanel.DemoMu(i.Slug));
+    public int YeniKayit30 => Gercekler.Count(i => i.Olusturma >= Saat.SimdiMs(zaman) - (long)TimeSpan.FromDays(30).TotalMilliseconds);
+    /// <summary>Süresi 7 gün içinde dolacak (henüz dolmamış) etkin işletmeler.</summary>
+    public IReadOnlyList<IsletmeSatiri> Yaklasan => Gercekler
+        .Where(i => i.Durum == IsletmeDurumu.Aktif && i.Bitis is long b && !Sure.DolduMu(b, zaman) && Sure.KalanGun(b, zaman) <= 7)
+        .OrderBy(i => i.Bitis).ToList();
+    public string BasHarf(string ad) =>
+        string.Concat(ad.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpper(s[0], new System.Globalization.CultureInfo("tr-TR"))));
 
     public void OnGet()
     {
         Isletmeler = hesap.Isletmeler();
+        Gelir = odemeler.Gelir();
         if (!Gruplar.Any(g => g.Kod == Grup)) Grup = "tumu";
     }
 

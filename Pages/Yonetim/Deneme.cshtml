@@ -9,7 +9,7 @@
     {
         <p class="uyari-kutu hata" role="alert">Önce <a href="/yonetim/eposta">E-posta gönderimi</a>ni kurun. Yeni hesaplar e-posta onayıyla açıldığı için o kurulmadan kayıt sayfası açılmaz.</p>
     }
-    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi" role="status">@Model.Mesaj</p> }
+    @if (Model.Mesaj is not null) { <p class="uyari-kutu iyi bildirim" role="status"><span class="bildirim-ikon" aria-hidden="true">✓</span>@Model.Mesaj</p> }
     @if (Model.Hata is not null) { <p class="uyari-kutu hata" role="alert">@Model.Hata</p> }
     <form method="post" class="form">
         <label class="onay"><input type="checkbox" name="Acik" value="true" checked="@Model.Acik"> Ücretsiz deneme kaydını aç</label>

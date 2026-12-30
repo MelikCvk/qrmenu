@@ -226,6 +226,25 @@ public sealed partial class OdemeDeposu(Veritabani db, HesapDeposu hesaplar, Tim
 
     public IReadOnlyList<OdemeBildirimi> Sonuclananlar() => Oku("WHERE o.Durum <> 'bekliyor' ORDER BY o.Islem DESC LIMIT 30");
 
+    /// <summary>Onaylanan ödemelerin toplamı: bu ay (Türkiye saatiyle) ve son 30 gün, kuruş.</summary>
+    public (long BuAy, int BuAyAdet, long Son30) Gelir()
+    {
+        var yerel = Saat.YerelZaman(zaman);
+        var ayBasi = new DateTimeOffset(yerel.Year, yerel.Month, 1, 0, 0, 0, TimeSpan.FromHours(3)).ToUnixTimeMilliseconds();
+        var son30 = Saat.SimdiMs(zaman) - (long)TimeSpan.FromDays(30).TotalMilliseconds;
+        using var b = db.Ac();
+        using var k = b.CreateCommand();
+        k.CommandText = """
+            SELECT COALESCE(SUM(CASE WHEN Islem >= $a THEN Tutar END), 0), COUNT(CASE WHEN Islem >= $a THEN 1 END), COALESCE(SUM(CASE WHEN Islem >= $s THEN Tutar END), 0)
+            FROM OdemeBildirimi WHERE Durum = 'onaylandi'
+            """;
+        k.Parameters.AddWithValue("$a", ayBasi);
+        k.Parameters.AddWithValue("$s", son30);
+        using var r = k.ExecuteReader();
+        r.Read();
+        return (r.GetInt64(0), r.GetInt32(1), r.GetInt64(2));
+    }
+
     public int BekleyenSayisi()
     {
         using var b = db.Ac();
