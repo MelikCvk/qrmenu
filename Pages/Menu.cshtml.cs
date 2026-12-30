@@ -20,6 +20,8 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
     public bool Siparis { get; private set; }
     /// <summary>Türkiye saatiyle şu an (saate göre kategoriler için).</summary>
     public TimeOnly Simdi { get; private set; }
+    /// <summary>Bugünün tarihi (yyyy-MM-dd): "bugün tükendi" işaretli ürünler için.</summary>
+    public string Bugun { get; private set; } = "";
     public string Sablon { get; private set; } = Tema.VarsayilanSablon;
     public string Renk { get; private set; } = Tema.VarsayilanRenk;
     /// <summary>Renk "ozel" iken kullanılan renk (#rrggbb) ve başlık yazı tipi ('' = şablonun).</summary>
@@ -97,6 +99,7 @@ public class MenuModel(MenuDeposu menu, TimeProvider zaman, Istatistik istatisti
         Onizleme |= oz is not null || yz is not null;
         if (Renk == Tema.OzelRenkKodu && OzelRenk.Length == 0) Renk = Tema.VarsayilanRenk;
         Simdi = Saat.YerelSaat(zaman);
+        Bugun = Saat.Bugun(zaman);
         Acik = Saat.AcikMi(Isletme.Acilis, Isletme.Kapanis, Simdi);
         Siparis = Masa is not null && siparisler.AcikMi(Isletme.Id);
         Sayiliyor = !Onizleme && Isletme.Slug != DemoVeri.Slug && !DemoPanel.DemoMu(Isletme.Slug)

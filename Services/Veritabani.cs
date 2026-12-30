@@ -98,6 +98,7 @@ public sealed class Veritabani
         if (surum < 28) Adim(b, 28, V28);
         if (surum < 29) Adim(b, 29, V29);
         if (surum < 30) Adim(b, 30, V30);
+        if (surum < 31) Adim(b, 31, V31);
     }
 
     /// <summary>Bir şema adımını tek işlemde uygular; yarıda kalırsa hiçbir şey değişmez.</summary>
@@ -480,6 +481,11 @@ public sealed class Veritabani
     // Kullanici.IsletmeId artık "varsayılan (son açılan) işletme"dir; yetki IsletmeUye'den okunur.
     // Tetikleyici: yeni kullanıcı ekleyen her kod yolu (kayıt, deneme, demo, Örnek Kafe) üyeliği kendiliğinden yazar.
     // İşletme silinirken başka işletmesi olan kullanıcının varsayılanı oraya taşınır; böylece kullanıcı silinmez.
+    // "Bugün tükendi": ürünün tükendiği yerel gün (yyyy-MM-dd). Ertesi gün kendiliğinden yeniden satışta.
+    private const string V31 = """
+        ALTER TABLE Urun ADD COLUMN TukendiGun TEXT NOT NULL DEFAULT '';
+        """;
+
     private const string V30 = """
         CREATE TABLE IsletmeUye (
             KullaniciId INTEGER NOT NULL REFERENCES Kullanici(Id) ON DELETE CASCADE,

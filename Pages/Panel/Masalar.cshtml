@@ -34,30 +34,41 @@
     {
         <p class="panel-aciklama">Henüz masa yok. Yukarıdan masa sayınızı yazıp ekleyin.</p>
     }
+    <div class="masa-izgara">
     @foreach (var m in Model.Masalar)
     {
-        <form method="post" class="masa-satiri">
+        var etiket = Gorunum.MasaEtiketi(m.Ad);
+        <form method="post" class="masa-kart">
             <input type="hidden" name="masaId" value="@m.Id">
-            <img src="/panel/masalar?handler=Qr&masaId=@m.Id" alt="@Gorunum.MasaEtiketi(m.Ad) QR kodu" width="64" height="64" loading="lazy">
-            <label class="gorunmez" for="masa-@m.Id">Masa adı</label>
-            <input id="masa-@m.Id" type="text" name="ad" value="@m.Ad" maxlength="20" required>
-            <button type="submit" formaction="?handler=Ad" class="dugme dugme-kucuk dugme-cizgi">Adı kaydet</button>
-            <a class="masa-adres" href="@Model.QrAdresi(m)" target="_blank" rel="noopener">@Model.QrAdresi(m)</a>
-            <div class="simge-dugmeler">
-                <a class="simge-dugme" href="/panel/masalar?handler=Qr&masaId=@m.Id&indir=true" aria-label="@Gorunum.MasaEtiketi(m.Ad) QR indir" download>
+            <a class="masa-qr" href="@Model.QrAdresi(m)" target="_blank" rel="noopener" title="@etiket menüsünü aç">
+                <img src="/panel/masalar?handler=Qr&masaId=@m.Id" alt="@etiket QR kodu" width="132" height="132" loading="lazy">
+            </a>
+            <div class="masa-ad">
+                <label class="gorunmez" for="masa-@m.Id">Masa adı</label>
+                <input id="masa-@m.Id" type="text" name="ad" value="@m.Ad" maxlength="20" required>
+                <button type="submit" formaction="?handler=Ad" class="simge-dugme" aria-label="@etiket adını kaydet" title="Adı kaydet">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7" /></svg>
+                </button>
+            </div>
+            <div class="masa-islemler">
+                <a class="simge-dugme" href="/panel/masalar?handler=Qr&masaId=@m.Id&indir=true" aria-label="@etiket QR indir" title="QR indir" download>
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg>
                 </a>
-                <button type="submit" formaction="?handler=QrYenile" formnovalidate class="simge-dugme" aria-label="@Gorunum.MasaEtiketi(m.Ad) QR yenile"
-                        data-onay="@Gorunum.MasaEtiketi(m.Ad) için yeni QR üretilsin mi? Masadaki eski QR çalışmayı bırakır.">
+                <a class="simge-dugme" href="@Model.QrAdresi(m)" target="_blank" rel="noopener" aria-label="@etiket menüsünü aç" title="Menüyü aç">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></svg>
+                </a>
+                <button type="submit" formaction="?handler=QrYenile" formnovalidate class="simge-dugme" aria-label="@etiket QR yenile" title="Yeni QR üret"
+                        data-onay="@etiket için yeni QR üretilsin mi? Masadaki eski QR çalışmayı bırakır.">
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" /></svg>
                 </button>
-                <button type="submit" formaction="?handler=Sil" formnovalidate class="simge-dugme tehlike" aria-label="@Gorunum.MasaEtiketi(m.Ad) sil"
-                        data-onay="@Gorunum.MasaEtiketi(m.Ad) silinsin mi? QR'ı çalışmayı bırakır.">
+                <button type="submit" formaction="?handler=Sil" formnovalidate class="simge-dugme tehlike" aria-label="@etiket sil" title="Sil"
+                        data-onay="@etiket silinsin mi? QR'ı çalışmayı bırakır.">
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
                 </button>
             </div>
         </form>
     }
+    </div>
 </section>
 
 @section Betik {

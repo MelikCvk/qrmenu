@@ -31,6 +31,9 @@ public static class Saat
     /// <summary>Türkiye saatiyle şu an (gün ve saat istatistikleri için).</summary>
     public static DateTime YerelZaman(TimeProvider zaman) => TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), Turkiye).DateTime;
 
+    /// <summary>Türkiye saatiyle bugünün tarihi: "2026-12-30" (tükendi işareti için).</summary>
+    public static string Bugun(TimeProvider zaman) => YerelZaman(zaman).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
     public static TimeOnly YerelSaat(TimeProvider zaman) =>
         TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(zaman.GetUtcNow(), Turkiye).DateTime);
 

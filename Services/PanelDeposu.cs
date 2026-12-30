@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace QrMenu.Services;
 
 public sealed record PanelUrun(long Id, long KategoriId, string Ad, string Aciklama, long Fiyat, string Rozet, string Not, bool Gorunur, string? Gorsel = null,
-    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "");
+    string Alerjen = "", string Secenek = "", string AdEn = "", string AciklamaEn = "", string TukendiGun = "");
 public sealed record PanelKategori(long Id, string Ad, IReadOnlyList<PanelUrun> Urunler, string AdEn = "", string Saat = "");
 /// <summary>Ürünün ek bilgileri: kalori ve "yanında iyi gider" önerileri.</summary>
 public sealed record UrunEki(int? Kalori, IReadOnlyList<long> Oneriler);
@@ -37,14 +37,14 @@ public sealed class PanelDeposu(Veritabani db)
 
         var urunler = new List<PanelUrun>();
         using (var k = Komut(b, """
-            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur
+            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.TukendiGun
             FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
             WHERE c.IsletmeId = $i ORDER BY u.Sira, u.Id
             """, ("$i", isletmeId)))
         using (var r = k.ExecuteReader())
             while (r.Read())
                 urunler.Add(new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4),
-                    r.GetString(5), r.GetString(6), r.GetInt64(7) == 1));
+                    r.GetString(5), r.GetString(6), r.GetInt64(7) == 1, TukendiGun: r.GetString(8)));
 
         return kategoriler.Select(c => new PanelKategori(c.Id, c.Ad, urunler.Where(u => u.KategoriId == c.Id).ToList(), c.AdEn, c.Saat)).ToList();
     }
@@ -85,14 +85,14 @@ public sealed class PanelDeposu(Veritabani db)
     {
         using var b = db.Ac();
         using var k = Komut(b, """
-            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.Gorsel, u.Alerjen, u.Secenek, u.AdEn, u.AciklamaEn
+            SELECT u.Id, u.KategoriId, u.Ad, u.Aciklama, u.Fiyat, u.Rozet, u.Not_, u.Gorunur, u.Gorsel, u.Alerjen, u.Secenek, u.AdEn, u.AciklamaEn, u.TukendiGun
             FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
             WHERE u.Id = $u AND c.IsletmeId = $i
             """, ("$u", urunId), ("$i", isletmeId));
         using var r = k.ExecuteReader();
         return r.Read()
             ? new PanelUrun(r.GetInt64(0), r.GetInt64(1), r.GetString(2), r.GetString(3), r.GetInt64(4), r.GetString(5), r.GetString(6), r.GetInt64(7) == 1, r.IsDBNull(8) ? null : r.GetString(8),
-                r.GetString(9), r.GetString(10), r.GetString(11), r.GetString(12))
+                r.GetString(9), r.GetString(10), r.GetString(11), r.GetString(12), r.GetString(13))
             : null;
     }
 
@@ -492,6 +492,56 @@ public sealed class PanelDeposu(Veritabani db)
         using var b = db.Ac();
         return Etkilenen(b, "UPDATE Urun SET Gorunur = 1 - Gorunur WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id",
             ("$u", urunId), ("$i", isletmeId));
+    }
+
+    /// <summary>"Bugün tükendi" aç/kapa: bugün işaretliyse kaldırır, değilse bugünün tarihini yazar.</summary>
+    public bool UrunTukendi(long isletmeId, long urunId, string bugun)
+    {
+        using var b = db.Ac();
+        return Etkilenen(b, """
+            UPDATE Urun SET TukendiGun = CASE WHEN TukendiGun = $g THEN '' ELSE $g END
+            WHERE Id = $u AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING Id
+            """, ("$g", bugun), ("$u", urunId), ("$i", isletmeId));
+    }
+
+    /// <summary>
+    /// Toplu fiyat değişimi: yüzde ve/veya tutar (kuruş), tüm menüye ya da bir kategoriye. Porsiyon fiyatları da değişir.
+    /// Yuvarlama (kuruş; 500 = ₺5'in katına) sonuca uygulanır. Fiyatı 0 olan ürüne dokunulmaz.
+    /// </summary>
+    public string? TopluFiyat(long isletmeId, long? kategoriId, decimal yuzde, long tutar, long yuvarla, out int degisen)
+    {
+        degisen = 0;
+        if (yuzde == 0 && tutar == 0) return "Bir yüzde ya da tutar girin.";
+        if (yuzde is < -90 or > 300) return "Yüzde −90 ile 300 arasında olmalı.";
+        if (Math.Abs(tutar) > 10_000_00) return "Tutar en fazla ₺10.000 olabilir.";
+        if (yuvarla is < 0 or > 100_00) return "Geçersiz yuvarlama.";
+        long Hesapla(long f)
+        {
+            if (f <= 0) return f;
+            var y = f * (1 + yuzde / 100m) + tutar;
+            var sonuc = yuvarla > 1 ? (long)Math.Round(y / yuvarla, MidpointRounding.AwayFromZero) * yuvarla : (long)Math.Round(y, MidpointRounding.AwayFromZero);
+            return Math.Clamp(sonuc, 0, AzamiFiyat);
+        }
+        using var b = db.Ac();
+        using var islem = b.BeginTransaction();
+        var liste = new List<(long Id, long Fiyat, string Secenek)>();
+        using (var k = Komut(b, """
+            SELECT u.Id, u.Fiyat, u.Secenek FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
+            WHERE c.IsletmeId = $i AND ($k IS NULL OR c.Id = $k)
+            """, ("$i", isletmeId), ("$k", (object?)kategoriId ?? DBNull.Value)))
+        using (var r = k.ExecuteReader())
+            while (r.Read()) liste.Add((r.GetInt64(0), r.GetInt64(1), r.GetString(2)));
+        foreach (var (id, fiyat, secenek) in liste)
+        {
+            var secenekler = Secenekler.Coz(secenek);
+            var yeniSecenek = secenekler.Count == 0 ? secenek : Secenekler.Yaz(secenekler.Select(s => s with { Fiyat = Hesapla(s.Fiyat) }));
+            var yeni = Hesapla(fiyat);
+            if (yeni == fiyat && yeniSecenek == secenek) continue;
+            Calistir(b, "UPDATE Urun SET Fiyat = $f, Secenek = $s WHERE Id = $u", ("$f", yeni), ("$s", yeniSecenek), ("$u", id));
+            degisen++;
+        }
+        islem.Commit();
+        return null;
     }
 
     public void UrunTasi(long isletmeId, long urunId, int yon)

@@ -17,6 +17,29 @@
         e.target.setAttribute("aria-busy", "true");
     });
 
+    // Her gönderimde basılan düğmede yükleniyor göstergesi (düğme kilitlenmez: işleyici adı düğmeden gelir)
+    document.addEventListener("submit", (e) => {
+        if (e.defaultPrevented) return;
+        const d = e.submitter;
+        if (d && !d.hasAttribute("data-bekle")) d.classList.add("yukleniyor");
+    });
+    window.addEventListener("pageshow", () => document.querySelectorAll(".yukleniyor").forEach((d) => d.classList.remove("yukleniyor")));
+
+    // Menü ve fiyatlar: ürün arama (ad ve açıklamada; Türkçe küçük harf)
+    const ara = document.getElementById("menu-ara");
+    if (ara) {
+        const sonuc = document.getElementById("menu-ara-sonuc");
+        const satirlar = [...document.querySelectorAll(".urun-satiri[data-ara]")];
+        const kutular = [...document.querySelectorAll(".kategori-kutu")];
+        ara.addEventListener("input", () => {
+            const q = ara.value.trim().toLocaleLowerCase("tr-TR");
+            let n = 0;
+            satirlar.forEach((s) => { const ok = !q || s.dataset.ara.includes(q); s.hidden = !ok; if (ok) n++; });
+            kutular.forEach((k) => { k.hidden = !!q && !k.querySelector(".urun-satiri[data-ara]:not([hidden])"); });
+            sonuc.textContent = q ? (n === 0 ? "Sonuç yok" : n + " ürün") : "";
+        });
+    }
+
     // Site içeriği: kaydedilmemiş değişiklikle sayfadan çıkılırsa uyar
     const siteFormu = document.getElementById("site-formu");
     if (siteFormu) {

@@ -14,10 +14,77 @@ else
 {
     <partial name="_PanelMesaj" model="Model" />
 }
-<div>
-    <h1>@i.Ad</h1>
-    <p class="panel-aciklama">@Model.UrunSayisi ürün · @Model.Masalar.Count masa</p>
+@{
+    var trTr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    var saat = DateTime.UtcNow.AddHours(3).Hour;
+    var selam = saat < 6 ? "İyi geceler" : saat < 12 ? "Günaydın" : saat < 18 ? "İyi günler" : "İyi akşamlar";
+    var trend = Model.Trend;
+}
+<div class="ozet-ust">
+    <div>
+        <p class="ozet-selam">@selam 👋</p>
+        <h1>@i.Ad</h1>
+        <p class="panel-aciklama">@Model.UrunSayisi ürün · @Model.Masalar.Count masa · @DateTime.UtcNow.AddHours(3).ToString("d MMMM dddd", trTr)</p>
+    </div>
+    <a class="dugme dugme-kucuk dugme-ana" href="/@i.Slug" target="_blank" rel="noopener">Menüyü aç ↗</a>
 </div>
+
+<div class="ozet-kpi">
+    <div class="kpi">
+        <span class="kpi-ikon" aria-hidden="true">👀</span>
+        <span class="kpi-sayi">@Model.Rapor.Bugun.ToString("N0", trTr)</span>
+        <span class="kpi-etiket">Bugün görüntülenme</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-ikon" aria-hidden="true">📈</span>
+        <span class="kpi-sayi">@Model.Rapor.Son7.ToString("N0", trTr)</span>
+        <span class="kpi-etiket">Son 7 gün @if (trend is int t) { <b class="kpi-trend @(t >= 0 ? "artis" : "dusus")">@(t >= 0 ? "▲" : "▼") %@Math.Abs(t)</b> }</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-ikon" aria-hidden="true">🧾</span>
+        <span class="kpi-sayi">@Model.Siparis.Adet.ToString("N0", trTr)</span>
+        <span class="kpi-etiket">Bugün sipariş</span>
+    </div>
+    <div class="kpi">
+        <span class="kpi-ikon" aria-hidden="true">💰</span>
+        <span class="kpi-sayi">@Saat.Fiyat(Model.Siparis.Ciro)</span>
+        <span class="kpi-etiket">Bugün sipariş tutarı</span>
+    </div>
+</div>
+
+@if (Model.KurulumYuzde < 100)
+{
+    var tamam = Model.Kurulum.Count(a => a.Tamam);
+    <section class="kutu kurulum" aria-labelledby="kurulum-baslik">
+        <div class="kurulum-ust">
+            <div>
+                <h2 id="kurulum-baslik">Menünüzü tamamlayın</h2>
+                <p class="panel-aciklama">@tamam / @Model.Kurulum.Count adım tamam. Eksiksiz menü daha çok sipariş getirir.</p>
+            </div>
+            <span class="kurulum-yuzde">%@Model.KurulumYuzde</span>
+        </div>
+        <progress class="kurulum-cubuk" max="100" value="@Model.KurulumYuzde">%@Model.KurulumYuzde</progress>
+        <ol class="kurulum-liste">
+            @foreach (var a in Model.Kurulum.OrderBy(a => a.Tamam))
+            {
+                <li class="@(a.Tamam ? "tamam" : "")">
+                    <a href="@a.Adres">
+                        <span class="kurulum-isaret" aria-hidden="true">@(a.Tamam ? "✓" : "")</span>
+                        <span class="kurulum-metin"><strong>@a.Ad</strong><small>@a.Aciklama</small></span>
+                        @if (!a.Tamam) { <span class="kurulum-ok" aria-hidden="true">→</span> }
+                    </a>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+<section class="ozet-hizli" aria-label="Hızlı işlemler">
+    <a href="/panel/urun"><span aria-hidden="true">➕</span>Ürün ekle</a>
+    <a href="/panel/menu"><span aria-hidden="true">🏷️</span>Fiyatları güncelle</a>
+    <a href="/panel/masalar/yazdir" target="_blank" rel="noopener"><span aria-hidden="true">🖨️</span>QR'ları yazdır</a>
+    <a href="/panel/kampanyalar"><span aria-hidden="true">📣</span>Kampanya ekle</a>
+</section>
 
 <div class="izgara-2">
     <section class="kutu kutu-koyu" aria-labelledby="menu-baslik">
@@ -41,15 +108,6 @@ else
     </section>
 </div>
 
-<section class="kutu" aria-labelledby="hizli-baslik">
-    <h2 id="hizli-baslik">Hızlı işlemler</h2>
-    <div class="satir-dugmeler">
-        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/menu">Fiyatları güncelle</a>
-        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/urun">Ürün ekle</a>
-        <a class="dugme dugme-kucuk dugme-cizgi" href="/panel/masalar">@(Model.Masalar.Count == 0 ? "Masa ekle" : "Masa QR'larını yazdır")</a>
-    </div>
-</section>
-
 @{
     var r = Model.Rapor;
     var enCok = r.Gunler.Count == 0 ? 0 : r.Gunler.Max(g => g.Sayi);
@@ -62,7 +120,12 @@ else
     <h2 id="ist-baslik">Menü istatistikleri</h2>
     @if (r.Son30 == 0)
     {
-        <p class="panel-aciklama">Henüz görüntülenme yok. Misafirler menünüzü açtıkça burada görünür; sizin kendi bakışlarınız sayılmaz.</p>
+        <div class="bos-ekran">
+            <span class="bos-ekran-ikon" aria-hidden="true">📊</span>
+            <strong>İlk misafirinizi bekliyoruz</strong>
+            <p class="panel-aciklama">Misafirler menünüzü açtıkça günlük grafik, en çok bakılan ürünler ve en yoğun saatiniz burada belirir. Sizin kendi bakışlarınız sayılmaz.</p>
+            <div class="satir-dugmeler"><a class="dugme dugme-kucuk dugme-ana" href="/panel/masalar/yazdir" target="_blank" rel="noopener">QR'ları yazdır</a><button type="button" class="dugme dugme-kucuk dugme-cizgi" data-kopyala="menu-adresi">Menü adresini kopyala</button></div>
+        </div>
     }
     else
     {

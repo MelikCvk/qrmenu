@@ -17,6 +17,7 @@
     var anaSayfa = Alanlar.Slug(HttpContext.Request.Host.Host) is null ? "/" : $"https://{Alanlar.AnaAlan}/";
     var menudekiler = Model.Kategoriler.SelectMany(k => k.Urunler).Select(u => u.Id).ToHashSet();
     var servisDisi = Model.Kategoriler.Where(k => !KategoriSaati.Serviste(k.Saat, Model.Simdi)).SelectMany(k => k.Urunler).Select(u => u.Id).ToHashSet();
+    servisDisi.UnionWith(Model.Kategoriler.SelectMany(k => k.Urunler).Where(u => u.TukendiGun == Model.Bugun).Select(u => u.Id));
     string Ek(MenuUrun u) => System.Text.Json.JsonSerializer.Serialize(new
     {
         a = Alerjen.Coz(u.Alerjen).Select(a => $"{a.Simge} {Model.AlerjenAdi(a)}"),
@@ -318,7 +319,7 @@
             }
             @foreach (var u in k.Urunler)
             {
-                <article class="urun@(u.Gorsel is null ? "" : " gorselli")" id="u-@u.Id"
+                <article class="urun@(u.Gorsel is null ? "" : " gorselli")@(u.TukendiGun == Model.Bugun ? " tukendi" : "")" id="u-@u.Id"
                          data-ara="@($"{u.Ad} {u.Aciklama} {u.AdEn} {u.AciklamaEn}{(Model.EkDil ? $" {Model.Ad(u)} {Model.Aciklama(u)}" : "")}".ToLower(tr))"
                          data-ad="@Model.Ad(u)" data-aciklama="@Model.Aciklama(u)" data-fiyat="@Saat.Fiyat(u.Fiyat)"
                          data-rozet="@Model.T(u.Rozet)" data-not="@u.Not" data-gorsel="@(u.Gorsel is null ? "" : "/g/" + u.Gorsel)"
@@ -344,6 +345,10 @@
                         }
                         <div class="urun-alt">
                             <span class="fiyat fiyat-alt">@Saat.Fiyat(u.Fiyat)</span>
+                            @if (u.TukendiGun == Model.Bugun)
+                            {
+                                <span class="urun-tukendi">@Model.T("Bugün tükendi")</span>
+                            }
                             @if (u.Rozet.Length > 0)
                             {
                                 <span class="rozet">@Model.T(u.Rozet)</span>

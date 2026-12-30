@@ -98,20 +98,22 @@ public sealed class SiparisServisi(Veritabani db, TimeProvider zaman)
                 return new SiparisSonucu.Gecersiz("Masanızda çok sayıda açık sipariş var. Lütfen garsona danışın.");
 
             // Ürünler: yalnızca bu işletmenin görünür ürünleri, güncel fiyatla
-            var urunler = new Dictionary<long, (string Ad, long Fiyat, IReadOnlyList<Secenek> Secenekler, bool Serviste)>();
+            var urunler = new Dictionary<long, (string Ad, long Fiyat, IReadOnlyList<Secenek> Secenekler, bool Serviste, bool Tukendi)>();
+            var bugun = Saat.Bugun(zaman);
             var yerel = Saat.YerelSaat(zaman);
             using (var k = b.CreateCommand())
             {
-                k.CommandText = "SELECT u.Id, u.Ad, u.Fiyat, u.Secenek, c.Saat FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i AND u.Gorunur = 1";
+                k.CommandText = "SELECT u.Id, u.Ad, u.Fiyat, u.Secenek, c.Saat, u.TukendiGun FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i AND u.Gorunur = 1";
                 k.Parameters.AddWithValue("$i", isletme.Id);
                 using var r = k.ExecuteReader();
-                while (r.Read()) urunler[r.GetInt64(0)] = (r.GetString(1), r.GetInt64(2), Secenekler.Coz(r.GetString(3)), KategoriSaati.Serviste(r.GetString(4), yerel));
+                while (r.Read()) urunler[r.GetInt64(0)] = (r.GetString(1), r.GetInt64(2), Secenekler.Coz(r.GetString(3)), KategoriSaati.Serviste(r.GetString(4), yerel), r.GetString(5) == bugun);
             }
 
             var kalemler = new List<(long Urun, SiparisKalemi Kalem)>();
             foreach (var s in sepet)
             {
                 if (!urunler.TryGetValue(s.Urun, out var u)) return new SiparisSonucu.Gecersiz("Sepetinizdeki bir ürün artık menüde yok. Sayfayı yenileyip tekrar deneyin.");
+                if (u.Tukendi) return new SiparisSonucu.Gecersiz($"“{u.Ad}” bugün tükendi.");
                 if (!u.Serviste) return new SiparisSonucu.Gecersiz($"“{u.Ad}” şu an servis dışı.");
                 var secenekAdi = (s.Secenek ?? "").Trim();
                 long fiyat = u.Fiyat;
