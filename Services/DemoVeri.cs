@@ -363,6 +363,16 @@ public static class DemoVeri
             Veritabani.Calistir(b, "UPDATE Urun SET Gorsel = $g, GorselKaynak = $k WHERE Id = $u AND Gorsel IS NULL", ("$g", ad), ("$k", kaynakYazisi), ("$u", uid));
             eklenen++;
         }
+        // Ice Latte ilk eklendiğinde aynı adlı eski çizimi almıştı: gerçek fotoğrafla BİR KEZ değiştir
+        if (!islenmis.Contains("ice-latte.v2") && kaynaklar.ContainsKey("ice-latte.jpg") && File.Exists(Path.Combine(kaynak, "ice-latte.jpg"))
+            && gorseller.IceAktar(File.ReadAllBytes(Path.Combine(kaynak, "ice-latte.jpg"))) is { } latte)
+        {
+            eklenen += Convert.ToInt32(Veritabani.Calistir(b, """
+                UPDATE Urun SET Gorsel = $g, GorselKaynak = '' WHERE Ad = 'Ice Latte'
+                  AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i) RETURNING 1
+                """, ("$g", latte), ("$i", id)) ?? 0);
+            islenmis.Add("ice-latte.v2");
+        }
         File.WriteAllLines(isaret, islenmis);
         if (eklenen > 0) log.LogInformation("Örnek Kafe'ye {Sayi} yeni ürün fotoğrafı eklendi.", eklenen);
     }
