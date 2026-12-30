@@ -76,6 +76,25 @@ public sealed class OdemeTestleri : IDisposable
     }
 
     [Fact]
+    public void Gelir_onaylananlari_ay_ve_30_gun_olarak_toplar()
+    {
+        Assert.Equal((0L, 0, 0L), _odeme.Gelir());
+        SatisiAc();
+        Assert.Null(_odeme.Bildir(_isletme.Id, OdemePaketi.Aylik, "Ali Veli", "", out var id));
+        Assert.Equal((0L, 0, 0L), _odeme.Gelir()); // bekleyen sayılmaz
+        Assert.Null(_odeme.Onayla(id));
+        Assert.Equal((50000L, 1, 50000L), _odeme.Gelir());
+        Assert.Null(_odeme.Bildir(_isletme.Id, OdemePaketi.Aylik, "Ali Veli", "", out var id2));
+        Assert.Null(_odeme.Reddet(id2, "Havale gelmedi"));
+        Assert.Equal((50000L, 1, 50000L), _odeme.Gelir()); // reddedilen sayılmaz
+        // Türkiye saatiyle yeni ay: bu ay sıfırlanır, son 30 gün korunur
+        _zaman.SetUtcNow(new DateTimeOffset(2026, 12, 31, 21, 30, 0, TimeSpan.Zero)); // 1 Ocak 00:30 (TR)
+        Assert.Equal((0L, 0, 50000L), _odeme.Gelir());
+        _zaman.Advance(TimeSpan.FromDays(30));
+        Assert.Equal((0L, 0, 0L), _odeme.Gelir());
+    }
+
+    [Fact]
     public void Kapaliyken_bildirim_yapilamaz()
     {
         Assert.NotNull(_odeme.Bildir(_isletme.Id, OdemePaketi.Aylik, "Ali Veli", "", out _));

@@ -40,6 +40,11 @@ public class MarkaModel(MarkaAyari marka) : PageModel
         // genel güvenlik ilkesi satır içi stili engellediği için yalnız bu yanıtta ona izin verilir, betik yine kapalı.
         Response.Headers.ContentSecurityPolicy =
             "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
-        return Content(marka.BakimSayfasi(), "text/html; charset=utf-8");
+        // Önizlemede kendini yenileyen betik gereksiz (ilke zaten engeller); tarayıcı konsolu uyarı vermesin diye çıkarılır
+        var sayfa = marka.BakimSayfasi();
+        var b = sayfa.IndexOf("<script>", StringComparison.Ordinal);
+        var s = sayfa.IndexOf("</script>", StringComparison.Ordinal);
+        if (b >= 0 && s > b) sayfa = sayfa.Remove(b, s - b + "</script>".Length);
+        return Content(sayfa, "text/html; charset=utf-8");
     }
 }
