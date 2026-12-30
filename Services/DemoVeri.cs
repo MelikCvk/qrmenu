@@ -340,16 +340,19 @@ public static class DemoVeri
     /// </summary>
     public static void YeniGorseller(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, ILogger log)
     {
+        // İşaret dosyası işlenmiş fotoğrafları tutar: sonradan eklenen fotoğraf da bir kez işlenir
         var isaret = Path.Combine(yollar.Kok, "ornek-gorseller.v4");
         var kaynakDosyasi = Path.Combine(kaynak, "KAYNAKLAR.tsv");
-        if (File.Exists(isaret) || !File.Exists(kaynakDosyasi)) return;
+        if (!File.Exists(kaynakDosyasi)) return;
+        var islenmis = File.Exists(isaret) ? File.ReadAllLines(isaret).ToHashSet() : [];
         using var b = db.Ac();
         if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
         var kaynaklar = File.ReadAllLines(kaynakDosyasi).Select(x => x.Split('\t')).Where(x => x.Length >= 2 && !x[0].StartsWith('#')).ToDictionary(x => x[0], x => x[1]);
         var eklenen = 0;
         foreach (var u in YeniUrunler)
         {
-            if (!kaynaklar.TryGetValue(u.Gorsel, out var kaynakYazisi) || !File.Exists(Path.Combine(kaynak, u.Gorsel))) continue;
+            if (islenmis.Contains(u.Gorsel) || !kaynaklar.TryGetValue(u.Gorsel, out var kaynakYazisi) || !File.Exists(Path.Combine(kaynak, u.Gorsel))) continue;
+            islenmis.Add(u.Gorsel);
             var urunId = Veritabani.Calistir(b, """
                 SELECT u.Id FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId
                 WHERE c.IsletmeId = $i AND u.Ad = $a AND u.Gorsel IS NULL ORDER BY u.Id LIMIT 1
@@ -360,7 +363,7 @@ public static class DemoVeri
             Veritabani.Calistir(b, "UPDATE Urun SET Gorsel = $g, GorselKaynak = $k WHERE Id = $u AND Gorsel IS NULL", ("$g", ad), ("$k", kaynakYazisi), ("$u", uid));
             eklenen++;
         }
-        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
-        log.LogInformation("Örnek Kafe'ye {Sayi} yeni ürün fotoğrafı eklendi.", eklenen);
+        File.WriteAllLines(isaret, islenmis);
+        if (eklenen > 0) log.LogInformation("Örnek Kafe'ye {Sayi} yeni ürün fotoğrafı eklendi.", eklenen);
     }
 }
