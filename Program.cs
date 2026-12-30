@@ -168,6 +168,11 @@ DemoVeri.GerekirseOlustur(db, yollar, app.Services.GetRequiredService<TimeProvid
 DemoVeri.GorselleriEkle(db, yollar, app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "ornek"), app.Logger);
 DemoVeri.GorunumuGuncelle(db, yollar);
 DemoVeri.IcerikGuncelle(db, yollar);
+{
+    var tanitim = app.Services.GetRequiredService<SiteDeposu>().Oku();
+    DemoVeri.Zenginlestir(db, yollar, app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "ornek"),
+        tanitim.Whatsapp, tanitim.Telefon, app.Logger);
+}
 IcerikPaketi.Uygula(db, yollar, app.Services.GetRequiredService<PanelDeposu>(), app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "paketler"), app.Logger);
 app.Services.GetRequiredService<HesapDeposu>(); // kurulum kodu dosyası hemen oluşsun
 app.Services.GetRequiredService<MarkaAyari>(); // güncelleme sayfası (bakim.htm) güncel ayarlarla yazılsın

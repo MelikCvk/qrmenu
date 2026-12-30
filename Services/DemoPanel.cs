@@ -73,8 +73,8 @@ public sealed class DemoPanel(Veritabani db, TimeProvider zaman, ILogger<DemoPan
                 var yeni = (long)Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira, AdEn, Saat) SELECT $i, $a, $s, $e, Saat FROM Kategori WHERE Id = $eski RETURNING Id",
                     ("$i", id), ("$a", ad), ("$s", sira), ("$e", adEn), ("$eski", eski))!;
                 Veritabani.Calistir(b, """
-                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri)
-                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
+                    INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri, GorselKaynak)
+                    SELECT $yeni, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Gorunur, Gorsel, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Oneri, GorselKaynak FROM Urun WHERE KategoriId = $eski ORDER BY Sira, Id
                     """, ("$yeni", yeni), ("$eski", eski));
             }
 

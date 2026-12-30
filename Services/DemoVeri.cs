@@ -214,4 +214,123 @@ public static class DemoVeri
         File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
         log.LogInformation("Örnek Kafe'ye {Sayi} görsel eklendi.", eklenen);
     }
+
+    // ---- Sürüm 2: örnek menü bütün özellikleri göstersin ----
+    // (Kategori, saat aralığı, İngilizce ad)
+    private static readonly (string Ad, string Saat, string AdEn)[] YeniKategoriler =
+    [
+        ("Öğle Menüsü", "12:00-16:00", "Lunch Menu"),
+        ("Ana Yemekler", "", "Mains"),
+    ];
+
+    private sealed record YeniUrun(string Kategori, string Ad, string Aciklama, int Tl, string Rozet, string Not, string Alerjen, int Kalori,
+        string Secenek, string AdEn, string AciklamaEn, string Gorsel = "");
+
+    private static readonly YeniUrun[] YeniUrunler =
+    [
+        new("Kahvaltı", "Pankek", "Üç kat pankek, akçaağaç şurubu ve mevsim meyveleri.", 190, "", "", "gluten,sut,yumurta,vejetaryen", 520, "", "Pancakes", "Three fluffy pancakes, maple syrup and seasonal fruit.", "pankek.jpg"),
+        new("Kahvaltı", "Sucuklu Yumurta", "Sahanda kasap sucuk ve iki köy yumurtası.", 210, "", "10 dk", "yumurta", 480, "", "Eggs with Sucuk", "Pan-fried Turkish beef sausage with two free-range eggs.", "sucuklu-yumurta.jpg"),
+        new("Öğle Menüsü", "Günün Çorbası", "Mercimek çorbası; limon ve kıtır ekmekle.", 110, "", "", "gluten,kereviz,vejetaryen", 210, "", "Soup of the Day", "Red lentil soup with lemon and croutons.", "mercimek-corbasi.jpg"),
+        new("Öğle Menüsü", "Öğle Tabağı", "Köri soslu tavuk, tereyağlı pilav ve mevsim salata.", 290, "Şefin önerisi", "", "sut,kereviz,hardal", 680, "Ayranlı\t29000\nLimonatalı\t32000", "Lunch Plate", "Chicken curry, buttered rice and a seasonal salad.", "kori-tavuk.jpg"),
+        new("Ana Yemekler", "Ev Burgeri", "150 g dana köfte, cheddar, karamelize soğan; patates kızartmasıyla.", 340, "Popüler", "", "gluten,sut,yumurta,susam,hardal", 920, "Tek köfte\t34000\nDuble köfte\t42000", "House Burger", "150 g beef patty, cheddar, caramelised onions; with fries.", "hamburger.jpg"),
+        new("Ana Yemekler", "Tavuk Wrap", "Izgara tavuk, roka, közlenmiş biber ve yoğurtlu sos.", 260, "", "", "gluten,sut", 610, "", "Chicken Wrap", "Grilled chicken, rocket, roasted peppers and yoghurt sauce.", "tavuk-wrap.jpg"),
+        new("Ana Yemekler", "Sezar Salata", "Marul, ızgara tavuk, parmesan, kruton ve sezar sos.", 240, "", "", "gluten,sut,yumurta,balik,hardal", 450, "", "Caesar Salad", "Romaine, grilled chicken, parmesan, croutons, Caesar dressing.", "sezar-salata.jpg"),
+        new("Ana Yemekler", "Fettuccine Alfredo", "Kremalı parmesan sos ve mantar; tavuklu seçeneğiyle.", 270, "", "", "gluten,sut,yumurta", 780, "Sade\t27000\nTavuklu\t31000", "Fettuccine Alfredo", "Creamy parmesan sauce and mushrooms; also with chicken.", "fettuccine.jpg"),
+        new("Ana Yemekler", "Patates Kızartması", "Çıtır patates, ev yapımı sosla.", 110, "", "", "vegan", 380, "Küçük\t11000\nBüyük\t15000", "French Fries", "Crispy fries with our house dip.", "patates.jpg"),
+        new("Sıcak İçecekler", "Americano", "Çift shot espresso, sıcak su.", 100, "", "", "vegan", 10, "Küçük\t10000\nBüyük\t12500", "Americano", "Double shot espresso topped with hot water.", "americano.jpg"),
+        new("Sıcak İçecekler", "Cappuccino", "Espresso, buharda süt ve yoğun süt köpüğü.", 120, "", "", "sut,vejetaryen", 130, "", "Cappuccino", "Espresso, steamed milk and thick foam.", "cappuccino.jpg"),
+        new("Sıcak İçecekler", "Sıcak Çikolata", "Bitter çikolata, buharda süt ve krema.", 140, "", "", "sut,vejetaryen", 320, "", "Hot Chocolate", "Dark chocolate, steamed milk and whipped cream.", "sicak-cikolata.jpg"),
+        new("Soğuk İçecekler", "Ice Latte", "Çift shot espresso, soğuk süt ve buz.", 130, "", "", "sut,vejetaryen", 150, "Normal\t13000\nYulaf sütüyle\t15000", "Iced Latte", "Double shot espresso, cold milk and ice.", "ice-latte.jpg"),
+        new("Soğuk İçecekler", "Çilekli Smoothie", "Çilek, muz ve yoğurt; şeker eklenmez.", 150, "Yeni", "", "sut,vejetaryen", 210, "", "Strawberry Smoothie", "Strawberry, banana and yoghurt; no added sugar.", "smoothie.jpg"),
+        new("Soğuk İçecekler", "Taze Portakal Suyu", "Günlük sıkım portakal.", 120, "", "", "vegan", 110, "", "Fresh Orange Juice", "Freshly squeezed every day.", "portakal-suyu.jpg"),
+        new("Tatlılar", "Tiramisu", "Mascarpone, espresso ile ıslatılmış kedi dili, kakao.", 220, "Popüler", "", "gluten,sut,yumurta,vejetaryen", 450, "", "Tiramisu", "Mascarpone, espresso-soaked ladyfingers and cocoa.", "tiramisu.jpg"),
+        new("Tatlılar", "Brownie ve Dondurma", "Sıcak brownie, vanilyalı dondurma.", 200, "", "", "gluten,sut,yumurta,kuruyemis,vejetaryen", 520, "", "Brownie & Ice Cream", "Warm brownie with vanilla ice cream.", "brownie.jpg"),
+        new("Tatlılar", "Waffle", "Çilek, muz ve çikolata sos.", 230, "", "", "gluten,sut,yumurta,vejetaryen", 610, "", "Waffle", "Strawberries, banana and chocolate sauce.", "waffle.jpg"),
+    ];
+
+    private static readonly (string Ad, int Kalori)[] EskiKaloriler =
+    [
+        ("Serpme Kahvaltı", 1100), ("Menemen", 320), ("Kaşarlı Tost", 450), ("Avokadolu Yumurta", 410), ("Türk Kahvesi", 10), ("Latte", 190),
+        ("Demleme Çay", 2), ("Ev Yapımı Limonata", 140), ("Soğuk Çay", 90), ("San Sebastian", 480), ("Fırın Sütlaç", 300),
+    ];
+
+    private static readonly (string Urun, string[] Oneriler)[] Oneriler =
+    [
+        ("Serpme Kahvaltı", ["Demleme Çay", "Taze Portakal Suyu"]), ("Menemen", ["Demleme Çay"]), ("Kaşarlı Tost", ["Demleme Çay", "Ev Yapımı Limonata"]),
+        ("Pankek", ["Latte", "Taze Portakal Suyu"]), ("Ev Burgeri", ["Patates Kızartması", "Ev Yapımı Limonata"]), ("Tavuk Wrap", ["Patates Kızartması", "Soğuk Çay"]),
+        ("Sezar Salata", ["Ev Yapımı Limonata"]), ("Fettuccine Alfredo", ["Soğuk Çay"]), ("Latte", ["San Sebastian", "Brownie ve Dondurma"]),
+        ("Türk Kahvesi", ["Fırın Sütlaç"]), ("Cappuccino", ["Tiramisu"]), ("Tiramisu", ["Türk Kahvesi"]), ("San Sebastian", ["Latte"]), ("Waffle", ["Sıcak Çikolata"]),
+    ];
+
+    private static readonly string[] KategoriSirasi = ["Kahvaltı", "Öğle Menüsü", "Ana Yemekler", "Sıcak İçecekler", "Soğuk İçecekler", "Tatlılar"];
+
+    /// <summary>
+    /// Örnek Kafe'yi BİR KEZ zenginleştirir: yeni kategori ve ürünler (fotoğraf, kalori, alerjen, seçenek, İngilizce), saatli öğle menüsü,
+    /// "yanında iyi gider" önerileri, iletişim (WhatsApp, telefon, konum, Wi-Fi, rezervasyon) ve ek diller.
+    /// Yalnızca boş alanlar doldurulur, aynı adlı ürün/kategori yeniden eklenmez; panelden yapılan değişikliğe dokunulmaz.
+    /// </summary>
+    public static void Zenginlestir(Veritabani db, VeriYollari yollar, GorselDeposu gorseller, string kaynak, string whatsapp, string telefon, ILogger log)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-icerik.v2");
+        if (File.Exists(isaret)) return;
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+
+        // Fotoğraf kaynakları (lisans gereği ürün fotoğrafının altında gösterilir): dosya → "Foto: …"
+        var kaynaklar = new Dictionary<string, string>();
+        var kaynakDosyasi = Path.Combine(kaynak, "KAYNAKLAR.tsv");
+        if (File.Exists(kaynakDosyasi))
+            foreach (var satir in File.ReadAllLines(kaynakDosyasi))
+                if (satir.Split('\t') is [var dosya, var metin, ..] && !dosya.StartsWith('#')) kaynaklar[dosya] = metin;
+        string? Aktar(string dosya) => dosya.Length > 0 && File.Exists(Path.Combine(kaynak, dosya)) ? gorseller.IceAktar(File.ReadAllBytes(Path.Combine(kaynak, dosya))) : null;
+
+        using var islem = b.BeginTransaction();
+        long? KategoriBul(string ad) => Veritabani.Calistir(b, "SELECT Id FROM Kategori WHERE IsletmeId = $i AND Ad = $a", ("$i", id), ("$a", ad)) as long?;
+        var eskiSira = string.Join(",", KategoriSirasi.Select(k => KategoriBul(k) is { } kid ? Convert.ToString(Veritabani.Calistir(b, "SELECT Sira FROM Kategori WHERE Id = $k", ("$k", kid))) : "-"));
+        foreach (var (ad, saat, en) in YeniKategoriler)
+            if (KategoriBul(ad) is null)
+                Veritabani.Calistir(b, "INSERT INTO Kategori (IsletmeId, Ad, Sira, AdEn, Saat) VALUES ($i, $a, (SELECT COALESCE(MAX(Sira), 0) + 1 FROM Kategori WHERE IsletmeId = $i), $e, $s)",
+                    ("$i", id), ("$a", ad), ("$e", en), ("$s", saat));
+        // Kategoriler hâlâ ilk sıralarındaysa yeni sıraya diz (yönetici sırayı değiştirdiyse dokunma)
+        if (eskiSira == "1,-,-,2,3,4")
+            for (var i = 0; i < KategoriSirasi.Length; i++)
+                Veritabani.Calistir(b, "UPDATE Kategori SET Sira = $s WHERE IsletmeId = $i AND Ad = $a", ("$s", i + 1), ("$i", id), ("$a", KategoriSirasi[i]));
+
+        var eklenen = 0;
+        foreach (var u in YeniUrunler)
+        {
+            if (KategoriBul(u.Kategori) is not { } kid) continue;
+            if (Veritabani.Calistir(b, "SELECT 1 FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i AND u.Ad = $a", ("$i", id), ("$a", u.Ad)) is not null) continue;
+            var gorsel = Aktar(u.Gorsel);
+            Veritabani.Calistir(b, """
+                INSERT INTO Urun (KategoriId, Ad, Aciklama, Fiyat, Rozet, Not_, Sira, Alerjen, Secenek, AdEn, AciklamaEn, Kalori, Gorsel, GorselKaynak)
+                VALUES ($k, $a, $c, $f, $r, $n, (SELECT COALESCE(MAX(Sira), 0) + 1 FROM Urun WHERE KategoriId = $k), $al, $se, $ae, $ce, $kc, $g, $gk)
+                """, ("$k", kid), ("$a", u.Ad), ("$c", u.Aciklama), ("$f", u.Tl * 100L), ("$r", u.Rozet), ("$n", u.Not), ("$al", u.Alerjen), ("$se", u.Secenek),
+                ("$ae", u.AdEn), ("$ce", u.AciklamaEn), ("$kc", u.Kalori), ("$g", (object?)gorsel ?? DBNull.Value),
+                ("$gk", gorsel is not null && kaynaklar.TryGetValue(u.Gorsel, out var k) ? k : ""));
+            eklenen++;
+        }
+        foreach (var (ad, kcal) in EskiKaloriler)
+            Veritabani.Calistir(b, "UPDATE Urun SET Kalori = $c WHERE Ad = $a AND Kalori IS NULL AND KategoriId IN (SELECT Id FROM Kategori WHERE IsletmeId = $i)", ("$c", kcal), ("$a", ad), ("$i", id));
+
+        long? UrunId(string ad) => Veritabani.Calistir(b, "SELECT u.Id FROM Urun u JOIN Kategori c ON c.Id = u.KategoriId WHERE c.IsletmeId = $i AND u.Ad = $a ORDER BY u.Id LIMIT 1", ("$i", id), ("$a", ad)) as long?;
+        foreach (var (urun, oneriler) in Oneriler)
+        {
+            var idler = oneriler.Select(UrunId).OfType<long>().ToList();
+            if (UrunId(urun) is { } uid && idler.Count > 0)
+                Veritabani.Calistir(b, "UPDATE Urun SET Oneri = $o WHERE Id = $u AND Oneri = ''", ("$o", string.Join(",", idler)), ("$u", uid));
+        }
+
+        // İletişim: tanıtım sitesinin numarası (misafir "WhatsApp"a dokununca bize yazar); konum ve Wi-Fi örnek
+        static string Arti(string n) => n.Length > 0 && char.IsAsciiDigit(n[0]) && !n.StartsWith('0') && n.Length > 10 ? "+" + n : n;
+        var (iletisim, _) = IletisimBilgisi.Temizle("", Arti(whatsapp), Arti(telefon), "https://www.google.com/maps/search/?api=1&query=Kad%C4%B1k%C3%B6y+Moda+%C4%B0stanbul",
+            "OrnekKafe-Misafir", "hosgeldiniz", whatsapp.Length > 0 || telefon.Length > 0);
+        iletisim ??= IletisimBilgisi.Temizle("", "", "", "https://www.google.com/maps/search/?api=1&query=Kad%C4%B1k%C3%B6y+Moda+%C4%B0stanbul", "OrnekKafe-Misafir", "hosgeldiniz", false).Bilgi;
+        if (iletisim is not null)
+            Veritabani.Calistir(b, "UPDATE Isletme SET Iletisim = $l WHERE Id = $i AND Iletisim = ''", ("$l", iletisim.Yaz()), ("$i", id));
+        Veritabani.Calistir(b, "UPDATE Isletme SET EkDiller = 'ar,ru,de' WHERE Id = $i AND EkDiller = ''", ("$i", id));
+        islem.Commit();
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+        log.LogInformation("Örnek Kafe zenginleştirildi: {Sayi} yeni ürün.", eklenen);
+    }
 }
