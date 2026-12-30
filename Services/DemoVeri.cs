@@ -323,9 +323,9 @@ public static class DemoVeri
 
         // İletişim: tanıtım sitesinin numarası (misafir "WhatsApp"a dokununca bize yazar); konum ve Wi-Fi örnek
         static string Arti(string n) => n.Length > 0 && char.IsAsciiDigit(n[0]) && !n.StartsWith('0') && n.Length > 10 ? "+" + n : n;
-        var (iletisim, _) = IletisimBilgisi.Temizle("", Arti(whatsapp), Arti(telefon), "https://www.google.com/maps/search/?api=1&query=Kad%C4%B1k%C3%B6y+Moda+%C4%B0stanbul",
+        var (iletisim, _) = IletisimBilgisi.Temizle("", Arti(whatsapp), Arti(telefon), OrnekKonum,
             "OrnekKafe-Misafir", "hosgeldiniz", whatsapp.Length > 0 || telefon.Length > 0);
-        iletisim ??= IletisimBilgisi.Temizle("", "", "", "https://www.google.com/maps/search/?api=1&query=Kad%C4%B1k%C3%B6y+Moda+%C4%B0stanbul", "OrnekKafe-Misafir", "hosgeldiniz", false).Bilgi;
+        iletisim ??= IletisimBilgisi.Temizle("", "", "", OrnekKonum, "OrnekKafe-Misafir", "hosgeldiniz", false).Bilgi;
         if (iletisim is not null)
             Veritabani.Calistir(b, "UPDATE Isletme SET Iletisim = $l WHERE Id = $i AND Iletisim = ''", ("$l", iletisim.Yaz()), ("$i", id));
         Veritabani.Calistir(b, "UPDATE Isletme SET EkDiller = 'ar,ru,de' WHERE Id = $i AND EkDiller = ''", ("$i", id));
@@ -375,5 +375,30 @@ public static class DemoVeri
         }
         File.WriteAllLines(isaret, islenmis);
         if (eklenen > 0) log.LogInformation("Örnek Kafe'ye {Sayi} yeni ürün fotoğrafı eklendi.", eklenen);
+    }
+
+    private const string OrnekKonum = "https://www.google.com/maps/search/?api=1&query=Kad%C4%B1k%C3%B6y+Moda+%C4%B0stanbul";
+    private const string CevikPosHarita = "https://maps.app.goo.gl/gx4qfhkhwrjoKgQZA";
+
+    /// <summary>
+    /// Örnek Kafe'ye ÇevikPos'un gerçek Instagram'ını ve Google haritası/yorum bağlantısını BİR KEZ ekler.
+    /// Yalnız boş alanlar ve önceki sürümün örnek konumu değişir; panelden girilen değere dokunulmaz.
+    /// </summary>
+    public static void Baglantilar(Veritabani db, VeriYollari yollar, ILogger log)
+    {
+        var isaret = Path.Combine(yollar.Kok, "ornek-baglantilar.v1");
+        if (File.Exists(isaret)) return;
+        using var b = db.Ac();
+        if (Veritabani.Calistir(b, "SELECT Id FROM Isletme WHERE Slug = $s AND DemoBitis IS NULL", ("$s", Slug)) is not long id) return;
+        var eski = IletisimBilgisi.Coz(Veritabani.Calistir(b, "SELECT Iletisim FROM Isletme WHERE Id = $i", ("$i", id)) as string);
+        var yeni = eski with
+        {
+            Instagram = eski.Instagram.Length == 0 ? "cevikpos" : eski.Instagram,
+            Harita = eski.Harita.Length == 0 || eski.Harita == OrnekKonum ? CevikPosHarita : eski.Harita,
+        };
+        if (yeni != eski) Veritabani.Calistir(b, "UPDATE Isletme SET Iletisim = $l WHERE Id = $i", ("$l", yeni.Yaz()), ("$i", id));
+        Veritabani.Calistir(b, "UPDATE Isletme SET GoogleYorum = $g WHERE Id = $i AND GoogleYorum = ''", ("$g", CevikPosHarita), ("$i", id));
+        File.WriteAllText(isaret, DateTime.UtcNow.ToString("O"));
+        log.LogInformation("Örnek Kafe'ye Instagram ve Google bağlantıları eklendi.");
     }
 }

@@ -172,6 +172,7 @@ DemoVeri.IcerikGuncelle(db, yollar);
     var tanitim = app.Services.GetRequiredService<SiteDeposu>().Oku();
     DemoVeri.Zenginlestir(db, yollar, app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "ornek"),
         tanitim.Whatsapp, tanitim.Telefon, app.Logger);
+    DemoVeri.Baglantilar(db, yollar, app.Logger);
     DemoVeri.YeniGorseller(db, yollar, app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "ornek"), app.Logger);
 }
 IcerikPaketi.Uygula(db, yollar, app.Services.GetRequiredService<PanelDeposu>(), app.Services.GetRequiredService<GorselDeposu>(), Path.Combine(AppContext.BaseDirectory, "Assets", "paketler"), app.Logger);
