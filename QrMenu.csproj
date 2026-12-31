@@ -19,6 +19,9 @@
   <!-- Testler ayrı projede; ana uygulamaya derlenmez -->
   <ItemGroup>
     <Compile Remove="tests\**" />
+    <Compile Remove="istemci\**" />
+    <Content Remove="istemci\**" />
+    <None Remove="istemci\**" />
     <Content Remove="tests\**" />
     <None Remove="tests\**" />
   </ItemGroup>

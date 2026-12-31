@@ -174,6 +174,8 @@ X-QrMenu-Imza: sha256=<hex>
 
 ## 8. C# örnek istemci (ÇevikPos için)
 
+> Hazır, test edilmiş istemci: [`istemci/CevikPos`](../istemci/CevikPos/BENIOKU.md) (`QrMenuIstemcisi.cs` + `QrMenuDinleyici.cs`). Aşağıdaki kısa örnek yalnızca fikir vermek içindir.
+
 ```csharp
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
