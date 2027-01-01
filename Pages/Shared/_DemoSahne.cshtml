@@ -9,6 +9,7 @@
                 }
                 @* Açılış kapağı: gerçek menüdeki gibi önce kapak, "Menüyü görüntüle" ile menüye geçilir *@
                 <div class="tel-giris" id="tel-giris">
+                    <span class="tel-giris-dil"><span>🌐</span> TR ▾</span>
                     @if (kapakGorsel is not null)
                     {
                         <img class="tel-giris-arka" src="/g/@kapakGorsel" alt="" width="300" height="600">
@@ -30,6 +31,21 @@
                         }
                         <span class="tel-giris-durum"><span class="m-nokta"></span>Açık</span>
                         <span class="tel-giris-dugme" id="tel-giris-dugme">Menüyü görüntüle</span>
+                        @* Gerçek kapaktaki gibi: rezervasyon ve iletişim düğmeleri (yalnız görüntü; sahne aria-hidden) *@
+                        @{ var gb = Model.Demo.Baglantilar; }
+                        @if (gb.RezervasyonVar)
+                        {
+                            <span class="tel-giris-rez"><svg width="15" height="15" viewBox="0 0 24 24">@Html.Raw(MenuIkonlari.Yollar["rezervasyon"])</svg>Rezervasyon</span>
+                        }
+                        @if (MenuIkonlari.Kapakta(gb).Any())
+                        {
+                            <span class="tel-giris-baglantilar">
+                                @foreach (var ik in MenuIkonlari.Kapakta(gb))
+                                {
+                                    <span class="tel-yuvarlak"><svg width="15" height="15" viewBox="0 0 24 24">@Html.Raw(MenuIkonlari.Yollar[ik])</svg></span>
+                                }
+                            </span>
+                        }
                     </div>
                 </div>
                 <div class="tel-durum"><span>9:41</span><span class="tel-centik"></span><span>●●● ▮</span></div>

@@ -3058,6 +3058,12 @@ svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round
 }
 .tel-giris-durum { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .14); backdrop-filter: blur(8px); font-size: 11px; font-weight: 600; }
 .tel-giris-durum .m-nokta { background: #4ade80; }
+.tel-giris-rez, .tel-yuvarlak { border: 1px solid rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .1); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.tel-giris-rez { align-self: stretch; margin-top: 2px; height: 38px; border-radius: 99px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 800; }
+.tel-giris-baglantilar { display: flex; justify-content: center; gap: 7px; margin-top: 4px; }
+.tel-yuvarlak { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; }
+.tel-giris-rez svg, .tel-yuvarlak svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.tel-giris-dil { position: absolute; top: 40px; right: 14px; z-index: 2; padding: 4px 9px; border-radius: 99px; background: rgba(28, 25, 23, .45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); font-size: 11px; font-weight: 800; }
 
 /* Parmak: dokunuş halkası */
 .parmak {
